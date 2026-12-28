@@ -1,0 +1,13 @@
+package com.jayflyhigh.indexlauncher;
+final class SearchOrder {
+ static int rank(int mode,int type,String name,String phone,String q,String digits){
+  if(type!=mode)return -1;
+  if(q.isEmpty()||name.equals(q))return 0;
+  boolean number=mode==1&&!digits.isEmpty();
+  if(number&&phone.equals(digits))return 0;
+  if(name.startsWith(q)||(number&&phone.startsWith(digits)))return 1;
+  if(name.contains(q)||(number&&phone.contains(digits)))return 2;
+  return -1;
+ }
+ static int index(boolean search,int count,int row){return search?count-1-row:row;}
+}

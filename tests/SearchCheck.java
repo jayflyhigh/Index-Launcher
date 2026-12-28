@@ -1,0 +1,28 @@
+package com.jayflyhigh.indexlauncher;
+import java.util.*;
+class SearchCheck {
+ static String[] names={"amap","amy","brad","map","maps","mark","zoom"};
+ static int[] types={0,1,1,0,0,1,0};
+ static String[] numbers={"","9045551200","3215551111","","","9045551234",""};
+ static void check(int m,String q,String expected){
+  List<Integer> matches=new ArrayList<>();
+  int[] rank=new int[names.length];
+  for(int i=0;i<names.length;i++){
+   rank[i]=SearchOrder.rank(m,types[i],names[i],numbers[i],q,q.replaceAll("[^0-9]",""));
+   if(rank[i]>=0)matches.add(i);
+  }
+  matches.sort(Comparator.comparingInt(i->rank[i]));
+  List<String> bottomUp=new ArrayList<>();
+  for(int row=matches.size()-1;row>=0;row--)bottomUp.add(names[matches.get(SearchOrder.index(true,matches.size(),row))]);
+  if(!String.join(",",bottomUp).equals(expected))throw new AssertionError(bottomUp);
+ }
+ public static void main(String[] args){
+  check(0,"","amap,map,maps,zoom");check(1,"","amy,brad,mark");
+  check(0,"m","map,maps,amap,zoom");check(0,"ma","map,maps,amap");
+  check(0,"map","map,maps,amap");check(0,"maps","maps");check(0,"mark","");
+  check(1,"ma","mark");check(1,"m","mark,amy");check(1,"904","amy,mark");
+  check(1,"1234","mark");check(0,"904","");check(1,"zoom","");
+  assert SearchOrder.index(false,5,0)==0;
+  System.out.println("Search checks passed");
+ }
+}

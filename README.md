@@ -1,2 +1,28 @@
-# Index-Launcher
-Android home launcher with A–Z favorites, app and contact search, and a custom wallpaper panel.
+# Index Launcher
+
+A native Android home screen for Android 8.0 and later. Version 1.10 uses a four-row alphabet grid for one-handed access to favorite apps and contacts.
+
+## Using the launcher
+
+- Choose Index Launcher as the default Home app in Android settings.
+- Tap a letter for favorites. Hold a letter to edit them. Changes save immediately.
+- Switch between Apps and Contacts using the button beside search.
+- Open search for the full active list. The closest match sits at the bottom. Enter opens it and the globe sends the typed query to Google in your browser.
+- Hold an empty home screen area to configure the status bar and wallpaper. The wallpaper disappears while results are visible.
+- Swipe down for notifications. On devices that need it, the optional accessibility service opens the notification shade.
+
+The app requests contact access when you choose Contacts. Favorites and the wallpaper stay in local app storage.
+
+## Build
+
+Use Bash on Linux or macOS with a full JDK 17 or 21, zip, Android SDK Platform 35 and Build Tools 35.0.0. Set ANDROID_HOME to the SDK directory. To use another SDK layout, set ANDROID_JAR and BUILD_TOOLS to the platform jar and build tools directory.
+
+Run `bash build.sh` to run the checks and build `build/Index-Launcher-debug.apk`. To run only the Java checks, use `bash build.sh test`. No Gradle or external Java dependencies are required.
+
+The script generates a local development key in the ignored build directory. It uses the same application ID as the original APK. Android requires the original signing key for in-place updates of that installation. Use an emulator or separate test device for development builds. Keep release keys and passwords out of Git.
+
+## Project layout
+
+- `app/src/main/java/com/jayflyhigh/indexlauncher/` contains the activity, notification service, search ranking, layout, wallpaper and gesture logic.
+- `app/src/main/res/` contains icons, styles and service configuration.
+- `tests/` contains standalone checks for layout, panel visibility, search, gestures and battery levels.
