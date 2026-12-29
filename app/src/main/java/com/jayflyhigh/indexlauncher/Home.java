@@ -221,8 +221,8 @@ public class Home extends Activity {
   addClockDivider();
   battery=text("—",17,Color.WHITE);
   battery.setTypeface(Typeface.DEFAULT_BOLD);
-  batteryIcon.setBounds(0,0,dp(28),dp(15));
-  battery.setCompoundDrawablePadding(dp(5));
+  batteryIcon.setBounds(0,0,dp(34),dp(34));
+  battery.setCompoundDrawablePadding(dp(4));
   battery.setCompoundDrawablesRelative(batteryIcon,null,null,null);
   addClockItem(battery,17,32);
   LinearLayout.LayoutParams clockLayout=lp(-1,dp(48));
@@ -560,22 +560,31 @@ public class Home extends Activity {
   int percent=-1;
   boolean charging;
   final Path bolt=new Path();
+  float pulse;
   BatteryIcon(){
-   bolt.moveTo(11.8f,2.1f);bolt.lineTo(6.6f,6.6f);bolt.lineTo(9.6f,6.6f);
-   bolt.lineTo(8.2f,9.9f);bolt.lineTo(13.4f,5.4f);bolt.lineTo(10.4f,5.4f);
-   bolt.close();
+   // Let the tip and tail extend past the battery without resizing the clock row.
+   bolt.moveTo(17,5);bolt.lineTo(24,5);bolt.lineTo(17,15);
+   bolt.lineTo(24,15);bolt.lineTo(10,29);bolt.lineTo(14,19);
+   bolt.lineTo(7,19);bolt.close();
   }
   public void draw(Canvas canvas){
-   canvas.save();canvas.scale(getBounds().width()/22f,getBounds().height()/12f);
-   pen.setColor(Color.WHITE);pen.setStrokeWidth(1.4f);pen.setStyle(Paint.Style.STROKE);
-   canvas.drawRoundRect(1,1,19,11,2,2,pen);
-   pen.setStyle(Paint.Style.FILL);canvas.drawRoundRect(20,4,22,8,1,1,pen);
+   canvas.save();
+   canvas.scale(getBounds().width()/34f,getBounds().height()/34f);
+   pen.setStyle(Paint.Style.FILL);
+   if(pulse>0){
+    pen.setColor(0xffffd54a);pen.setAlpha(Math.round(90*pulse));
+    canvas.drawCircle(16,17,12+5*pulse,pen);
+   }
+   pen.setColor(Color.WHITE);pen.setStrokeWidth(1.8f);pen.setStyle(Paint.Style.STROKE);
+   canvas.drawRoundRect(1,9,30,25,3,3,pen);
+   pen.setStyle(Paint.Style.FILL);canvas.drawRoundRect(32,14,34,20,1,1,pen);
    pen.setColor(percent<=15?0xffffa499:0xff62e79a);
-   if(percent>0)canvas.drawRoundRect(3,3,3+14*percent/100f,9,1,1,pen);
-   if(charging){
-    // Outline the bolt so it stays legible across both the fill and empty space.
+   if(percent>0)canvas.drawRoundRect(4,12,4+23*percent/100f,22,1,1,pen);
+   if(charging||pulse>0){
+    float scale=1f+.23f*pulse;
+    canvas.scale(scale,scale,16,17);
     pen.setStyle(Paint.Style.STROKE);pen.setStrokeJoin(Paint.Join.ROUND);
-    pen.setStrokeWidth(1.3f);pen.setColor(0xff101418);canvas.drawPath(bolt,pen);
+    pen.setStrokeWidth(2.6f);pen.setColor(0xff101418);canvas.drawPath(bolt,pen);
     pen.setStyle(Paint.Style.FILL);pen.setColor(0xffffdf58);canvas.drawPath(bolt,pen);
    }
    canvas.restore();
@@ -584,11 +593,34 @@ public class Home extends Activity {
   public void setColorFilter(ColorFilter f){pen.setColorFilter(f);}
   public int getOpacity(){return PixelFormat.TRANSLUCENT;}
  }
+ final BatteryLevel.Connection power=new BatteryLevel.Connection();
+ android.animation.ValueAnimator plugPulse;
+ void stopPulse(){
+  if(plugPulse!=null)plugPulse.cancel();
+  plugPulse=null;
+  batteryIcon.pulse=0;
+  batteryIcon.invalidateSelf();
+ }
+ void pulseOnPlug(){
+  stopPulse();
+  if(!battery.isShown()||!android.animation.ValueAnimator.areAnimatorsEnabled())return;
+  plugPulse=android.animation.ValueAnimator.ofFloat(0f,1f,.15f,.65f,0f);
+  plugPulse.setDuration(950);
+  plugPulse.addUpdateListener(animation->{
+   batteryIcon.pulse=(float)animation.getAnimatedValue();
+   batteryIcon.invalidateSelf();
+  });
+  plugPulse.start();
+ }
  final BroadcastReceiver charge=new BroadcastReceiver(){
   public void onReceive(Context c,Intent i){
    int n=BatteryLevel.percent(i.getIntExtra(BatteryManager.EXTRA_LEVEL,-1),i.getIntExtra(BatteryManager.EXTRA_SCALE,-1));
    boolean charging=i.getIntExtra(BatteryManager.EXTRA_STATUS,BatteryManager.BATTERY_STATUS_UNKNOWN)
      ==BatteryManager.BATTERY_STATUS_CHARGING;
+   boolean plugged=i.getIntExtra(BatteryManager.EXTRA_PLUGGED,0)!=0;
+   boolean justConnected=power.update(plugged);
+   if(!plugged)stopPulse();
+   else if(justConnected)pulseOnPlug();
    batteryIcon.percent=n;batteryIcon.charging=charging;batteryIcon.invalidateSelf();
    battery.setText(n<0?"—":n+"%");
    String level=n<0?"Battery unavailable":"Battery "+n+" percent";
@@ -597,9 +629,10 @@ public class Home extends Activity {
  };
  protected void onStart(){
   super.onStart();
+  power.reset();
   registerReceiver(charge,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
  }
- protected void onStop(){unregisterReceiver(charge);super.onStop();}
+ protected void onStop(){unregisterReceiver(charge);stopPulse();super.onStop();}
  protected void onResume(){super.onResume();load();}
  protected void onNewIntent(Intent i){super.onNewIntent(i);if(i.hasCategory(Intent.CATEGORY_HOME)){closeSettings();pick(-1);}}
  protected void onDestroy(){worker.shutdownNow();super.onDestroy();}
