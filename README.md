@@ -1,6 +1,6 @@
 # Index Launcher
 
-A native Android home screen for Android 8.0 and later. Version 1.33 uses a seven-column A–Z grid for one-handed access to favorite apps and contacts.
+A native Android home screen for Android 8.0 and later. Version 1.34 uses a seven-column A–Z grid for one-handed access to favorite apps and contacts.
 
 ## Using the launcher
 
@@ -12,7 +12,7 @@ A native Android home screen for Android 8.0 and later. Version 1.33 uses a seve
 - Rename changes the label, sorting and letter in Index Launcher only. Reset or save an empty name to restore the original. Favorites follow the new name.
 - Open search for the full active list. Tap × to clear the query and keep searching in the same tab. The closest match sits at the bottom. Enter opens it and the globe sends the typed query to Google in your browser.
 - The home screen uses Android’s wallpaper. Hold an empty area or the clock and tap Change home wallpaper to open the system picker. Search and favorites use a solid background.
-- Swipe down above the grid for notifications. On devices that need it, the optional accessibility service opens the notification shade.
+- Swipe down on the home screen, including the letters and Search bar, to open notifications. In search, swipe down on the input bar while the results remain scrollable. On devices that need it, the optional accessibility service opens the notification shade.
 
 Allow contact access from combined search or the Contacts tab to include contacts. Favorites and custom app names stay in local app storage.
 

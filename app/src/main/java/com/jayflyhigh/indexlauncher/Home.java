@@ -119,17 +119,19 @@ public class Home extends Activity {
   int a=ev.getActionMasked();
   if(a==MotionEvent.ACTION_DOWN){
    consumedPull=false;pull.reset();
-   if(!search&&root.getVisibility()==VISIBLE&&ev.getY()>=safe.getPaddingTop()){
+   if(root.getVisibility()==VISIBLE&&ev.getY()>=safe.getPaddingTop()){
     Rect area=new Rect();
-    boolean inList=list.getGlobalVisibleRect(area)&&area.contains((int)ev.getRawX(),(int)ev.getRawY());
-    // Route by the starting point, including the gaps between letter keys.
-    boolean onPad=keys.getGlobalVisibleRect(area)&&area.contains((int)ev.getRawX(),(int)ev.getRawY());
-    if(!edit&&(!inList||!list.canScrollVertically(-1)))
-     pull.start(ev.getX(),ev.getY(),onPad);
+    int x=(int)ev.getRawX(),y=(int)ev.getRawY();
+    boolean onBar=bar.isShown()&&bar.getGlobalVisibleRect(area)&&area.contains(x,y);
+    boolean onPad=keys.isShown()&&keys.getGlobalVisibleRect(area)&&area.contains(x,y);
+    boolean onSearch=onBar||(onPad&&buttons[GridSpec.SEARCH].getGlobalVisibleRect(area)&&area.contains(x,y));
+    boolean inList=list.isShown()&&list.getGlobalVisibleRect(area)&&area.contains(x,y);
+    if(onBar||onPad||(!search&&!edit&&(!inList||!list.canScrollVertically(-1))))
+     pull.start(ev.getX(),ev.getY(),onSearch);
    }
   }
   if(consumedPull)return true;
-  if(a==MotionEvent.ACTION_CANCEL||ev.getPointerCount()!=1||search||root.getVisibility()!=VISIBLE)pull.reset();
+  if(a==MotionEvent.ACTION_CANCEL||ev.getPointerCount()!=1||root.getVisibility()!=VISIBLE)pull.reset();
   Pull.Action gesture=Pull.Action.NONE;
   if(a==MotionEvent.ACTION_MOVE||a==MotionEvent.ACTION_UP)
    gesture=pull.move(ev.getX(),ev.getY(),ViewConfiguration.get(this).getScaledTouchSlop(),dp(44));
