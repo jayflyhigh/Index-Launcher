@@ -1,11 +1,11 @@
 # Index Launcher
 
-A native Android home screen for Android 8.0 and later. Version 1.40 groups the alphabet, # key and bottom search bar in a single rounded panel. It displays saved contact photos with initials as a fallback. It shows apps and contacts in rounded rectangles and uses a three-row, nine-column A–Z grid for one-handed access to favorite apps and contacts.
+A native Android home screen for Android 8.0 and later. Version 1.41 groups the alphabet, # key and bottom search bar in a single rounded panel. It displays saved contact photos with initials as a fallback. It shows apps and contacts in rounded rectangles and uses a three-row, nine-column A–Z grid for one-handed access to favorite apps and contacts.
 
 ## Using the launcher
 
 - Choose Index Launcher as the default Home app in Android settings.
-- Tap the icon in the bottom search bar to switch between Apps (blue grid) and Contacts (green person). The launcher remembers the last mode. Tap the text area to type. Switching modes keeps your query and searches only the active list.
+- Tap the icon in the bottom search bar to switch between Apps (green grid) and Contacts (blue person). The launcher remembers the last mode. Tap the text area to type. Switching modes keeps your query and searches only the active list.
 - Tap a letter for favorites. Tap it again to clear the selection. Hold a letter to edit them. Stars appear only while editing. Changes save immediately.
 - **#** works like a letter for names starting with numbers or symbols. Tap for favorites or hold to edit them. Hold the time and date row to open **Launcher Settings**. Under **Apps and Contacts icon position**, choose **Left** or **Right** (default). Both modes use the saved position.
 - Tap an app to launch it. Hold an app in favorites or search to show Rename, Play Store, App Info and Uninstall. Search keeps your scroll position while shortcuts open and close. Hold it again or press Back to dismiss the shortcuts. Android asks for confirmation before uninstalling.

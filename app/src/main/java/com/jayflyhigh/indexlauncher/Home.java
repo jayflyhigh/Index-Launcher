@@ -714,7 +714,7 @@ public class Home extends Activity {
  }
  void star(Entry e){prefs.edit().putBoolean(e.id,!e.star()).putBoolean("usedFavorites",true).apply();selected=null;refresh();}
  void refresh(){
-  accent=mode==0?0xff72deff:0xff91edba;tint=mode==0?0xff264f78:0xff20543d;
+  accent=mode==0?0xff91edba:0xff72deff;tint=mode==0?0xff20543d:0xff264f78;
   boolean[] dots=new boolean[GridSpec.HASH+1];shown.clear();
   String q=fold(query),digits=mode==1&&query.matches("[+0-9(). -]+")?query.replaceAll("[^0-9]",""):"";
   for(Entry e:all){
