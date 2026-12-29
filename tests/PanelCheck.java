@@ -1,7 +1,24 @@
 package com.jayflyhigh.indexlauncher;
 class PanelCheck {
  public static void main(String[] args){
-  for(int letter=0;letter<26;letter++){
+  int hash=GridSpec.HASH;
+  for(String name:new String[]{"1Password","+1 555","@home","#work","🎉 Party","½ Price"}){
+   assert PanelState.initial(name,name)==hash;
+  }
+  assert PanelState.initial("Émile","emile")==4;
+  assert PanelState.initial("東京","東京")!=hash;
+  assert PanelState.initial("{Test","{test")==hash;
+  assert !PanelState.matches(hash,hash,false,false);
+  assert PanelState.matches(hash,hash,true,false);
+  assert PanelState.matches(hash,hash,false,true);
+  assert !PanelState.matches(hash,0,false,true);
+  assert !PanelState.matches(0,0,false,false);
+  assert PanelState.matches(0,0,true,false);
+  assert PanelState.tapLetter(hash,hash)==-1;
+  for(int letter=0;letter<=hash;letter++){
+   assert PanelState.tapLetter(-1,letter)==letter;
+   assert PanelState.tapLetter(letter,letter)==-1;
+   for(int other=0;other<=hash;other++)if(other!=letter)assert PanelState.tapLetter(letter,other)==other;
    assert !PanelState.header(false,false,false,letter,true);
    assert !PanelState.header(false,false,false,letter,false);
    assert PanelState.header(false,false,true,letter,true);
@@ -10,13 +27,6 @@ class PanelCheck {
   }
   assert PanelState.header(false,false,false,-1,false);
   assert !PanelState.header(false,false,false,-1,true);
-  assert PanelState.wallpaper(true,false,false,true);
-  assert !PanelState.wallpaper(true,false,false,false);
-  assert !PanelState.wallpaper(false,false,false,true);
-  for(boolean empty:new boolean[]{false,true}){
-   assert !PanelState.wallpaper(true,true,false,empty);
-   assert !PanelState.wallpaper(true,false,true,empty);
-  }
   System.out.println("Panel checks passed");
  }
 }

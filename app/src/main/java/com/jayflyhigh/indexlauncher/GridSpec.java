@@ -1,12 +1,20 @@
 package com.jayflyhigh.indexlauncher;
+
 final class GridSpec {
- final int size,gap,left,height;
+ static final int HASH=26, COUNT=27, COLUMNS=9;
+ static int nextMode(int mode){return mode==0?1:0;}
+ final int gap,height,keyHeight;
+ private final int width;
  GridSpec(int width,int available,int desiredGap,int maxSize){
-  gap=Math.max(0,Math.min(desiredGap,Math.min(width/14,available/8)));
-  size=Math.max(0,Math.min(maxSize,Math.min((width-6*gap)/7,(available-3*gap)/4)));
-  height=size*4+gap*3;
-  left=(width-7*size-6*gap)/2;
+  this.width=width;
+  gap=Math.min(desiredGap,Math.min(width/18,available/5));
+  int size=(width-8*gap)/COLUMNS;
+  keyHeight=Math.min(Math.min(maxSize,Math.round(size*1.15f)),(available-2*gap)/3);
+  height=3*keyHeight+2*gap;
  }
- int x(int i){return left+i%7*(size+gap);}
- int y(int i){return i/7*(size+gap);}
+ // Distribute leftover pixels so the outside edges line up with the search bar.
+ private int edge(int col){return col*(width+gap)/COLUMNS;}
+ int x(int i){return edge(i%COLUMNS);}
+ int width(int i){return edge(i%COLUMNS+1)-gap-x(i);}
+ int y(int i){return i/COLUMNS*(keyHeight+gap);}
 }
