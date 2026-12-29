@@ -32,6 +32,14 @@ class SearchCheck {
   check(1,"1234","mark");check(0,"904","");check(1,"zoom","");
   check(GridSpec.nextMode(0),"ma","mark");
   check(GridSpec.nextMode(1),"ma","map,maps,amap");
+  String index="indexlauncher";
+  assert SearchOrder.rank(0,0,index,"","index","")==1;
+  assert SearchOrder.rank(0,0,index,"","launcher","")==2;
+  assert SearchOrder.rank(0,0,index,"",index,"")==0;
+  assert SearchOrder.rank(1,0,index,"","index","")==-1;
+  int initial=PanelState.initial("Index Launcher",index);
+  assert initial==8&&PanelState.matches(8,initial,true,false);
+  assert PanelState.matches(8,initial,false,true);
   String renamed=SearchOrder.displayName("Maps","  Travel  ");
   assert renamed.equals("Travel");
   assert PanelState.initial(renamed,"travel")==19;

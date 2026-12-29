@@ -31,17 +31,34 @@ public class Home extends Activity {
  LinearLayout results;
  ScrollView settingsPage;
  AliasSettings aliasPage;
+ LauncherSetup setup;
  final ArrayList<Entry> display=new ArrayList<>();
  TextView prompt,clear;
- Key toggle;
+ TextView done;
  Pad keys;
- View globe,divider;
+ View globe;
  ImageButton send;
  Entry alias;
  EditText field;
  ResultList list;
  class ResultList extends ListView {
   boolean keepPlace;
+  // Keep the original row even if the user scrolls the list behind Alias Search.
+  int savedTop,savedIndex;
+  String savedId;
+  void saveAnchor(){
+   View first=getChildAt(0);
+   savedIndex=getFirstVisiblePosition();
+   savedTop=first==null?0:first.getTop()-getListPaddingTop();
+   savedId=first!=null&&first.getTag() instanceof Entry?((Entry)first.getTag()).id:null;
+  }
+  void resumeAnchor(){
+   if(display.isEmpty())return;
+   int index=Math.min(savedIndex,display.size()-1);
+   for(int i=0;i<display.size();i++)if(display.get(i).id.equals(savedId)){index=i;break;}
+   keepPlace=true;restorePending=false;previousHeight=-1;
+   setSelectionFromTop(index,savedTop);
+  }
   int previousHeight;
   ResultList(){super(Home.this);}
   // Use the attached rows, which still represent the previous adapter contents.
@@ -73,7 +90,7 @@ public class Home extends Activity {
   boolean restorePending;
   @Override protected void onLayout(boolean changed,int l,int t,int r,int b){
    int height=b-t;
-   if(list.keepPlace&&(restorePending||height!=previousHeight))restorePlace(height);
+   if(list.keepPlace&&previousHeight>=0&&(restorePending||height!=previousHeight))restorePlace(height);
    previousHeight=height;restorePending=false;
    super.onLayout(changed,l,t,r,b);
   }
@@ -90,9 +107,10 @@ public class Home extends Activity {
  Entry selected;
  String query="";
  int generation;
+ volatile int favoriteRevision;
  boolean ready;
  class Entry {
-  String name,original,id,num,norm,thumbnail;
+  String name,original,id,num,norm,thumbnail,formatted;
   Uri contactUri;
   long photoId;
   boolean photoLoading,photoMissing;
@@ -112,7 +130,9 @@ public class Home extends Activity {
    if(oldKeys==null)oldKeys=new HashSet<>();
    oldKeys.add(key);
   }
-  boolean star(){
+  boolean favorite;
+  boolean star(){return favorite;}
+  boolean storedFavorite(){
    if(prefs.getBoolean(id,false))return true;
    if(oldKeys!=null)for(String key:oldKeys)if(prefs.getBoolean(key,false))return true;
    return false;
@@ -141,7 +161,25 @@ public class Home extends Activity {
  }
  // Own the entire pointer stream only when it began on a browsing key.
  // Direct touches on rows still go to ListView and its long-click handlers.
- int glideStart=-1,previousLetter;
+ int glideStart=-1;
+ PanelState.Choice beforeGlide,origin;
+ Entry beforeSelection;
+ PanelState.Choice choice(){return new PanelState.Choice(letter,mode,edit);}
+ void showChoice(PanelState.Choice next){
+  letter=next.letter;mode=next.mode;selected=null;favoritesLocked=false;
+  list.keepPlace=false;refresh();list.setSelection(0);
+ }
+ void tapLetter(int key){
+  PanelState.Choice next=choice().tap(key,edit);
+  if(key==letter)tick();
+  showChoice(next);
+ }
+ void tick(){bar.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);}
+ void undoPreview(){
+  if(letter==beforeGlide.letter&&mode==beforeGlide.mode&&selected==beforeSelection)return;
+  letter=beforeGlide.letter;mode=beforeGlide.mode;selected=beforeSelection;
+  refresh();
+ }
  float startX,startY;
  boolean moved;
  View hovered;
@@ -166,7 +204,7 @@ public class Home extends Activity {
  void highlight(View row){
   if(hovered==row)return;
   if(hovered!=null){
-   bg(hovered,ROW,16);hovered.setScaleX(1);hovered.setScaleY(1);
+   bg(hovered,hovered.getTag()==selected?tint:ROW,16);hovered.setScaleX(1);hovered.setScaleY(1);
   }
   hovered=row;
   if(row!=null){
@@ -177,16 +215,16 @@ public class Home extends Activity {
  void cancelGlide(){
   if(glideStart<0)return;
   glideStart=-1;highlight(null);pull.reset();
-  if(!edit&&!search&&letter!=previousLetter)pick(previousLetter);
+  undoPreview();
  }
  boolean glide(MotionEvent ev){
   int a=ev.getActionMasked(),x=(int)ev.getRawX(),y=(int)ev.getRawY();
   if(a==MotionEvent.ACTION_DOWN){
-   if(edit||search||!keys.isShown())return false;
+   if(search||alias!=null||!keys.isShown())return false;
    glideStart=keyAt(x,y);
    if(glideStart<0)return false;
-   previousLetter=letter;startX=x;startY=y;moved=false;
-   if(letter!=glideStart||selected!=null)pick(glideStart);
+   beforeGlide=choice();beforeSelection=selected;startX=x;startY=y;moved=false;
+   if(!edit&&letter!=glideStart)showChoice(beforeGlide.preview(glideStart));
    return true;
   }
   if(glideStart<0)return false;
@@ -198,18 +236,21 @@ public class Home extends Activity {
   int key=keyAt(x,y);
   // Moving upward from the lower rows must not pick intervening letters.
   boolean sameRow=key>=0&&key/GridSpec.COLUMNS==glideStart/GridSpec.COLUMNS;
-  if(moved&&sameRow&&letter!=key){
-   highlight(null);pick(key);
+  if(!edit&&moved&&sameRow&&letter!=key){
+   highlight(null);showChoice(beforeGlide.preview(key));
    buttons[key].performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
   }
-  View row=moved?favoriteAt(x,y):null;
+  View row=!edit&&moved?favoriteAt(x,y):null;
   highlight(row);
   if(a==MotionEvent.ACTION_UP){
    int first=glideStart;
    glideStart=-1;highlight(null);
-   if(row!=null)open((Entry)row.getTag());
-   else if(!moved&&previousLetter==first)pick(-1);
-   else if(moved&&!sameRow)pick(previousLetter);
+   if(row!=null){
+    Entry target=(Entry)row.getTag();
+    selected=null;open(target);
+   }else if(!moved){
+    if((edit||beforeGlide.letter==first)&&ev.getEventTime()-ev.getDownTime()<ViewConfiguration.getLongPressTimeout())tapLetter(first);
+   }else if(!sameRow||edit||key!=letter)undoPreview();
   }
   return true;
  }
@@ -225,7 +266,7 @@ public class Home extends Activity {
     boolean onBar=bar.isShown()&&bar.getGlobalVisibleRect(area)&&area.contains(x,y);
     boolean onPad=keys.isShown()&&keys.getGlobalVisibleRect(area)&&area.contains(x,y);
     boolean inList=list.isShown()&&list.getGlobalVisibleRect(area)&&area.contains(x,y);
-    if(onBar||onPad||(!search&&!edit&&(!inList||!list.canScrollVertically(-1))))
+    if(onBar||onPad||(!search&&!edit&&!inList))
      pull.start(ev.getX(),ev.getY(),onBar);
    }
   }
@@ -254,13 +295,11 @@ public class Home extends Activity {
    manager.getClass().getMethod("expandNotificationsPanel").invoke(manager);
    return;
   }catch(ReflectiveOperationException|RuntimeException ignored){}
-  showDialogWindow(new AlertDialog.Builder(this).setTitle("Swipe down for notifications")
-   .setMessage("To open notifications on this device, enable Index Launcher swipe down in Accessibility settings. This optional service only opens the shade. It does not read your screen or notifications.")
-   .setNegativeButton("Cancel",null).setPositiveButton("Open settings",(d,w)->launch(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))).create());
+  setup.show(true);
  }
  public void onCreate(Bundle b){
   super.onCreate(b);
-  prefs=getSharedPreferences("index",0);mode=prefs.getInt("mode",0);
+  prefs=getSharedPreferences("index",0);
   if(!prefs.getBoolean("usedFavorites",false)){
    for(Map.Entry<String,?> entry:prefs.getAll().entrySet()){
     String key=entry.getKey();
@@ -278,10 +317,10 @@ public class Home extends Activity {
     int innerWidth=Math.max(0,w-controls.getPaddingLeft()-controls.getPaddingRight());
     LinearLayout.LayoutParams dock=(LinearLayout.LayoutParams)bar.getLayoutParams();
     int room=Math.max(0,h-dock.height-keyGap-panelMargin-controls.getPaddingTop()-controls.getPaddingBottom());
-    int reserve=Math.min(dp(6+62+68+(selected==null?0:48)),room/2);
+    int reserve=Math.min(dp(6+62+68+48),room/2);
     keys.spec=new GridSpec(innerWidth,room-reserve,dp(3),dp(56));
     keys.forceLayout();controls.forceLayout();
-    clock.setVisibility(!edit&&!search&&room-keys.spec.height>=dp(220)?VISIBLE:GONE);
+    clock.setVisibility(!edit&&!search&&alias==null&&room-keys.spec.height>=dp(220)?VISIBLE:GONE);
     setPadding(0,clock.getVisibility()==VISIBLE?0:dp(6),0,0);
     super.onMeasure(ws,hs);
    }
@@ -343,15 +382,47 @@ public class Home extends Activity {
   actions=box(false);actions.setPadding(dp(4),0,dp(4),0);root.addView(actions,-1,dp(48));
   bar=box(false);bar.setLayoutDirection(LAYOUT_DIRECTION_LTR);
   prompt=text("",17,WHITE);prompt.setPadding(dp(18),0,0,0);
-  prompt.setOnClickListener(v->{if(!edit)startSearch();});grow(bar,prompt);
-  field=new EditText(this);field.setSingleLine();field.setTextSize(16);field.setTextColor(WHITE);field.setHintTextColor(0xffd7dbe2);field.setBackground(null);field.setPadding(dp(14),0,0,0);field.setImeOptions(EditorInfo.IME_ACTION_SEARCH|EditorInfo.IME_FLAG_NO_EXTRACT_UI);grow(bar,field);
+  prompt.setAutoSizeTextTypeUniformWithConfiguration(12,17,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+  prompt.setOnClickListener(v->{
+   if(search||alias!=null)return;
+   if(edit){
+    tick();
+    showChoice(choice().toggleEditor());
+   }else startSearch();
+  });
+  prompt.setOnLongClickListener(v->{
+   pull.reset();
+   if(!edit&&!search&&alias==null){
+    origin=choice();edit=true;showChoice(origin);
+   }
+   return true;
+  });
+  prompt.setOnTouchListener(new OnTouchListener(){
+   float x,y;boolean canceled;
+   public boolean onTouch(View v,MotionEvent event){
+    if(event.getActionMasked()==MotionEvent.ACTION_DOWN){
+     x=event.getX();y=event.getY();canceled=false;
+    }else if(!canceled&&(event.getPointerCount()>1||
+      Math.hypot(event.getX()-x,event.getY()-y)>ViewConfiguration.get(Home.this).getScaledTouchSlop())){
+     canceled=true;v.cancelLongPress();v.setPressed(false);
+    }
+    return canceled;
+   }
+  });
+  grow(bar,prompt);
+  field=new SearchField();field.setSingleLine();field.setTextSize(16);field.setTextColor(WHITE);field.setHintTextColor(0xffd7dbe2);field.setBackground(null);field.setPadding(dp(14),0,0,0);field.setImeOptions(EditorInfo.IME_ACTION_SEARCH|EditorInfo.IME_FLAG_NO_EXTRACT_UI);grow(bar,field);
   field.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int b,int c){}public void onTextChanged(CharSequence s,int a,int b,int c){}public void afterTextChanged(Editable e){
    updateGlobe();
    if(alias!=null)return;
    query=e.toString().trim();
    if(search){list.keepPlace=false;selected=null;refresh();anchorBest();}
   }});
-  field.setOnEditorActionListener((v,id,e)->{if(alias!=null){if(e==null||e.getAction()==KeyEvent.ACTION_DOWN)submitAlias();}else if(!shown.isEmpty())open(shown.get(0));return true;});
+  field.setOnEditorActionListener((v,id,e)->{
+   if(e!=null&&(e.getAction()!=KeyEvent.ACTION_DOWN||e.getRepeatCount()!=0))return true;
+   if(alias!=null)submitAlias();
+   else if(search&&!shown.isEmpty()){selected=null;open(shown.get(0));}
+   return true;
+  });
   clear=text("×",25,WHITE);clear.setGravity(CENTER);
   clear.setContentDescription("Clear search");
   clear.setOnClickListener(v->{
@@ -380,27 +451,10 @@ public class Home extends Activity {
   send.setScaleType(ImageView.ScaleType.FIT_CENTER);
   send.setOnClickListener(v->submitAlias());
   bar.addView(send,dp(52),dp(52));
-  divider=new View(this);divider.setBackgroundColor(0x99ffffff);
-  toggle=new Key(GridSpec.COUNT);
-  toggle.setFocusable(true);bg(toggle,Color.TRANSPARENT,26);
-  toggle.setOnClickListener(v->{
-   if(edit){pick(letter);return;}
-   mode=GridSpec.nextMode(mode);
-   prefs.edit().putInt("mode",mode).apply();
-   if(search){selected=null;list.keepPlace=false;refresh();anchorBest();}
-   else pick(letter);
-   if(mode==1&&!allowed())permission();
-  });
-  toggle.setOnLongClickListener(v->{
-   boolean enter=!edit;
-   pick(letter);
-   if(enter){
-    edit=true;refresh();
-    if(mode==1&&!allowed())permission();
-   }
-   return true;
-  });
-  positionToggle(divider,prefs.getBoolean("toggleLeft",false));
+  done=text("✓",24,WHITE);done.setGravity(CENTER);
+  done.setContentDescription("Finish editing favorites");
+  done.setOnClickListener(v->{if(edit)returnHome(origin);});
+  bar.addView(done,dp(52),-1);
   controls=box(true);
   controls.setBackground(shape(0xff202329,22));
   controls.setPadding(dp(8),dp(8),dp(8),dp(8));
@@ -415,28 +469,20 @@ public class Home extends Activity {
 
    final int j=i;
    TextView k=buttons[j]=new Key(j);k.setGravity(CENTER);
-   k.setOnClickListener(v->{
-    int next=PanelState.tapLetter(letter,j,edit);
-    if(!edit)pick(next);
-    else if(next!=letter){
-     // Keep the editor and any shortcut lock until Back.
-     letter=next;selected=null;list.keepPlace=false;
-     refresh();list.setSelection(0);
-    }
-   });
+   k.setOnClickListener(v->tapLetter(j));
    k.setText(j==GridSpec.HASH?"#":""+(char)(65+j));
    keys.addView(k,new ViewGroup.LayoutParams(-2,-2));
   }
   controls.addView(bar,lp(-1,dp(52)));
   OnLongClickListener hold=v->{
    if(search||alias!=null)return false;
-   if(edit){pick(letter);return true;}
+   if(edit)return true;
    openSettings();return true;
   };
   for(View v:new View[]{root,results,clock,header,keys,safe}){
    v.setOnLongClickListener(hold);
    v.setOnClickListener(t->{
-    if(edit)pick(letter);
+    if(!edit&&!search&&alias==null&&letter>=0)returnHome(new PanelState.Choice(-1,0));
    });
   }
   settings=box(true);settings.setPadding(0,dp(6),0,0);
@@ -451,28 +497,8 @@ public class Home extends Activity {
   status.setPadding(dp(18),0,dp(18),0);bg(status,TILE,16);
   status.setOnCheckedChangeListener((button,on)->{prefs.edit().putBoolean("showStatus",on).apply();applyStatus();});
   settings.addView(status,-1,dp(68));
-  LinearLayout placement=box(true);
-  placement.setPadding(dp(14),dp(12),dp(14),dp(6));
-  placement.setBackground(shape(TILE,16));
-  TextView label=text("Apps and Contacts icon position",17,WHITE);
-  label.setSingleLine(false);
-  placement.addView(label,-1,-2);
-  RadioGroup sides=new RadioGroup(this);
-  sides.setOrientation(LinearLayout.HORIZONTAL);
-  sides.setLayoutDirection(LAYOUT_DIRECTION_LTR);
-  RadioButton left=sideOption("Left"),right=sideOption("Right");
-  sides.addView(left,new RadioGroup.LayoutParams(0,-1,1));
-  sides.addView(right,new RadioGroup.LayoutParams(0,-1,1));
-  sides.check(prefs.getBoolean("toggleLeft",false)?left.getId():right.getId());
-  sides.setOnCheckedChangeListener((group,id)->{
-   boolean onLeft=id==left.getId();
-   prefs.edit().putBoolean("toggleLeft",onLeft).apply();
-   positionToggle(divider,onLeft);
-  });
-  placement.addView(sides,-1,dp(52));
-  LinearLayout.LayoutParams placementLayout=lp(-1,-2);
-  placementLayout.topMargin=dp(12);
-  settings.addView(placement,placementLayout);
+  LinearLayout.LayoutParams accessLayout=lp(-1,dp(52));accessLayout.topMargin=dp(16);
+  settings.addView(action("Permissions and setup",v->setup.show(false)),accessLayout);
   LinearLayout.LayoutParams aliasLayout=lp(-1,dp(52));aliasLayout.topMargin=dp(16);
   settings.addView(action("Alias Search",v->{aliasPage=new AliasSettings(this);aliasPage.show();}),aliasLayout);
   TextView caption=text("Wallpaper",17,WHITE);caption.setGravity(START|BOTTOM);
@@ -492,7 +518,10 @@ public class Home extends Activity {
   settings.addView(files,-1,dp(52));
   settingsPage=new ScrollView(this);settingsPage.addView(settings,-1,-2);
   settingsPage.setVisibility(GONE);safe.addView(settingsPage,-1,-1);
+  setup=new LauncherSetup(this);
   setContentView(safe);refresh();safe.post(this::applyStatus);
+  if(b!=null&&b.getBoolean("setupVisible"))setup.show(false);
+  else setup.firstRun();
  }
  static final int SAVE_BACKUP=71,OPEN_BACKUP=72;
  void chooseBackup(boolean save){
@@ -588,35 +617,19 @@ public class Home extends Activity {
   SharedPreferences.Editor edit=prefs.edit().clear();
   for(Map.Entry<String,?> item:values.entrySet()){
    String key=item.getKey();Object value=item.getValue();
+   if(key.equals("mode")||key.equals("toggleLeft"))continue;
    if(value instanceof Boolean)edit.putBoolean(key,(Boolean)value);
    else if(value instanceof Integer)edit.putInt(key,(Integer)value);
    else if(value instanceof String)edit.putString(key,(String)value);
   }
   return edit.commit();
  }
- RadioButton sideOption(String label){
-  RadioButton option=new RadioButton(this);
-  option.setId(View.generateViewId());
-  option.setText(label);option.setTextSize(16);option.setTextColor(WHITE);
-  option.setButtonTintList(android.content.res.ColorStateList.valueOf(WHITE));
-  return option;
- }
- void positionToggle(View divider,boolean left){
-  // Move only the mode switch and separator. Keep input and query actions in order.
-  bar.removeView(toggle);
-  bar.removeView(divider);
-  bar.addView(divider,left?0:bar.getChildCount(),lp(dp(1),dp(28)));
-  bar.addView(toggle,left?0:bar.getChildCount(),lp(dp(54),dp(52)));
-  prompt.setPadding(dp(left?12:18),0,dp(left?18:0),0);
-  field.setPadding(dp(left?10:14),0,dp(left?10:0),0);
- }
  void updatePanel(){
-  boolean opaque=search||edit||aliasPage!=null||settingsPage.getVisibility()==VISIBLE;
+  boolean opaque=setup.visible()||search||alias!=null||edit||aliasPage!=null||settingsPage.getVisibility()==VISIBLE;
   header.setBackground(!opaque&&header.getVisibility()==VISIBLE?shape(0xbb101318,14):null);
   safe.setBackgroundColor(opaque?0xff0a0b0d:shown.isEmpty()?0x33000000:0x88000000);
  }
  void openSettings(){
-  if(edit)pick(letter);
   settingsPage.scrollTo(0,0);
   settingsPage.setVisibility(VISIBLE);
   root.setVisibility(GONE);updatePanel();
@@ -636,7 +649,7 @@ public class Home extends Activity {
   }
   safe.requestApplyInsets();
  }
- public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus&&safe!=null)applyStatus();}
+ public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus&&setup!=null){applyStatus();setup.refresh();}}
  class Pad extends ViewGroup {
   GridSpec spec;
   Pad(){super(Home.this);}
@@ -664,24 +677,18 @@ public class Home extends Activity {
   Key(int i){super(Home.this);pos=i;}
   protected void onDraw(Canvas c){
    super.onDraw(c);float a=getWidth()/2f;p.setColor(getCurrentTextColor());p.setStyle(Paint.Style.FILL);
-   if(pos<=GridSpec.HASH){if(dot){p.setColor(pos==letter?0xff142017:accent);c.drawCircle(a,getHeight()*.87f,Math.min(a,getHeight()/2f)*.1f,p);}return;}
-   float half=Math.min(a,getHeight()/2f);
-   c.save();c.translate(a-half,getHeight()/2f-half);c.scale(half/24,half/24);
-   if(edit){
-    p.setStrokeWidth(3);p.setStrokeCap(Paint.Cap.ROUND);
-    c.drawLine(13,24,21,32,p);c.drawLine(21,32,36,16,p);
-   }else if(mode==0){
-    for(int x=15;x<=33;x+=9)for(int y=15;y<=33;y+=9)c.drawCircle(x,y,3,p);
-   }else{
-    p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.2f);
-    c.drawCircle(24,17,5,p);c.drawArc(14,26,34,42,180,180,false,p);c.drawLine(14,34,34,34,p);
-   }
-   c.restore();
+   if(dot){p.setColor(pos==letter?0xff142017:accent);c.drawCircle(a,getHeight()*.87f,Math.min(a,getHeight()/2f)*.1f,p);}
   }
  }
  boolean allowed(){return checkSelfPermission(android.Manifest.permission.READ_CONTACTS)==0;}
- void permission(){requestPermissions(new String[]{android.Manifest.permission.READ_CONTACTS},1);}
- public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);load();}
+ public void onRequestPermissionsResult(int r,String[] p,int[] g){
+  super.onRequestPermissionsResult(r,p,g);
+  if(r==1){setup.contactsResult(g);load();}
+ }
+ @Override protected void onSaveInstanceState(Bundle out){
+  super.onSaveInstanceState(out);
+  out.putBoolean("setupVisible",setup.visible());
+ }
  void addClockDivider(){
   View line=new View(this);
   line.setBackgroundColor(0xbbffffff);
@@ -760,22 +767,26 @@ public class Home extends Activity {
  }
  protected void onPause(){cancelGlide();super.onPause();}
  protected void onStop(){unregisterReceiver(installed);unregisterReceiver(charge);super.onStop();}
- protected void onResume(){super.onResume();load();}
+ protected void onResume(){super.onResume();setup.refresh();load();}
  protected void onNewIntent(Intent i){
   super.onNewIntent(i);
   if(!i.hasCategory(Intent.CATEGORY_HOME)&&!Intent.ACTION_MAIN.equals(i.getAction()))return;
   // Home always leaves the whole interaction. Back still unwinds one level.
-  cancelGlide();dismissDialogs();
+  cancelGlide();dismissDialogs();setup.close();
   closeSettings();
-  pick(-1);
+  returnHome(new PanelState.Choice(-1,0));
  }
  protected void onDestroy(){dismissDialogs();worker.shutdownNow();super.onDestroy();}
  void load(){
-  int token=++generation;
+  int token=++generation,revision=favoriteRevision;
   worker.execute(()->{
    ArrayList<Entry> next=new ArrayList<>();Set<String> ids=new HashSet<>();PackageManager pm=getPackageManager();
+   // Include Index exactly once, even on devices that omit the current Home activity.
+   ComponentName self=getComponentName();
+   ids.add(self.flattenToString());
+   next.add(new Entry(getApplicationInfo().loadLabel(pm).toString(),"",self));
    for(ResolveInfo r:pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0)){
-    ActivityInfo a=r.activityInfo;if(a.packageName.equals(getPackageName()))continue;
+    ActivityInfo a=r.activityInfo;
     ComponentName cn=new ComponentName(a.packageName,a.name);
     if(ids.add(cn.flattenToString()))next.add(new Entry(r.loadLabel(pm).toString(),"",cn));
    }
@@ -788,6 +799,8 @@ public class Home extends Activity {
      if(contact==null){
       contact=new Entry(TextUtils.isEmpty(n)?p:n,p,null);
       contact.id=key;
+      contact.formatted=contact.phoneDigits.length()==10&&p.equals(contact.phoneDigits)?
+        p.substring(0,3)+"-"+p.substring(3,6)+"-"+p.substring(6):p;
       long contactId=c.getLong(5);
       contact.contactUri=Contacts.getLookupUri(contactId,c.getString(6));
       if(contact.contactUri==null)contact.contactUri=ContentUris.withAppendedId(Contacts.CONTENT_URI,contactId);
@@ -805,21 +818,56 @@ public class Home extends Activity {
      if(contact!=null)contact.rememberKey(old);
     }
    }catch(RuntimeException e){runOnUiThread(()->toast("Contacts could not be loaded"));}
+   for(Entry item:next)item.favorite=item.storedFavorite();
    Collections.sort(next,(a,b)->a.norm.compareTo(b.norm));
-   runOnUiThread(()->{if(token==generation&&!isDestroyed()){all=next;ready=true;refresh();anchorBest();if(aliasPage!=null)aliasPage.appsChanged();}});
+   runOnUiThread(()->{if(token==generation&&!isDestroyed()){if(revision!=favoriteRevision){load();return;}all=next;ready=true;refresh();anchorBest();if(aliasPage!=null)aliasPage.appsChanged();}});
   });
  }
- void pick(int l){
-  alias=null;
-  list.keepPlace=false;letter=l;selected=null;favoritesLocked=edit=search=false;
-  ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(field.getWindowToken(),0);
-  field.setText("");field.clearFocus();refresh();list.setSelection(0);
+ void returnHome(PanelState.Choice target){
+  boolean typing=search||alias!=null;
+  alias=null;edit=search=false;
+  if(typing){
+   ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(field.getWindowToken(),0);
+   field.setText("");field.clearFocus();
+  }
+  showChoice(target);
+ }
+ class SearchField extends EditText {
+  float x,y;
+  int cursor;
+  boolean moved,selecting;
+  SearchField(){super(Home.this);}
+  @Override public boolean onKeyPreIme(int key,KeyEvent event){
+   if(key!=KeyEvent.KEYCODE_BACK||hasSelection())return super.onKeyPreIme(key,event);
+   if(event.getAction()==KeyEvent.ACTION_UP&&!event.isCanceled())Home.this.onBackPressed();
+   return true;
+  }
+  @Override public boolean performLongClick(){
+   selecting=true;pull.reset();return super.performLongClick();
+  }
+  @Override public boolean onTouchEvent(MotionEvent event){
+   int action=event.getActionMasked();
+   if(action==MotionEvent.ACTION_DOWN){
+    x=event.getX();y=event.getY();moved=false;selecting=hasSelection();
+    cursor=getSelectionStart();
+   }else if(event.getPointerCount()!=1||action==MotionEvent.ACTION_CANCEL||
+     Math.hypot(event.getX()-x,event.getY()-y)>ViewConfiguration.get(Home.this).getScaledTouchSlop())moved=true;
+   if(selecting)pull.reset();
+   boolean result=super.onTouchEvent(event);
+   if(action==MotionEvent.ACTION_UP&&PanelState.switchOnTap(search,alias!=null,moved,selecting||hasSelection(),
+      event.getEventTime()-event.getDownTime(),ViewConfiguration.getLongPressTimeout())){
+    if(cursor>=0&&cursor<=length())setSelection(cursor);
+    mode=GridSpec.nextMode(mode);selected=null;list.keepPlace=false;
+    tick();refresh();anchorBest();
+   }
+   return result;
+  }
  }
  void anchorBest(){
   if(search&&!list.keepPlace&&!display.isEmpty())list.setSelection(display.size()-1);
  }
  void updateGlobe(){
-  boolean active=!field.getText().toString().trim().isEmpty();
+  boolean active=field.length()>0;
   globe.setVisibility(active&&alias==null?VISIBLE:GONE);clear.setVisibility(active?VISIBLE:GONE);
  }
  class Magnifier extends View {
@@ -846,25 +894,45 @@ public class Home extends Activity {
   String url=prefs.getString("alias:"+alias.id,"");
   if(!AliasSearch.valid(url)){toast("Check the URL in Alias Search");return;}
   Intent intent=aliasIntent(alias,AliasSearch.expand(url,term));
-  try{startActivity(intent);pick(letter);}
+  try{startActivity(intent);returnHome(search?origin:choice());}
   catch(ActivityNotFoundException|SecurityException ex){
    toast(alias.name+" cannot open this link. Check its URL in Alias Search.");
   }
  }
+ class Surface {
+  int target,current;
+  android.animation.ValueAnimator animation;
+  GradientDrawable fill;
+  Surface(View v,int color,int radius){
+   current=target=color;fill=shape(color,radius);v.setBackground(fill);
+  }
+  void color(int color){
+   if(color==target)return;
+   target=color;
+   if(animation!=null)animation.cancel();
+   animation=android.animation.ValueAnimator.ofArgb(current,color);
+   animation.setDuration(115);
+   animation.addUpdateListener(a->fill.setColor(current=(Integer)a.getAnimatedValue()));
+   animation.start();
+  }
+ }
+ void paintSurface(View v,int color,int radius){
+  if(v.getTag()==null)v.setTag(new Surface(v,color,radius));
+  else ((Surface)v.getTag()).color(color);
+ }
  void styleSearchBar(){
-  boolean scoped=alias!=null;
-  String hint=edit?"Edit Favorites":scoped?"Search in "+alias.name:mode==0?"Search apps":"Search contacts";
+  boolean scoped=alias!=null,neutral=!edit&&!search&&!scoped&&letter<0;
+  String hint=neutral?"Search apps and contacts":edit?"Edit Favorites":scoped?"Search in "+alias.name:mode==0?"Search apps":"Search contacts";
   prompt.setText(hint);field.setHint(hint);
   boolean typing=search||scoped;
   prompt.setVisibility(typing?GONE:VISIBLE);field.setVisibility(typing?VISIBLE:GONE);
-  bar.setBackground(shape(scoped?Color.WHITE:tint,26));
+  paintSurface(bar,scoped?Color.WHITE:neutral?0xff393d43:tint,26);
   int foreground=scoped?Color.BLACK:WHITE;
   field.setTextColor(foreground);field.setHintTextColor(scoped?Color.BLACK:0xffd7dbe2);
   clear.setTextColor(foreground);
   if(Build.VERSION.SDK_INT>=29&&field.getTextCursorDrawable()!=null)
    field.getTextCursorDrawable().mutate().setTint(foreground);
-  toggle.setVisibility(scoped?GONE:VISIBLE);
-  divider.setVisibility(scoped?GONE:VISIBLE);
+  done.setVisibility(edit?VISIBLE:GONE);
   if(scoped)bindAppIcon(send,alias);
   else {send.setTag(null);send.setImageDrawable(null);}
   send.setVisibility(scoped?VISIBLE:GONE);
@@ -889,16 +957,30 @@ public class Home extends Activity {
  void startAlias(Entry app){
   if(mode!=0||!AliasSearch.visible(app.app!=null,letter,edit,search,prefs.contains("alias:"+app.id)))return;
   boolean entering=alias==null;
+  if(entering){
+   list.saveAnchor();aliasFilter=field.getText().toString();aliasCursor=field.getSelectionStart();
+  }
   alias=app;selected=null;list.keepPlace=true;
   if(entering)field.setText("");
   refresh();focusSearch();
  }
+ String aliasFilter="";
+ int aliasCursor;
+ void exitAlias(){
+  restoreFilter();
+  if(!search){
+   field.clearFocus();
+   ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(field.getWindowToken(),0);
+  }
+  refresh();list.resumeAnchor();
+ }
  void restoreFilter(){
   // Suppress the normal filter watcher until the original text is back.
-  field.setText(query);field.setSelection(field.length());
+  field.setText(aliasFilter);field.setSelection(Math.max(0,Math.min(aliasCursor,field.length())));
   alias=null;
  }
  void startSearch(){
+  origin=choice();
   list.keepPlace=false;favoritesLocked=edit=false;search=true;selected=null;refresh();anchorBest();focusSearch();
  }
  void focusSearch(){
@@ -914,17 +996,22 @@ public class Home extends Activity {
   refresh();
  }
  public void onBackPressed(){
+  if(setup.visible()){setup.close();return;}
   if(glideStart>=0){cancelGlide();consumedPull=true;return;}
   if(aliasPage!=null){aliasPage.back();return;}
   if(settingsPage.getVisibility()==VISIBLE){closeSettings();return;}
   if(selected!=null||favoritesLocked)dismissShortcuts();
-  else if(alias!=null&&search){restoreFilter();refresh();}
-  else if(edit||search||alias!=null)pick(letter);
-  else if(letter>=0)pick(-1);
+  else if(alias!=null)exitAlias();
+  else if(edit||search)returnHome(origin);
+  else if(letter>=0)returnHome(new PanelState.Choice(-1,0));
  }
  void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
  void launch(Intent i){try{startActivity(i);}catch(RuntimeException ex){toast("No available app for this action");}}
  void openApp(Entry e){
+  // Selecting Index is equivalent to Home, including from search and glides.
+  if(getComponentName().equals(e.app)){
+   returnHome(new PanelState.Choice(-1,0));return;
+  }
   int flags=Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED;
   LauncherApps launcher=getSystemService(LauncherApps.class);
   if(launcher!=null){
@@ -1008,6 +1095,7 @@ public class Home extends Activity {
   refresh();
  }
  void open(Entry e){
+  if(!shown.contains(e))return;
   if(e.app!=null){
    switch(PanelState.appTap(edit,favoritesLocked,selected==null?null:selected.id,e.id)){
     case SELECT: selectApp(e);return;
@@ -1017,23 +1105,24 @@ public class Home extends Activity {
    }
   }
   if(edit){star(e);return;}
-  if(search)list.keepPlace=true;
+  list.keepPlace=true;
   selected=selected==e?null:e;refresh();
  }
  void star(Entry e){
-  if(!PanelState.canStar(edit,favoritesLocked))return;
+  if(!PanelState.canStar(edit,favoritesLocked)||!shown.contains(e))return;
   SharedPreferences.Editor change=prefs.edit().putBoolean(e.id,!e.star()).putBoolean("usedFavorites",true);
   if(e.oldKeys!=null)for(String key:e.oldKeys)change.remove(key);
-  change.apply();
+  change.apply();e.favorite=!e.favorite;favoriteRevision++;list.keepPlace=true;
   selected=null;refresh();
  }
  void refresh(){
   accent=mode==0?0xff91edba:0xff72deff;tint=mode==0?0xff20543d:0xff264f78;
   boolean[] dots=new boolean[GridSpec.HASH+1];shown.clear();
   String q=fold(query),digits=mode==1&&query.matches("[+0-9(). -]+")?query.replaceAll("[^0-9]",""):"";
+  boolean contactsVisible=mode==1&&allowed();
   for(Entry e:all){
-   if(e.type!=mode)continue;
-   boolean favorite=e.star();if(favorite&&e.initial>=0&&e.initial<dots.length)dots[e.initial]=true;
+   if(e.type!=mode||mode==1&&!contactsVisible)continue;
+   boolean favorite=!search&&e.star();if(favorite&&e.initial>=0&&e.initial<dots.length)dots[e.initial]=true;
    if(search){
     e.rank=SearchOrder.rank(mode,e.type,e.norm,e.phoneDigits,q,digits);
     if(e.type==1&&!digits.isEmpty()&&e.id.startsWith("tel:+")){
@@ -1070,34 +1159,35 @@ public class Home extends Activity {
   list.setVerticalScrollBarEnabled(search);
   list.setScrollBarStyle(View.SCROLLBARS_INSIDE_INSET);
   list.setStackFromBottom(search);
-  for(int i=0;i<GridSpec.COUNT;i++){
+  if(!search&&alias==null)for(int i=0;i<GridSpec.COUNT;i++){
    Key k=(Key)buttons[i];k.dot=i<dots.length&&dots[i];
-   bg(k,i==letter?accent:0xff383c43,8);
+   paintSurface(k,i==letter?accent:0xff383c43,8);
    k.setTextColor(i==letter?0xff121616:WHITE);
    k.setSelected(i==letter);
    k.setContentDescription((i==GridSpec.HASH?"Numbers and symbols":k.getText())+(k.dot?", has favorites":""));
    k.invalidate();
   }
   styleSearchBar();
-  toggle.setTextColor(accent);
-  toggle.setContentDescription(edit?"Finish editing favorites":(mode==0?"Apps active. Switch to Contacts":"Contacts active. Switch to Apps")+". Hold to edit favorites");
-  toggle.invalidate();
   header.removeAllViews();actions.removeAllViews();
-  boolean need=mode==1&&!allowed();
-  boolean displayHeader=alias==null&&PanelState.header(search,edit,need,letter,prefs.getBoolean("usedFavorites",false));
+  boolean need=mode==1&&!contactsVisible;
+  boolean browsing=!search&&!edit&&letter>=0;
+  boolean displayHeader=alias==null&&(browsing ? need||!ready||shown.isEmpty() : search||edit||!prefs.getBoolean("usedFavorites",false));
   header.setVisibility(displayHeader?VISIBLE:GONE);
   if(displayHeader){
-   String title=need?"Contacts":search?(mode==0?"Apps":"Contacts"):edit?"Choose favorites":"Choose a letter";
-   String sub=!ready?"Loading…":need?"Allow access to choose contacts":search?(shown.isEmpty()?"No matches":query.isEmpty()?"All "+(mode==0?"apps":"contacts")+" · "+shown.size():shown.size()+(shown.size()==1?" match":" matches")):edit?(letter<0?"Tap a letter to get started":shown.isEmpty()?"No matches for this letter":""):"Hold the Apps or Contacts icon to edit favorites";
-   if(favoritesLocked){
-    title="App shortcuts";
-    sub="Press Back to choose favorites again";
-   }
+   String category=mode==0?"Apps":"Contacts";
+   String title=search?category:edit?"Edit favorite "+(mode==0?"apps":"contacts"):letter<0?"Choose a letter":"";
+   String sub="";
+   if(need)sub="Allow access to choose contacts";
+   else if(!ready)sub="Loading…";
+   else if(search)sub=shown.isEmpty()?"No matches":query.isEmpty()?"All "+(mode==0?"apps":"contacts")+" · "+shown.size():shown.size()+(shown.size()==1?" match":" matches");
+   else if(letter<0)sub=edit?"Tap a letter to get started":"Hold the search bar to edit favorites";
+   else if(shown.isEmpty())sub=edit?"No matches for this letter":mode==0?"No favorite apps":"No favorite contacts";
+   if(favoritesLocked)sub="Press Back to choose favorites again";
    LinearLayout titles=box(true);titles.setGravity(CENTER_VERTICAL);
-   titles.addView(text(title,17,WHITE),-1,dp(26));
+   if(!title.isEmpty())titles.addView(text(title,17,WHITE),-1,dp(26));
    if(!sub.isEmpty())titles.addView(text(sub,12,MUTED),-1,dp(21));
    grow(header,titles);
-   if(need)header.addView(action("Allow",v->permission()),dp(70),dp(42));
+   if(need)header.addView(action("Allow",v->setup.requestContacts()),dp(70),dp(42));
   }
   updatePanel();
   if(selected!=null&&selected.app!=null)appShortcuts(selected);
@@ -1109,7 +1199,7 @@ public class Home extends Activity {
    TextView wa=action("WhatsApp",v->launch(new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/"+international)).setPackage("com.whatsapp")));
    shortcutButton(wa,0xff61dc93);
   }
-  actions.setVisibility(selected==null?GONE:VISIBLE);keys.setVisibility(search?GONE:VISIBLE);root.requestLayout();adapter.notifyDataSetChanged();
+  actions.setVisibility(selected==null?GONE:VISIBLE);keys.setVisibility(search||alias!=null?GONE:VISIBLE);root.requestLayout();adapter.notifyDataSetChanged();
  }
  // Keep the initial visible until the contacts provider returns a usable thumbnail.
  View contactAvatar(Entry e){
@@ -1197,13 +1287,13 @@ public class Home extends Activity {
    if(e.type==0){name.setSingleLine(false);name.setMaxLines(2);name.setEllipsize(TextUtils.TruncateAt.END);}
    lines.addView(name,-1,dp(e.type==0?48:26));
    if(e.type==1){
-    TextView number=text(e.num,13,MUTED);
+    TextView number=text(e.formatted,13,MUTED);
     number.setAutoSizeTextTypeUniformWithConfiguration(dp(10),dp(13),1,android.util.TypedValue.COMPLEX_UNIT_PX);
     lines.addView(number,-1,dp(22));
    }
    grow(r,lines);
    OnLongClickListener shortcuts=e.app==null?null:v->{
-    if(!favoritesLocked&&selected!=null&&selected.id.equals(e.id))dismissShortcuts();
+    if(selected!=null&&selected.id.equals(e.id))dismissShortcuts();
     else selectApp(e);
     return true;
    };
@@ -1213,7 +1303,7 @@ public class Home extends Activity {
    });
    else if(shortcuts!=null)r.setOnLongClickListener(shortcuts);
    if(edit){
-    boolean favorite=e.star();
+    boolean favorite=!search&&e.star();
     TextView star=action(favorite?"★":"☆",v->star(e));
     star.setTextSize(23);star.setTextColor(favorite?accent:MUTED);star.setBackground(null);
     star.setContentDescription((favorite?"Remove favorite ":"Favorite ")+e.name);
