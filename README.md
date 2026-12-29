@@ -1,6 +1,6 @@
 # Index Launcher
 
-A native Android home screen for Android 8.0 and later. Version 1.58 shows the time, date and battery level in a compact, rounded header with vertical dividers. A white battery outline switches to a white plug whenever external power is connected, including at full charge. The percentage stays visible. It groups the alphabet, # key and bottom search bar in a single rounded panel. It displays saved contact photos with initials as a fallback. It shows apps and contacts in rounded rectangles and uses a three-row, nine-column A–Z grid for one-handed access to favorite apps and contacts.
+A native Android home screen for Android 8.0 and later. Version 1.59 shows the time, date and battery level in a compact, rounded header with vertical dividers. A white battery outline switches to a white plug whenever external power is connected, including at full charge. The percentage stays visible. It groups the alphabet, # key and bottom search bar in a single rounded panel. It displays saved contact photos with initials as a fallback. It shows apps and contacts in rounded rectangles and uses a three-row, nine-column A–Z grid for one-handed access to favorite apps and contacts.
 
 ## Screen previews
 

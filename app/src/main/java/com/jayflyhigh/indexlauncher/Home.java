@@ -1145,11 +1145,12 @@ public class Home extends Activity {
   styleSearchBar();
   header.removeAllViews();actions.removeAllViews();
   boolean need=mode==1&&!contactsVisible;
-  boolean displayHeader=alias==null&&(search||edit||letter>=0||!prefs.getBoolean("usedFavorites",false));
+  boolean browsing=!search&&!edit&&letter>=0;
+  boolean displayHeader=alias==null&&(browsing ? need||!ready||shown.isEmpty() : search||edit||!prefs.getBoolean("usedFavorites",false));
   header.setVisibility(displayHeader?VISIBLE:GONE);
   if(displayHeader){
    String category=mode==0?"Apps":"Contacts";
-   String title=search?category:letter<0?"Choose a letter":edit?"Edit favorite "+(mode==0?"apps":"contacts"):category;
+   String title=search?category:letter<0?"Choose a letter":edit?"Edit favorite "+(mode==0?"apps":"contacts"):"";
    String sub="";
    if(need)sub="Allow access to choose contacts";
    else if(!ready)sub="Loading…";
@@ -1158,7 +1159,7 @@ public class Home extends Activity {
    else if(shown.isEmpty())sub=edit?"No matches for this letter":mode==0?"No favorite apps":"No favorite contacts";
    if(favoritesLocked)sub="Press Back to choose favorites again";
    LinearLayout titles=box(true);titles.setGravity(CENTER_VERTICAL);
-   titles.addView(text(title,17,WHITE),-1,dp(26));
+   if(!title.isEmpty())titles.addView(text(title,17,WHITE),-1,dp(26));
    if(!sub.isEmpty())titles.addView(text(sub,12,MUTED),-1,dp(21));
    grow(header,titles);
    if(need)header.addView(action("Allow",v->permission()),dp(70),dp(42));
