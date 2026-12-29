@@ -1,6 +1,6 @@
 # Index Launcher
 
-A native Android home screen for Android 8.0 and later. Version 1.37 displays saved contact photos with initials as a fallback. It shows apps and contacts in rounded rectangles and uses a three-row, nine-column A–Z grid for one-handed access to favorite apps and contacts.
+A native Android home screen for Android 8.0 and later. Version 1.38 groups the alphabet, # key and bottom search bar in a single rounded panel. It displays saved contact photos with initials as a fallback. It shows apps and contacts in rounded rectangles and uses a three-row, nine-column A–Z grid for one-handed access to favorite apps and contacts.
 
 ## Using the launcher
 

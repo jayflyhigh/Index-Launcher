@@ -10,9 +10,11 @@ class Check {
   for(int action:new int[]{0,48}){
    int w=Math.round(width*density)-2*Math.round(16*density);
    int h=Math.round(height*density)-Math.round((top+6)*density)-Math.round((nav+16)*density);
-   int room=h-Math.round(70*density);
+   int inset=Math.round(8*density);
+   int room=h-Math.round(6*density)-Math.round(52*density)-3*inset;
+   w-=2*inset;
    int reserve=Math.min(Math.round((136+action)*density),room/2);
-   GridSpec g=new GridSpec(w,room-reserve,Math.round(5*density),Math.round(56*density));
+   GridSpec g=new GridSpec(w,room-reserve,Math.round(3*density),Math.round(56*density));
    assert GridSpec.COUNT==27 && GridSpec.HASH==26;
    assert GridSpec.nextMode(0)==1 && GridSpec.nextMode(1)==0;
    assert g.height<=room-reserve;

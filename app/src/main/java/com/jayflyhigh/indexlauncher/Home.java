@@ -23,7 +23,7 @@ public class Home extends Activity {
  final int WHITE=0xfff4f5f7, MUTED=0xffc6cbd3, TILE=0xff494f59, ROW=0xff393f49;
  int accent=0xffb8edac,tint=0xff36553e,mode,letter=-1;
  boolean edit,search;
- LinearLayout root,clock,header,actions,bar,settings;
+ LinearLayout root,clock,header,actions,bar,settings,controls;
  FrameLayout safe;
  LinearLayout results;
  ScrollView settingsPage;
@@ -178,12 +178,14 @@ public class Home extends Activity {
   root=new LinearLayout(this){
    protected void onMeasure(int ws,int hs){
     int w=MeasureSpec.getSize(ws),h=MeasureSpec.getSize(hs);
-    int keyGap=((LinearLayout.LayoutParams)keys.getLayoutParams()).topMargin;
+    int keyGap=((LinearLayout.LayoutParams)keys.getLayoutParams()).bottomMargin;
+    int panelMargin=((LinearLayout.LayoutParams)controls.getLayoutParams()).topMargin;
+    int innerWidth=Math.max(0,w-controls.getPaddingLeft()-controls.getPaddingRight());
     LinearLayout.LayoutParams dock=(LinearLayout.LayoutParams)bar.getLayoutParams();
-    int room=Math.max(0,h-dock.height-dock.topMargin-keyGap);
+    int room=Math.max(0,h-dock.height-keyGap-panelMargin-controls.getPaddingTop()-controls.getPaddingBottom());
     int reserve=Math.min(dp(6+62+68+(selected==null?0:48)),room/2);
-    keys.spec=new GridSpec(w,room-reserve,dp(5),dp(56));
-    keys.forceLayout();
+    keys.spec=new GridSpec(innerWidth,room-reserve,dp(3),dp(56));
+    keys.forceLayout();controls.forceLayout();
     clock.setVisibility(!edit&&!search&&room-keys.spec.height>=dp(220)?VISIBLE:GONE);
     setPadding(0,clock.getVisibility()==VISIBLE?0:dp(6),0,0);
     super.onMeasure(ws,hs);
@@ -276,10 +278,16 @@ public class Home extends Activity {
    if(mode==1&&!allowed())permission();
   });
   bar.addView(toggle,dp(54),dp(52));
+  controls=box(true);
+  controls.setBackground(shape(0xff202329,22));
+  controls.setPadding(dp(8),dp(8),dp(8),dp(8));
+  LinearLayout.LayoutParams panelLayout=lp(-1,-2);
+  panelLayout.topMargin=dp(6);
+  root.addView(controls,panelLayout);
   keys=new Pad();
   LinearLayout.LayoutParams keyLayout=lp(-1,-2);
-  keyLayout.topMargin=dp(6);
-  root.addView(keys,keyLayout);
+  keyLayout.bottomMargin=dp(8);
+  controls.addView(keys,keyLayout);
   for(int i=0;i<GridSpec.COUNT;i++){
 
    final int j=i;
@@ -289,9 +297,7 @@ public class Home extends Activity {
    k.setOnLongClickListener(v->{pick(j);edit=true;refresh();return true;});
    keys.addView(k,new ViewGroup.LayoutParams(-2,-2));
   }
-  LinearLayout.LayoutParams searchLayout=lp(-1,dp(52));
-  searchLayout.topMargin=dp(12);
-  root.addView(bar,searchLayout);
+  controls.addView(bar,lp(-1,dp(52)));
   OnLongClickListener hold=v->{
    if(search)return false;
    if(edit){pick(letter);return true;}
@@ -609,7 +615,7 @@ public class Home extends Activity {
   list.setStackFromBottom(search);
   for(int i=0;i<GridSpec.COUNT;i++){
    Key k=(Key)buttons[i];k.dot=i<dots.length&&dots[i];
-   bg(k,i==letter?accent:0xee28292c,8);
+   bg(k,i==letter?accent:0xff383c43,8);
    k.setTextColor(i==letter?0xff121616:WHITE);
    k.setSelected(i==letter);
    k.setContentDescription((i==GridSpec.HASH?"Numbers and symbols":k.getText())+(k.dot?", has favorites":""));
