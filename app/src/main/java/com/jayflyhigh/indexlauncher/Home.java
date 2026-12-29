@@ -722,7 +722,7 @@ public class Home extends Activity {
   if(name.equals(app.original))prefs.edit().remove(key).apply();
   else prefs.edit().putString(key,name).apply();
   selected=null;
-  if(!search&&app.star())letter=PanelState.initial(name,fold(name));
+  if(!search&&!edit&&app.star())letter=PanelState.initial(name,fold(name));
   refresh();load();
  }
  void playStore(String pkg){
@@ -892,23 +892,25 @@ public class Home extends Activity {
     lines.addView(number,-1,dp(22));
    }
    grow(r,lines);
+   OnLongClickListener shortcuts=e.app==null?null:v->{
+    if(search||edit)list.keepPlace=true;
+    selected=selected==e?null:e;
+    refresh();
+    if(!search&&!edit&&selected!=null)list.post(()->{
+     if(selected==e&&i>=list.getLastVisiblePosition())list.setSelectionFromTop(i,Math.max(0,list.getHeight()-dp(62)));
+    });
+    return true;
+   };
+   if(shortcuts!=null)r.setOnLongClickListener(shortcuts);
    if(edit){
     boolean favorite=e.star();
     TextView star=action(favorite?"★":"☆",v->star(e));
     star.setTextSize(23);star.setTextColor(favorite?accent:MUTED);star.setBackground(null);
     star.setContentDescription((favorite?"Remove favorite ":"Favorite ")+e.name);
+    if(shortcuts!=null)star.setOnLongClickListener(shortcuts);
     r.addView(star,dp(48),dp(48));
    }
    r.setOnClickListener(v->open(e));
-   if(e.app!=null&&!edit)r.setOnLongClickListener(v->{
-    if(search)list.keepPlace=true;
-    selected=selected==e?null:e;
-    refresh();
-    if(!search&&selected!=null)list.post(()->{
-     if(selected==e&&i>=list.getLastVisiblePosition())list.setSelectionFromTop(i,Math.max(0,list.getHeight()-dp(62)));
-    });
-    return true;
-   });
    return r;
   }
  };

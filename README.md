@@ -1,6 +1,6 @@
 # Index Launcher
 
-A native Android home screen for Android 8.0 and later. Version 1.45 shows the time, date and battery level in a compact, rounded header with vertical dividers. A white battery outline switches to a white plug whenever external power is connected, including at full charge. The percentage stays visible. It groups the alphabet, # key and bottom search bar in a single rounded panel. It displays saved contact photos with initials as a fallback. It shows apps and contacts in rounded rectangles and uses a three-row, nine-column A–Z grid for one-handed access to favorite apps and contacts.
+A native Android home screen for Android 8.0 and later. Version 1.46 shows the time, date and battery level in a compact, rounded header with vertical dividers. A white battery outline switches to a white plug whenever external power is connected, including at full charge. The percentage stays visible. It groups the alphabet, # key and bottom search bar in a single rounded panel. It displays saved contact photos with initials as a fallback. It shows apps and contacts in rounded rectangles and uses a three-row, nine-column A–Z grid for one-handed access to favorite apps and contacts.
 
 ## Using the launcher
 
@@ -8,7 +8,7 @@ A native Android home screen for Android 8.0 and later. Version 1.45 shows the t
 - Tap the icon in the bottom search bar to switch between Apps (green grid) and Contacts (blue person). The launcher remembers the last mode. Tap the text area to type. Switching modes keeps your query and searches only the active list.
 - Tap a letter for favorites. Tap it again to clear the selection. Hold a letter to edit them. Stars appear only while editing. Changes save immediately.
 - **#** works like a letter for names starting with numbers or symbols. Tap for favorites or hold to edit them. Hold the time and date row to open **Launcher Settings**. Under **Apps and Contacts icon position**, choose **Left** or **Right** (default). Both modes use the saved position.
-- Tap an app to launch it. Hold an app in favorites or search to show Rename, Play Store, App Info and Uninstall. Search keeps your scroll position while shortcuts open and close. Hold it again or press Back to dismiss the shortcuts. Android asks for confirmation before uninstalling.
+- Tap an app to launch it. Hold an app in favorites, Choose favorites or search to show Rename, Play Store, App Info and Uninstall. In Choose favorites, tap the row or star to change the favorite and hold either for shortcuts. Search and Choose favorites keep your place when shortcuts open and close. Hold it again or press Back to dismiss the shortcuts. Android asks for confirmation before uninstalling.
 - Rename changes the label, sorting and letter in Index Launcher only. Reset or save an empty name to restore the original. Favorites follow the new name.
 - Open search for the full active list. Tap × to clear the query and keep searching in the same tab. The closest match sits at the bottom. Enter opens it and the globe sends the typed query to Google in your browser.
 - The home screen uses Android’s wallpaper. Hold an empty area or the clock and tap Change home wallpaper to open the system picker. Search and favorite editing use a solid background.
