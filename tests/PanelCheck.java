@@ -8,7 +8,8 @@ class PanelCheck {
   assert PanelState.initial("Émile","emile")==4;
   assert PanelState.initial("東京","東京")!=hash;
   assert PanelState.initial("{Test","{test")==hash;
-  assert PanelState.matches(hash,hash,false,false);
+  assert !PanelState.matches(hash,hash,false,false);
+  assert PanelState.matches(hash,hash,true,false);
   assert PanelState.matches(hash,hash,false,true);
   assert !PanelState.matches(hash,0,false,true);
   assert !PanelState.matches(0,0,false,false);
@@ -29,10 +30,10 @@ class PanelCheck {
    assert PanelState.drag(.5f,.25f,-direction*900,400,top)==0;
    assert PanelState.drag(.5f,.25f,100,0,top)==.5f;
   }
-  for(int letter=0;letter<26;letter++){
+  for(int letter=0;letter<=hash;letter++){
    assert PanelState.tapLetter(-1,letter)==letter;
    assert PanelState.tapLetter(letter,letter)==-1;
-   for(int other=0;other<26;other++)if(other!=letter)assert PanelState.tapLetter(letter,other)==other;
+   for(int other=0;other<=hash;other++)if(other!=letter)assert PanelState.tapLetter(letter,other)==other;
    assert !PanelState.header(false,false,false,letter,true);
    assert !PanelState.header(false,false,false,letter,false);
    assert PanelState.header(false,false,true,letter,true);

@@ -253,8 +253,10 @@ public class Home extends Activity {
      if(mode==1&&!allowed())permission();
     }
    });
-   if(j<26){k.setText(""+(char)(65+j));k.setOnLongClickListener(v->{pick(j);edit=true;refresh();return true;});}
-   else if(j==GridSpec.HASH){k.setText("#");k.setOnLongClickListener(v->{openSettings();return true;});}
+   if(j<=GridSpec.HASH){
+    k.setText(j==GridSpec.HASH?"#":""+(char)(65+j));
+    k.setOnLongClickListener(v->{pick(j);edit=true;refresh();return true;});
+   }
    keys.addView(k,new ViewGroup.LayoutParams(-2,-2));
   }
   OnLongClickListener hold=v->{
@@ -613,11 +615,11 @@ public class Home extends Activity {
  void star(Entry e){prefs.edit().putBoolean(e.id,!e.star()).putBoolean("usedFavorites",true).apply();selected=null;refresh();}
  void refresh(){
   accent=mode==0?0xffb8edac:0xffb1caff;tint=mode==0?0xff36553e:0xff354e75;
-  boolean[] dots=new boolean[26];shown.clear();
+  boolean[] dots=new boolean[GridSpec.HASH+1];shown.clear();
   String q=fold(query),digits=mode==1&&query.matches("[+0-9(). -]+")?query.replaceAll("[^0-9]",""):"";
   for(Entry e:all){
    if(e.type!=mode)continue;
-   boolean favorite=e.star();if(favorite&&e.initial>=0&&e.initial<26)dots[e.initial]=true;
+   boolean favorite=e.star();if(favorite&&e.initial>=0&&e.initial<dots.length)dots[e.initial]=true;
    if(search){
     e.rank=SearchOrder.rank(mode,e.type,e.norm,e.phoneDigits,q,digits);
     if(e.rank>=0)shown.add(e);
@@ -626,14 +628,14 @@ public class Home extends Activity {
   if(search&&!q.isEmpty())Collections.sort(shown,(a,b)->Integer.compare(a.rank,b.rank));
   list.setStackFromBottom(search);
   for(int i=0;i<GridSpec.COUNT;i++){
-   Key k=(Key)buttons[i];k.dot=i<26&&dots[i];
+   Key k=(Key)buttons[i];k.dot=i<dots.length&&dots[i];
    boolean active=i==GridSpec.TOGGLE;
    boolean bright=i==GridSpec.SEARCH||i==letter;
    bg(k,active?tint:bright?accent:TILE,7);
    k.setTextColor(active?accent:bright?0xff121616:k.dot?WHITE:0xffe8ebf0);
    k.setSelected(i==letter);
-   k.setContentDescription(i==GridSpec.HASH?"Numbers and symbols. Hold for launcher settings":i==GridSpec.TOGGLE?(mode==0?"Switch to Contacts":"Switch to Apps"):
-     i==GridSpec.SEARCH?(mode==0?"Search apps":"Search contacts"):k.getText()+(k.dot?", has favorites":""));
+   k.setContentDescription(i==GridSpec.TOGGLE?(mode==0?"Switch to Contacts":"Switch to Apps"):
+     i==GridSpec.SEARCH?(mode==0?"Search apps":"Search contacts"):(i==GridSpec.HASH?"Numbers and symbols":k.getText())+(k.dot?", has favorites":""));
    k.invalidate();
   }
   header.removeAllViews();actions.removeAllViews();
