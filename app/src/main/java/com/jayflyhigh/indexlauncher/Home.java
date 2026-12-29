@@ -255,7 +255,12 @@ public class Home extends Activity {
   prompt=text("",17,WHITE);prompt.setPadding(dp(18),0,0,0);
   prompt.setOnClickListener(v->startSearch());grow(bar,prompt);
   field=new EditText(this);field.setSingleLine();field.setTextSize(16);field.setTextColor(WHITE);field.setHintTextColor(0xffd7dbe2);field.setBackground(null);field.setPadding(dp(14),0,0,0);field.setImeOptions(EditorInfo.IME_ACTION_SEARCH|EditorInfo.IME_FLAG_NO_EXTRACT_UI);grow(bar,field);
-  field.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int b,int c){}public void onTextChanged(CharSequence s,int a,int b,int c){}public void afterTextChanged(Editable e){query=e.toString().trim();updateGlobe();if(search){list.keepPlace=false;selected=null;refresh();anchorBest();}}});
+  field.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int b,int c){}public void onTextChanged(CharSequence s,int a,int b,int c){}public void afterTextChanged(Editable e){
+   updateGlobe();
+   if(alias!=null)return;
+   query=e.toString().trim();
+   if(search){list.keepPlace=false;selected=null;refresh();anchorBest();}
+  }});
   field.setOnEditorActionListener((v,id,e)->{if(alias!=null){if(e==null||e.getAction()==KeyEvent.ACTION_DOWN)submitAlias();}else if(!shown.isEmpty())open(shown.get(0));return true;});
   clear=text("×",25,WHITE);clear.setGravity(CENTER);
   clear.setContentDescription("Clear search");
@@ -693,7 +698,7 @@ public class Home extends Activity {
   if(search&&!list.keepPlace&&!display.isEmpty())list.setSelection(display.size()-1);
  }
  void updateGlobe(){
-  boolean active=!query.isEmpty();
+  boolean active=!field.getText().toString().trim().isEmpty();
   globe.setVisibility(active&&alias==null?VISIBLE:GONE);clear.setVisibility(active?VISIBLE:GONE);
  }
  class Magnifier extends View {
@@ -715,10 +720,11 @@ public class Home extends Activity {
    .addCategory(Intent.CATEGORY_BROWSABLE).setPackage(app.app.getPackageName());
  }
  void submitAlias(){
-  if(alias==null||query.isEmpty()){focusSearch();return;}
+  String term=field.getText().toString().trim();
+  if(alias==null||term.isEmpty()){focusSearch();return;}
   String url=prefs.getString("alias:"+alias.id,"");
   if(!AliasSearch.valid(url)){toast("Check the URL in Alias Search");return;}
-  Intent intent=aliasIntent(alias,AliasSearch.expand(url,query));
+  Intent intent=aliasIntent(alias,AliasSearch.expand(url,term));
   try{startActivity(intent);pick(letter);}
   catch(ActivityNotFoundException|SecurityException ex){
    toast(alias.name+" cannot open this link. Check its URL in Alias Search.");
@@ -756,11 +762,18 @@ public class Home extends Activity {
   }
   launch(request);
  }
- // Alias input belongs to the current letter, not the full search results screen.
+ // Keep the app filter independent of the text sent to a chosen app.
  void startAlias(Entry app){
-  if(edit||search||mode!=0||letter<0)return;
+  if(mode!=0||!AliasSearch.visible(app.app!=null,letter,edit,search,prefs.contains("alias:"+app.id)))return;
+  boolean entering=alias==null;
   alias=app;selected=null;list.keepPlace=true;
+  if(entering)field.setText("");
   refresh();focusSearch();
+ }
+ void restoreFilter(){
+  // Suppress the normal filter watcher until the original text is back.
+  field.setText(query);field.setSelection(field.length());
+  alias=null;
  }
  void startSearch(){
   list.keepPlace=false;favoritesLocked=edit=false;search=true;selected=null;refresh();anchorBest();focusSearch();
@@ -781,6 +794,7 @@ public class Home extends Activity {
   if(aliasPage!=null){aliasPage.back();return;}
   if(settingsPage.getVisibility()==VISIBLE){closeSettings();return;}
   if(selected!=null||favoritesLocked)dismissShortcuts();
+  else if(alias!=null&&search){restoreFilter();refresh();}
   else if(edit||search||alias!=null)pick(letter);
   else if(letter>=0)pick(-1);
  }
@@ -861,7 +875,7 @@ public class Home extends Activity {
  }
  void selectApp(Entry e){
   if(alias!=null){
-   alias=null;field.setText("");field.clearFocus();
+   restoreFilter();field.clearFocus();
    ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(field.getWindowToken(),0);
   }
   favoritesLocked=edit;
@@ -911,8 +925,8 @@ public class Home extends Activity {
   if(alias!=null){
    Entry target=null;
    for(Entry item:shown)if(item.id.equals(alias.id)){target=item;break;}
-   if(target==null){pick(letter);return;}
-   alias=target;
+   if(target==null)restoreFilter();
+   else alias=target;
   }
   if(shown.isEmpty())list.keepPlace=false;
   display.clear();

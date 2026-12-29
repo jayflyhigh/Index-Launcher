@@ -32,7 +32,12 @@ class AliasCheck {
   for(String bad:new String[]{"","file:///q=","content://abc/q=","intent://abc","javascript:alert(1)","https://{query}.com/","https://example.org","example.com","https://a@b.com/","https://example.org/{typo}"})assert !AliasSearch.valid(bad):bad;
   assert AliasSearch.visible(true,0,false,false,true);
   assert !AliasSearch.visible(true,0,true,false,true);
-  assert !AliasSearch.visible(true,0,false,true,true);
+  for(int letter=-1;letter<=GridSpec.HASH;letter++){
+   assert AliasSearch.visible(true,letter,false,true,true);
+   assert !AliasSearch.visible(false,letter,false,true,true);
+   assert !AliasSearch.visible(true,letter,true,true,true);
+   assert !AliasSearch.visible(true,letter,false,true,false);
+  }
   assert !AliasSearch.visible(false,0,false,false,true);
   assert !AliasSearch.visible(true,-1,false,false,true);
   assert !AliasSearch.visible(true,0,false,false,false);

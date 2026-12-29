@@ -218,7 +218,7 @@ final class AliasSettings extends BaseAdapter {
    "Suggested for "+app.name+". Save it as is or edit the URL.";
   card.addView(note(help+" The launcher replaces {query} with your search text.",home.MUTED),-1,-2);
   body.addView(card,-1,-2);
-  body.addView(note("Tap the white magnifier beside "+app.name+" in your letter favorites to search.",home.MUTED),-1,-2);
+  body.addView(note("Tap the white magnifier beside "+app.name+" in Apps search or your letter favorites.",home.MUTED),-1,-2);
   if(saved!=null){
    TextView remove=home.action("Remove alias",v->save(key,null));
    home.bg(remove,0xff472830,13);remove.setTextColor(0xffffb8bc);

@@ -56,7 +56,7 @@ final class AliasSearch {
   return "";
  }
  static boolean visible(boolean app,int letter,boolean edit,boolean search,boolean configured){
-  return app&&letter>=0&&!edit&&!search&&configured;
+  return app&&configured&&!edit&&(search||letter>=0);
  }
  static String expand(String url,String term){
   String encoded;
