@@ -24,7 +24,10 @@ class SearchCheck {
   check(1,"1234","mark");check(0,"904","");check(1,"zoom","");
   check(SearchOrder.BOTH,"ma","map,maps,mark,amap");
   check(SearchOrder.BOTH,"904","amy,mark");
-  check(SearchOrder.BOTH,"","amap,amy,brad,map,maps,mark,zoom");
+  check(SearchOrder.BOTH,"","amap,map,maps,zoom");
+  assert !SearchOrder.includesContacts(SearchOrder.BOTH,"");
+  assert SearchOrder.includesContacts(SearchOrder.BOTH,"m");
+  assert SearchOrder.includesContacts(1,"");
   assert SearchOrder.sectionHeight(400,1,12,62,7)==62;
   assert SearchOrder.sectionHeight(400,12,1,62,7)==338;
   assert SearchOrder.sectionHeight(400,12,0,62,7)==400;

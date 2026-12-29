@@ -1,6 +1,9 @@
 package com.jayflyhigh.indexlauncher;
 final class SearchOrder {
  static final int BOTH=-1;
+ static boolean includesContacts(int scope,String query){
+  return scope==1||(scope==BOTH&&!query.isEmpty());
+ }
  // A short category gives its unused space to the longer list.
  static int sectionHeight(int available,int count,int other,int row,int gap){
   int want=Math.max(0,count*(row+gap)-gap);
@@ -12,7 +15,7 @@ final class SearchOrder {
   return trimmed.isEmpty()?original:trimmed;
  }
  static int rank(int mode,int type,String name,String phone,String q,String digits){
-  if(mode!=BOTH&&type!=mode)return -1;
+  if(type==1?!includesContacts(mode,q):mode==1)return -1;
   if(q.isEmpty()||name.equals(q))return 0;
   boolean number=type==1&&!digits.isEmpty();
   if(number&&phone.equals(digits))return 0;

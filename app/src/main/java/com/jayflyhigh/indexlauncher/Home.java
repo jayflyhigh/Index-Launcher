@@ -624,7 +624,7 @@ public class Home extends Activity {
    k.invalidate();
   }
   header.removeAllViews();actions.removeAllViews();
-  boolean need=(combined()||mode==1)&&!allowed();
+  boolean need=SearchOrder.includesContacts(combined()?SearchOrder.BOTH:mode,q)&&!allowed();
   boolean displayHeader=(lettersVisible||search)&&PanelState.header(search,edit,need,letter,prefs.getBoolean("usedFavorites",false));
   if(combined())displayHeader=need||(!contacts&&shown.isEmpty());
   header.setVisibility(displayHeader?VISIBLE:GONE);
