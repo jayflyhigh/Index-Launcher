@@ -1,6 +1,6 @@
 # Index Launcher
 
-A native Android home screen for Android 8.0 and later. Version 1.26 uses a seven-column A–Z grid for one-handed access to favorite apps and contacts.
+A native Android home screen for Android 8.0 and later. Version 1.27 uses a seven-column A–Z grid for one-handed access to favorite apps and contacts.
 
 ## Using the launcher
 
@@ -9,7 +9,7 @@ A native Android home screen for Android 8.0 and later. Version 1.26 uses a seve
 - **#** works like a letter for names starting with numbers or symbols. Tap for favorites or hold to edit them. Hold the time and date row for Launcher Settings. The last key switches between Apps and Contacts and shows the active tab’s icon. The full-width Search button below the grid searches the active tab.
 - Tap an app to launch it. Hold an app in favorites or search to show Rename, Play Store, App Info and Uninstall. Search keeps your scroll position while shortcuts open and close. Hold it again or press Back to dismiss the shortcuts. Android asks for confirmation before uninstalling.
 - Rename changes the label, sorting and letter in Index Launcher only. Reset or save an empty name to restore the original. Favorites follow the new name.
-- Open search for the full active list. The closest match sits at the bottom. Enter opens it and the globe sends the typed query to Google in your browser.
+- Open search for the full active list. Tap × to clear the query and keep searching in the same tab. The closest match sits at the bottom. Enter opens it and the globe sends the typed query to Google in your browser.
 - Hold the wallpaper and drag the top or bottom grip. The bottom edge can extend to just above the letters. The clock, date and battery follow the top edge. The image fills the frame with its top edge visible. Changes save automatically. Tap Done or press Back to finish, or Reset to restore full height.
 - Hold an empty home screen area to configure the status bar and wallpaper. Under Wallpaper, use Choose image or Change image to select a compatible gallery, file manager or cloud storage app. The launcher saves its own copy. The wallpaper disappears while results are visible.
 - Swipe down for notifications. On devices that need it, the optional accessibility service opens the notification shade.

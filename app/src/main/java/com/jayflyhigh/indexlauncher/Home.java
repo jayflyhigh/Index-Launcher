@@ -256,7 +256,13 @@ public class Home extends Activity {
   bar=box(false);bg(bar,TILE,16);field=new EditText(this);field.setSingleLine();field.setTextSize(16);field.setTextColor(WHITE);field.setHintTextColor(0xffd7dbe2);field.setBackground(null);field.setPadding(dp(14),0,0,0);field.setImeOptions(EditorInfo.IME_ACTION_SEARCH|EditorInfo.IME_FLAG_NO_EXTRACT_UI);grow(bar,field);
   field.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int b,int c){}public void onTextChanged(CharSequence s,int a,int b,int c){}public void afterTextChanged(Editable e){query=e.toString().trim();updateGlobe();if(search){list.keepPlace=false;selected=null;refresh();anchorBest();}}});
   field.setOnEditorActionListener((v,id,e)->{if(!shown.isEmpty())open(shown.get(0));return true;});
-  TextView close=text("×",25,WHITE);close.setGravity(CENTER);close.setContentDescription("Close search");close.setOnClickListener(v->pick(letter));bar.addView(close,dp(48),-1);
+  TextView clear=text("×",25,WHITE);clear.setGravity(CENTER);
+  clear.setContentDescription("Clear search");
+  clear.setOnClickListener(v->{
+   if(field.length()>0)field.getText().clear();
+   focusSearch();
+  });
+  bar.addView(clear,dp(48),-1);
   globe=new View(this){
    final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
    final RectF meridian=new RectF();
@@ -611,7 +617,10 @@ public class Home extends Activity {
  }
  void startSearch(){
   field.setHint(mode==0?"Search apps":"Search contacts or numbers");
-  list.keepPlace=false;edit=false;search=true;selected=null;refresh();anchorBest();field.requestFocus();
+  list.keepPlace=false;edit=false;search=true;selected=null;refresh();anchorBest();focusSearch();
+ }
+ void focusSearch(){
+  field.requestFocus();
   field.post(()->((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(field,InputMethodManager.SHOW_IMPLICIT));
  }
  public void onBackPressed(){if(resizing){finishResize();return;}if(settingsPage.getVisibility()==VISIBLE){closeSettings();return;}if(selected!=null){selected=null;refresh();}else if(edit||search)pick(letter);else pick(-1);}
