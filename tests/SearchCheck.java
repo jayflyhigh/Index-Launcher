@@ -17,6 +17,14 @@ class SearchCheck {
   if(!String.join(",",bottomUp).equals(expected))throw new AssertionError(bottomUp);
  }
  public static void main(String[] args){
+  String key="+19045551234";
+  for(String number:new String[]{"9045551234","904-555-1234","(904) 555.1234","1 904 555 1234","+1 (904) 555-1234","+1 904 555 1234"})
+   assert SearchOrder.numberKey(number,null).equals(key):number;
+  assert SearchOrder.numberKey("020 7946 0123","+442079460123").equals(SearchOrder.numberKey("+44 20 7946 0123",null));
+  for(String other:new String[]{"9045551234,55","9045551234;1","*9045551234#","9045551234 ext 1"})
+   assert !SearchOrder.numberKey(other,key).equals(key);
+  assert !SearchOrder.numberKey("904-555-1235",null).equals(key);
+  assert !SearchOrder.numberKey("+449045551234",null).equals(key);
   check(0,"","amap,map,maps,zoom");check(1,"","amy,brad,mark");
   check(0,"m","map,maps,amap,zoom");check(0,"ma","map,maps,amap");
   check(0,"map","map,maps,amap");check(0,"maps","maps");check(0,"mark","");

@@ -103,7 +103,17 @@ public class Home extends Activity {
    if(app!=null)name=SearchOrder.displayName(original,prefs.getString("rename:"+id,""));
    norm=fold(name);initial=PanelState.initial(name,norm);
   }
-  boolean star(){return prefs.getBoolean(id,false);}
+  Set<String> oldKeys;
+  void rememberKey(String key){
+   if(key.equals(id))return;
+   if(oldKeys==null)oldKeys=new HashSet<>();
+   oldKeys.add(key);
+  }
+  boolean star(){
+   if(prefs.getBoolean(id,false))return true;
+   if(oldKeys!=null)for(String key:oldKeys)if(prefs.getBoolean(key,false))return true;
+   return false;
+  }
  }
  String fold(String s){return Normalizer.normalize(s,Normalizer.Form.NFD).replaceAll("\\p{M}","").toLowerCase(Locale.ROOT).replaceAll("\\s+","");}
  int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}
@@ -114,7 +124,9 @@ public class Home extends Activity {
  GradientDrawable shape(int c,int r){GradientDrawable g=new GradientDrawable();g.setColor(c);g.setCornerRadius(dp(r));return g;}
  void bg(View t,int c,int r){t.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x44ffffff),shape(c,r),null));}
  TextView action(String s,OnClickListener f){TextView t=text(s,15,accent);t.setGravity(CENTER);bg(t,tint,13);t.setOnClickListener(f);return t;}
- void shortcutButton(TextView button){
+ void shortcutButton(TextView button){shortcutButton(button,Color.WHITE);}
+ void shortcutButton(TextView button,int labelColor){
+  button.setTextColor(labelColor);
   button.setTextSize(13);
   button.setAutoSizeTextTypeUniformWithConfiguration(10,13,1,android.util.TypedValue.COMPLEX_UNIT_SP);
   bg(button,tint,11);
@@ -673,15 +685,27 @@ public class Home extends Activity {
     ComponentName cn=new ComponentName(a.packageName,a.name);
     if(ids.add(cn.flattenToString()))next.add(new Entry(r.loadLabel(pm).toString(),"",cn));
    }
-   if(allowed())try(Cursor c=getContentResolver().query(Phone.CONTENT_URI,new String[]{Phone.DISPLAY_NAME,Phone.NUMBER,Phone.PHOTO_THUMBNAIL_URI,Phone.PHOTO_ID},null,null,null)){
+   if(allowed())try(Cursor c=getContentResolver().query(Phone.CONTENT_URI,new String[]{Phone.DISPLAY_NAME,Phone.NUMBER,Phone.PHOTO_THUMBNAIL_URI,Phone.PHOTO_ID,Phone.NORMALIZED_NUMBER},null,null,null)){
+    Map<String,Entry> contacts=new HashMap<>();
     while(c!=null&&c.moveToNext()){
      String n=c.getString(0),p=c.getString(1);if(TextUtils.isEmpty(p))continue;
-     if(ids.add(p)){
-      Entry contact=new Entry(TextUtils.isEmpty(n)?p:n,p,null);
+     String key="tel:"+SearchOrder.numberKey(p,c.getString(4));
+     Entry contact=contacts.get(key);
+     if(contact==null){
+      contact=new Entry(TextUtils.isEmpty(n)?p:n,p,null);
+      contact.id=key;
+      contacts.put(key,contact);next.add(contact);
+     }
+     contact.rememberKey("tel:"+p);
+     if(TextUtils.isEmpty(contact.thumbnail)){
       contact.thumbnail=c.getString(2);
       contact.photoId=c.getLong(3);
-      next.add(contact);
      }
+    }
+    // Also recognize favorites from a backup whose original formatting is gone.
+    for(String old:prefs.getAll().keySet())if(old.startsWith("tel:")){
+     Entry contact=contacts.get("tel:"+SearchOrder.numberKey(old.substring(4),null));
+     if(contact!=null)contact.rememberKey(old);
     }
    }catch(RuntimeException e){runOnUiThread(()->toast("Contacts could not be loaded"));}
    Collections.sort(next,(a,b)->a.norm.compareTo(b.norm));
@@ -898,7 +922,9 @@ public class Home extends Activity {
  }
  void star(Entry e){
   if(!PanelState.canStar(edit,favoritesLocked))return;
-  prefs.edit().putBoolean(e.id,!e.star()).putBoolean("usedFavorites",true).apply();
+  SharedPreferences.Editor change=prefs.edit().putBoolean(e.id,!e.star()).putBoolean("usedFavorites",true);
+  if(e.oldKeys!=null)for(String key:e.oldKeys)change.remove(key);
+  change.apply();
   selected=null;refresh();
  }
  void refresh(){
@@ -910,6 +936,10 @@ public class Home extends Activity {
    boolean favorite=e.star();if(favorite&&e.initial>=0&&e.initial<dots.length)dots[e.initial]=true;
    if(search){
     e.rank=SearchOrder.rank(mode,e.type,e.norm,e.phoneDigits,q,digits);
+    if(e.type==1&&!digits.isEmpty()&&e.id.startsWith("tel:+")){
+     int international=SearchOrder.rank(mode,e.type,e.norm,e.id.substring(5),q,digits);
+     if(international>=0&&(e.rank<0||international<e.rank))e.rank=international;
+    }
     if(e.rank>=0)shown.add(e);
    }else if(PanelState.matches(letter,e.initial,edit,favorite))shown.add(e);
   }
@@ -976,7 +1006,8 @@ public class Home extends Activity {
    shortcutButton(action("Call",v->launch(new Intent(Intent.ACTION_DIAL,Uri.fromParts("tel",p,null)))));
    shortcutButton(action("Message",v->launch(new Intent(Intent.ACTION_SENDTO,Uri.fromParts("smsto",p,null)))));
    String d=p.replaceAll("[^0-9]","");String international=d.length()==10&&!p.startsWith("+")?"1"+d:d;
-   TextView wa=action("WhatsApp",v->launch(new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/"+international)).setPackage("com.whatsapp")));wa.setTextColor(0xff61dc93);shortcutButton(wa);
+   TextView wa=action("WhatsApp",v->launch(new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/"+international)).setPackage("com.whatsapp")));
+   shortcutButton(wa,0xff61dc93);
   }
   actions.setVisibility(selected==null?GONE:VISIBLE);keys.setVisibility(search?GONE:VISIBLE);root.requestLayout();adapter.notifyDataSetChanged();
  }

@@ -1,6 +1,6 @@
 # Index Launcher
 
-A native Android home screen for Android 8.0 and later. Version 1.53 shows the time, date and battery level in a compact, rounded header with vertical dividers. A white battery outline switches to a white plug whenever external power is connected, including at full charge. The percentage stays visible. It groups the alphabet, # key and bottom search bar in a single rounded panel. It displays saved contact photos with initials as a fallback. It shows apps and contacts in rounded rectangles and uses a three-row, nine-column A–Z grid for one-handed access to favorite apps and contacts.
+A native Android home screen for Android 8.0 and later. Version 1.54 shows the time, date and battery level in a compact, rounded header with vertical dividers. A white battery outline switches to a white plug whenever external power is connected, including at full charge. The percentage stays visible. It groups the alphabet, # key and bottom search bar in a single rounded panel. It displays saved contact photos with initials as a fallback. It shows apps and contacts in rounded rectangles and uses a three-row, nine-column A–Z grid for one-handed access to favorite apps and contacts.
 
 ## Using the launcher
 
@@ -16,7 +16,7 @@ A native Android home screen for Android 8.0 and later. Version 1.53 shows the t
 - The home screen uses Android’s wallpaper. Hold an empty area or the clock and tap Change home wallpaper to open the system picker. Search and favorite editing use a solid background.
 - Swipe down on the home screen, including the letters and Search bar, to open notifications. In search, swipe down on the input bar while the results remain scrollable. On devices that need it, the optional accessibility service opens the notification shade.
 
-Allow contact access in Contacts mode to see contacts. Favorites and custom app names stay in local app storage unless you export a backup.
+Allow contact access in Contacts mode to see contacts. Equivalent phone number formats share one result and favorite star. App and contact shortcut labels are white except for WhatsApp, which stays green. Favorites and custom app names stay in local app storage unless you export a backup.
 
 ## Backup and Restore
 
