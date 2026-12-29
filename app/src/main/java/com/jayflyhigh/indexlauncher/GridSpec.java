@@ -1,10 +1,11 @@
 package com.jayflyhigh.indexlauncher;
 
 final class GridSpec {
- static final int APPS=26, SEARCH=27, CONTACTS=28, COUNT=29;
+ static final int SETTINGS=26, SEARCH=27, TOGGLE=28, COUNT=29;
  private static final int COLUMNS=7, SEARCH_ROW=28;
- // Keep button IDs stable while placing Contacts beside Apps and Search below.
- static int idAt(int index){return index==27?CONTACTS:index==SEARCH_ROW?SEARCH:index;}
+ // The final two grid keys are Settings and the mode toggle. Search spans the next row.
+ static int idAt(int index){return index==27?TOGGLE:index==SEARCH_ROW?SEARCH:index;}
+ static int nextMode(int mode){return mode==0?1:0;}
  final int size,gap,left,height,keyHeight,shortcutHeight;
  private final int span;
  GridSpec(int width,int available,int desiredGap,int maxSize){

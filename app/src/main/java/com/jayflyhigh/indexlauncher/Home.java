@@ -209,8 +209,9 @@ public class Home extends Activity {
    final int j=GridSpec.idAt(i);TextView k=buttons[j]=new Key(j);k.setGravity(CENTER);k.setTextSize(17);k.setOnClickListener(v->{
     if(j<26)pick(j);
     else if(j==GridSpec.SEARCH)startSearch();
-    else{
-     mode=j==GridSpec.APPS?0:1;
+    else if(j==GridSpec.SETTINGS)openSettings();
+    else if(j==GridSpec.TOGGLE){
+     mode=GridSpec.nextMode(mode);
      prefs.edit().putInt("mode",mode).apply();
      pick(letter);
      if(mode==1&&!allowed())permission();
@@ -222,7 +223,7 @@ public class Home extends Activity {
   OnLongClickListener hold=v->{
    if(search)return false;
    if(edit){pick(letter);return true;}
-   settingsPage.setVisibility(VISIBLE);root.setVisibility(GONE);return true;
+   openSettings();return true;
   };
   for(View v:new View[]{root,results,clock,header,info,keys,safe}){
    v.setOnLongClickListener(hold);
@@ -291,6 +292,12 @@ public class Home extends Activity {
   header.setBackground(showImage?shape(0xe6101318,14):null);
   int inset=showImage?dp(8):0;header.setPadding(inset,0,inset,0);
  }
+ void openSettings(){
+  if(edit)pick(letter);
+  settingsPage.scrollTo(0,0);
+  settingsPage.setVisibility(VISIBLE);
+  root.setVisibility(GONE);
+ }
  void closeSettings(){settingsPage.setVisibility(GONE);root.setVisibility(VISIBLE);safe.requestApplyInsets();}
  void applyStatus(){
   boolean on=prefs.getBoolean("showStatus",true);
@@ -343,7 +350,15 @@ public class Home extends Activity {
     c.drawCircle(start+9,22,7.5f,p);c.drawLine(start+14.5f,27.5f,start+20,33,p);
     p.setStyle(Paint.Style.FILL);
     c.drawText("Search",start+29,24-(p.ascent()+p.descent())/2,p);
-   }else if(pos==GridSpec.APPS){
+   }else if(pos==GridSpec.SETTINGS){
+    p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(4.5f);
+    c.drawCircle(24,24,8.5f,p);
+    p.setStyle(Paint.Style.FILL);
+    for(int tooth=0;tooth<8;tooth++){
+     c.drawRoundRect(21.7f,10.5f,26.3f,15.5f,1,1,p);
+     c.rotate(45,24,24);
+    }
+   }else if(mode==1){
     for(int x=14;x<35;x+=12)for(int y=14;y<35;y+=12)c.drawRoundRect(x,y,x+8,y+8,2,2,p);
    }else{
     p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.2f);
@@ -499,12 +514,12 @@ public class Home extends Activity {
   label.setTextColor(accent);label.setText(mode==0?"●  APPS":"●  CONTACTS");total.setText(count+" FAVORITE"+(count==1?"":"S"));
   for(int i=0;i<GridSpec.COUNT;i++){
    Key k=(Key)buttons[i];k.dot=i<26&&dots[i];
-   boolean active=i==(mode==0?GridSpec.APPS:GridSpec.CONTACTS);
+   boolean active=i==GridSpec.TOGGLE;
    boolean bright=i==GridSpec.SEARCH||i==letter;
    bg(k,active?tint:bright?accent:TILE,7);
    k.setTextColor(active?accent:bright?0xff121616:k.dot?WHITE:0xffe8ebf0);
-   k.setSelected(active||i==letter);
-   k.setContentDescription(i==GridSpec.APPS?"Apps":i==GridSpec.CONTACTS?"Contacts":
+   k.setSelected(i==letter);
+   k.setContentDescription(i==GridSpec.SETTINGS?"Launcher settings":i==GridSpec.TOGGLE?(mode==0?"Switch to Contacts":"Switch to Apps"):
      i==GridSpec.SEARCH?(mode==0?"Search apps":"Search contacts"):k.getText()+(k.dot?", has favorites":""));
    k.invalidate();
   }
