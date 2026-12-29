@@ -27,8 +27,7 @@ public class Home extends Activity {
  FrameLayout safe;
  LinearLayout results;
  ScrollView settingsPage;
- TextView contactTitle,appTitle;
- ResultList contactList;
+ final ArrayList<Object> display=new ArrayList<>();
  boolean combined(){return search&&!lettersVisible;}
  Pad keys;
  View globe;
@@ -37,21 +36,21 @@ public class Home extends Activity {
  class ResultList extends ListView {
   boolean keepPlace;
   int previousHeight;
-  final ArrayList<Entry> data;
-  ResultList(ArrayList<Entry> data){super(Home.this);this.data=data;}
+  ResultList(){super(Home.this);}
   // Use the attached rows, which still represent the previous adapter contents.
   // Prefer the held app, or the visible neighborhood if it has been removed.
   void restorePlace(int height){
    int fallback=-1,offset=0;
    for(int child=0;child<getChildCount();child++){
     View row=getChildAt(child);
+    if(!(row.getTag() instanceof Entry))continue;
     String id=((Entry)row.getTag()).id;
     if(id==null)continue;
     boolean held=selected!=null&&id.equals(selected.id);
     if(!held&&fallback>=0)continue;
-    for(int i=0;i<data.size();i++){
-     if(!id.equals(data.get(i).id))continue;
-     int position=SearchOrder.index(true,data.size(),i);
+    for(int position=0;position<display.size();position++){
+     Object item=display.get(position);
+     if(!(item instanceof Entry)||!id.equals(((Entry)item).id))continue;
      int top=row.getTop()-getListPaddingTop();
      if(held){
       int room=height-getListPaddingTop()-getListPaddingBottom();
@@ -214,45 +213,21 @@ public class Home extends Activity {
   battery.setCompoundDrawablesRelative(null,null,batteryIcon,null);
   addClockItem(battery,END,WHITE,14,30);
   root.addView(clock,-1,dp(24));
-  results=new LinearLayout(this){
-   @Override protected void onMeasure(int ws,int hs){
-    if(search){
-     int space=Math.max(0,MeasureSpec.getSize(hs)-getPaddingTop()-getPaddingBottom());
-     int groups=(contactRows.isEmpty()?0:1)+(shown.isEmpty()?0:1);
-     int titles=combined()?groups:0;
-     int row=dp(62),gap=dp(7);
-     int head=header.getVisibility()==VISIBLE?dp(62):0;
-     int title=dp(30);
-     if(space<head+titles*title+groups*row){
-      title=dp(23);
-      if(head>0&&groups>0&&!combined())head=0;
-     }
-     header.getLayoutParams().height=head;
-     contactTitle.getLayoutParams().height=appTitle.getLayoutParams().height=title;
-     int available=Math.max(0,space-head-titles*title);
-     removeCallbacks(makeRoom);
-     if(available<groups*row){
-      // Wait for IME animation to settle before reclaiming screen space.
-      postDelayed(makeRoom,350);
-     }
-     contactList.getLayoutParams().height=SearchOrder.sectionHeight(available,contactRows.size(),shown.size(),row,gap,false);
-     list.getLayoutParams().height=SearchOrder.sectionHeight(available,shown.size(),contactRows.size(),row,gap,true);
-    }else{
-     header.getLayoutParams().height=dp(62);
-     list.getLayoutParams().height=-2;
-    }
-    super.onMeasure(ws,hs);
-   }
-  };
+  results=new LinearLayout(this);
   results.setOrientation(LinearLayout.VERTICAL);results.setGravity(BOTTOM);results.setPadding(0,0,0,dp(4));
   grow(root,results);
   header=box(false);results.addView(header,-1,dp(62));
-  contactTitle=text("Contacts",14,0xffb1caff);results.addView(contactTitle,-1,dp(30));
-  contactList=new ResultList(contactRows);contactList.setStackFromBottom(true);
-  setupList(contactList,contactAdapter);
-  appTitle=text("Apps",14,0xffb8edac);results.addView(appTitle,-1,dp(30));
-  list=new ResultList(shown);setupList(list,adapter);
-  for(ListView rows:new ListView[]{list,contactList})rows.addOnLayoutChangeListener((v,l,t,r,bottom,ol,ot,or,ob)->{
+  list=new ResultList();
+  list.setDivider(new ColorDrawable(0));list.setDividerHeight(dp(7));
+  list.setPadding(0,0,0,0);list.setAdapter(adapter);
+  results.addView(list,new LinearLayout.LayoutParams(-1,0,1));
+  list.setOnScrollListener(new AbsListView.OnScrollListener(){
+   public void onScroll(AbsListView v,int first,int visible,int count){}
+   public void onScrollStateChanged(AbsListView v,int state){
+    if(search&&state==SCROLL_STATE_TOUCH_SCROLL)list.keepPlace=true;
+   }
+  });
+  list.addOnLayoutChangeListener((v,l,t,r,bottom,ol,ot,or,ob)->{
    if(search&&selected==null&&bottom-t!=ob-ot)list.post(this::anchorBest);
   });
   actions=box(false);actions.setPadding(dp(4),0,dp(4),0);root.addView(actions,-1,dp(48));
@@ -334,24 +309,6 @@ public class Home extends Activity {
   settingsPage=new ScrollView(this);settingsPage.addView(settings,-1,-2);
   settingsPage.setVisibility(GONE);safe.addView(settingsPage,-1,-1);
   setContentView(safe);refresh();safe.post(this::applyStatus);
- }
- final Runnable makeRoom=()->{
-  if(search&&field.hasWindowFocus())
-   ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(field.getWindowToken(),0);
- };
- void setupList(ListView view,BaseAdapter rows){
-  view.setPadding(0,0,0,0);
-  view.setOnScrollListener(new AbsListView.OnScrollListener(){
-   public void onScroll(AbsListView v,int first,int visible,int count){}
-   public void onScrollStateChanged(AbsListView v,int state){
-    if(!search||state!=SCROLL_STATE_IDLE||v.getChildCount()==0)return;
-    int stride=dp(62)+dp(7),offset=-v.getChildAt(0).getTop();
-    if(offset>0&&offset<stride)v.scrollListBy(offset*2>=stride?stride-offset:-offset);
-   }
-  });
-  view.setDivider(new ColorDrawable(0));view.setDividerHeight(dp(7));
-  view.setVerticalScrollBarEnabled(false);view.setAdapter(rows);
-  results.addView(view,-1,-2);
  }
  void updatePanel(){
   boolean opaque=search||edit||!shown.isEmpty()||settingsPage.getVisibility()==VISIBLE;
@@ -496,8 +453,7 @@ public class Home extends Activity {
   field.setText("");field.clearFocus();refresh();list.setSelection(0);
  }
  void anchorBest(){
-  if(combined()&&!list.keepPlace&&!contactRows.isEmpty())contactList.setSelection(contactRows.size()-1);
-  if(search&&!list.keepPlace&&!shown.isEmpty())list.setSelection(shown.size()-1);
+  if(search&&!list.keepPlace&&!display.isEmpty())list.setSelection(display.size()-1);
  }
  void updateGlobe(){
   boolean active=!query.isEmpty();
@@ -634,11 +590,19 @@ public class Home extends Activity {
   }
   if(shown.isEmpty()&&contactRows.isEmpty())list.keepPlace=false;
   boolean contacts=!contactRows.isEmpty();
-  contactTitle.setVisibility(contacts?VISIBLE:GONE);
-  contactList.setVisibility(contacts?VISIBLE:GONE);
-  appTitle.setVisibility(combined()&&!shown.isEmpty()?VISIBLE:GONE);
-  list.setVisibility(combined()&&shown.isEmpty()?GONE:VISIBLE);
-  contactList.restorePending=list.restorePending=list.keepPlace;
+  display.clear();
+  if(combined()){
+   SearchOrder.appendGroup(display,"Contacts",contactRows);
+   SearchOrder.appendGroup(display,"Apps",shown);
+  }else if(search)SearchOrder.appendGroup(display,null,shown);
+  else display.addAll(shown);
+  LinearLayout.LayoutParams viewport=(LinearLayout.LayoutParams)list.getLayoutParams();
+  viewport.height=search?0:ViewGroup.LayoutParams.WRAP_CONTENT;
+  viewport.weight=search?1:0;
+  list.setVisibility(display.isEmpty()?GONE:VISIBLE);
+  list.restorePending=list.keepPlace;
+  list.setVerticalScrollBarEnabled(search);
+  list.setScrollBarStyle(View.SCROLLBARS_INSIDE_INSET);
   list.setStackFromBottom(search);
   for(int i=0;i<GridSpec.COUNT;i++){
    Key k=(Key)buttons[i];k.dot=i<dots.length&&dots[i];
@@ -679,17 +643,27 @@ public class Home extends Activity {
    String d=p.replaceAll("[^0-9]","");String international=d.length()==10&&!p.startsWith("+")?"1"+d:d;
    TextView wa=action("WhatsApp",v->launch(new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/"+international)).setPackage("com.whatsapp")));wa.setTextColor(0xff61dc93);shortcutButton(wa);
   }
-  actions.setVisibility(selected==null?GONE:VISIBLE);bar.setVisibility(search?VISIBLE:GONE);keys.setVisibility(search?GONE:VISIBLE);root.requestLayout();adapter.notifyDataSetChanged();contactAdapter.notifyDataSetChanged();
+  actions.setVisibility(selected==null?GONE:VISIBLE);bar.setVisibility(search?VISIBLE:GONE);keys.setVisibility(search?GONE:VISIBLE);root.requestLayout();adapter.notifyDataSetChanged();
  }
- final BaseAdapter adapter=new Rows(shown),contactAdapter=new Rows(contactRows);
+ final BaseAdapter adapter=new Rows();
  class Rows extends BaseAdapter {
-  final ArrayList<Entry> entries;
-  Rows(ArrayList<Entry> entries){this.entries=entries;}
-  public int getCount(){return entries.size();}
-  public Entry getItem(int i){return entries.get(SearchOrder.index(search,entries.size(),i));}
+  public int getCount(){return display.size();}
+  public Object getItem(int i){return display.get(i);}
+  public int getViewTypeCount(){return 2;}
+  public int getItemViewType(int i){return getItem(i) instanceof Entry?0:1;}
+  public boolean areAllItemsEnabled(){return false;}
+  public boolean isEnabled(int i){return getItemViewType(i)==0;}
   public long getItemId(int i){return i;}
   public View getView(int i,View old,ViewGroup parent){
-   Entry e=getItem(i);LinearLayout r=box(false);r.setTag(e);r.setPadding(dp(10),dp(6),dp(4),dp(6));r.setLayoutParams(new AbsListView.LayoutParams(-1,dp(62)));bg(r,e==selected?tint:ROW,15);
+   Object item=getItem(i);
+   if(item instanceof String){
+    String title=(String)item;
+    TextView heading=text(title,14,title.equals("Contacts")?0xffb1caff:0xffb8edac);
+    heading.setLayoutParams(new AbsListView.LayoutParams(-1,dp(30)));
+    if(Build.VERSION.SDK_INT>=28)heading.setAccessibilityHeading(true);
+    return heading;
+   }
+   Entry e=(Entry)item;LinearLayout r=box(false);r.setTag(e);r.setPadding(dp(10),dp(6),dp(4),dp(6));r.setLayoutParams(new AbsListView.LayoutParams(-1,dp(62)));bg(r,e==selected?tint:ROW,15);
    if(e.type==0){
     ImageView icon=new ImageView(Home.this);icon.setTag(e.id);icon.setImageDrawable(icons.get(e.id));r.addView(icon,dp(40),dp(40));
     if(!icons.containsKey(e.id)&&loading.add(e.id)&&!worker.isShutdown())worker.execute(()->{

@@ -28,20 +28,24 @@ class SearchCheck {
   assert !SearchOrder.includesContacts(SearchOrder.BOTH,"");
   assert SearchOrder.includesContacts(SearchOrder.BOTH,"m");
   assert SearchOrder.includesContacts(1,"");
-  assert SearchOrder.sectionHeight(400,1,12,62,7,true)==62;
-  assert SearchOrder.sectionHeight(400,12,1,62,7,true)==338;
-  assert SearchOrder.sectionHeight(400,12,0,62,7,true)==338;
-  for(int d:new int[]{1,2,3,4})for(int h=0;h<=960*d;h++)
-   for(int n:new int[]{0,1,2,3,100})for(int m:new int[]{0,1,2,3,100}){
-    int row=62*d,gap=7*d;
-    int apps=SearchOrder.sectionHeight(h,n,m,row,gap,true);
-    int contacts=SearchOrder.sectionHeight(h,m,n,row,gap,false);
-    assert apps+contacts<=h;
-    assert apps==0||(apps+gap)%(row+gap)==0;
-    assert contacts==0||(contacts+gap)%(row+gap)==0;
-    if(h>=2*row&&n>0&&m>0)assert apps>=row&&contacts>=row;
-    if(h>=row&&(n==0||m==0)&&n+m>0)assert apps+contacts>=row;
-   }
+  for(int n:new int[]{0,1,2,15,500})for(int m:new int[]{0,1,3,20,1000}){
+   List<Object> rows=new ArrayList<>();
+   List<Integer> contacts=new ArrayList<>(),apps=new ArrayList<>();
+   for(int i=0;i<n;i++)contacts.add(10000+i);
+   for(int i=0;i<m;i++)apps.add(i);
+   SearchOrder.appendGroup(rows,"Contacts",contacts);
+   SearchOrder.appendGroup(rows,"Apps",apps);
+   int pos=0;
+   if(n>0)assert rows.get(pos++).equals("Contacts");
+   for(int i=n-1;i>=0;i--)assert rows.get(pos++).equals(contacts.get(i));
+   if(m>0)assert rows.get(pos++).equals("Apps");
+   for(int i=m-1;i>=0;i--)assert rows.get(pos++).equals(apps.get(i));
+   assert pos==rows.size();
+   rows.clear();
+   SearchOrder.appendGroup(rows,null,apps);
+   assert rows.size()==m;
+   if(m>0)assert rows.get(m-1).equals(0);
+  }
   String renamed=SearchOrder.displayName("Maps","  Travel  ");
   assert renamed.equals("Travel");
   assert PanelState.initial(renamed,"travel")==19;

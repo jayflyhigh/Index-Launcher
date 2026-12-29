@@ -4,13 +4,11 @@ final class SearchOrder {
  static boolean includesContacts(int scope,String query){
   return scope==1||(scope==BOTH&&!query.isEmpty());
  }
- // Allocate entire rows. Apps get the odd slot unless contacts need it more.
- static int sectionHeight(int available,int count,int other,int row,int gap,boolean apps){
-  if(count==0||available<row)return 0;
-  int slots=(available+(other>0?2:1)*gap)/(row+gap);
-  int share=other==0?slots:(slots+(count>other||count==other&&apps?1:0))/2;
-  int rows=Math.min(count,Math.max(share,slots-other));
-  return Math.max(0,rows*(row+gap)-gap);
+ // Ranked entries are best first. Reverse each group for bottom-up reading.
+ static void appendGroup(java.util.List<Object> rows,String title,java.util.List<?> ranked){
+  if(ranked.isEmpty())return;
+  if(title!=null)rows.add(title);
+  for(int i=ranked.size()-1;i>=0;i--)rows.add(ranked.get(i));
  }
  static String displayName(String original,String custom){
   String trimmed=custom.trim();
