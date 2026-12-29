@@ -2,6 +2,14 @@
 
 A native Android home screen for Android 8.0 and later. Version 1.54 shows the time, date and battery level in a compact, rounded header with vertical dividers. A white battery outline switches to a white plug whenever external power is connected, including at full charge. The percentage stays visible. It groups the alphabet, # key and bottom search bar in a single rounded panel. It displays saved contact photos with initials as a fallback. It shows apps and contacts in rounded rectangles and uses a three-row, nine-column A–Z grid for one-handed access to favorite apps and contacts.
 
+## Screen previews
+
+| Home | App shortcuts | Contact shortcuts |
+| :---: | :---: | :---: |
+| ![Waterfall wallpaper above the three-row alphabet and Apps search bar](docs/screenshots/home.jpg) | ![Favorites under C with Camera shortcuts and the Alias Search icon beside Chrome](docs/screenshots/apps.jpg) | ![Favorites under M with Call, Message and WhatsApp for the selected contact](docs/screenshots/contacts.jpg) |
+
+*Illustrated previews of Index Launcher 1.54 with a waterfall wallpaper and sample contacts.*
+
 ## Using the launcher
 
 - Choose Index Launcher as the default Home app in Android settings. Press Home once to return to the unselected letter grid in your current Apps or Contacts tab. This also closes launcher dialogs, settings, search, shortcuts and favorite editing. Back steps out one level at a time.
