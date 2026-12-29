@@ -473,7 +473,7 @@ public class Home extends Activity {
     c.drawCircle(start+9,22,7.5f,p);c.drawLine(start+14.5f,27.5f,start+20,33,p);
     p.setStyle(Paint.Style.FILL);
     c.drawText("Search",start+29,24-(p.ascent()+p.descent())/2,p);
-   }else if(mode==1){
+   }else if(mode==0){
     for(int x=14;x<35;x+=12)for(int y=14;y<35;y+=12)c.drawRoundRect(x,y,x+8,y+8,2,2,p);
    }else{
     p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.2f);
@@ -634,7 +634,7 @@ public class Home extends Activity {
    bg(k,active?tint:bright?accent:TILE,7);
    k.setTextColor(active?accent:bright?0xff121616:k.dot?WHITE:0xffe8ebf0);
    k.setSelected(i==letter);
-   k.setContentDescription(i==GridSpec.TOGGLE?(mode==0?"Switch to Contacts":"Switch to Apps"):
+   k.setContentDescription(i==GridSpec.TOGGLE?(mode==0?"Apps active. Switch to Contacts":"Contacts active. Switch to Apps"):
      i==GridSpec.SEARCH?(mode==0?"Search apps":"Search contacts"):(i==GridSpec.HASH?"Numbers and symbols":k.getText())+(k.dot?", has favorites":""));
    k.invalidate();
   }
