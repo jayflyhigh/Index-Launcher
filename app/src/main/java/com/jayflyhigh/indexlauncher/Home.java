@@ -31,6 +31,7 @@ public class Home extends Activity {
  LinearLayout results;
  ScrollView settingsPage;
  AliasSettings aliasPage;
+ LauncherSetup setup;
  final ArrayList<Entry> display=new ArrayList<>();
  TextView prompt,clear;
  TextView done;
@@ -294,9 +295,7 @@ public class Home extends Activity {
    manager.getClass().getMethod("expandNotificationsPanel").invoke(manager);
    return;
   }catch(ReflectiveOperationException|RuntimeException ignored){}
-  showDialogWindow(new AlertDialog.Builder(this).setTitle("Swipe down for notifications")
-   .setMessage("To open notifications on this device, enable Index Launcher swipe down in Accessibility settings. This optional service only opens the shade. It does not read your screen or notifications.")
-   .setNegativeButton("Cancel",null).setPositiveButton("Open settings",(d,w)->launch(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))).create());
+  setup.show(true);
  }
  public void onCreate(Bundle b){
   super.onCreate(b);
@@ -498,6 +497,8 @@ public class Home extends Activity {
   status.setPadding(dp(18),0,dp(18),0);bg(status,TILE,16);
   status.setOnCheckedChangeListener((button,on)->{prefs.edit().putBoolean("showStatus",on).apply();applyStatus();});
   settings.addView(status,-1,dp(68));
+  LinearLayout.LayoutParams accessLayout=lp(-1,dp(52));accessLayout.topMargin=dp(16);
+  settings.addView(action("Permissions and setup",v->setup.show(false)),accessLayout);
   LinearLayout.LayoutParams aliasLayout=lp(-1,dp(52));aliasLayout.topMargin=dp(16);
   settings.addView(action("Alias Search",v->{aliasPage=new AliasSettings(this);aliasPage.show();}),aliasLayout);
   TextView caption=text("Wallpaper",17,WHITE);caption.setGravity(START|BOTTOM);
@@ -517,7 +518,10 @@ public class Home extends Activity {
   settings.addView(files,-1,dp(52));
   settingsPage=new ScrollView(this);settingsPage.addView(settings,-1,-2);
   settingsPage.setVisibility(GONE);safe.addView(settingsPage,-1,-1);
+  setup=new LauncherSetup(this);
   setContentView(safe);refresh();safe.post(this::applyStatus);
+  if(b!=null&&b.getBoolean("setupVisible"))setup.show(false);
+  else setup.firstRun();
  }
  static final int SAVE_BACKUP=71,OPEN_BACKUP=72;
  void chooseBackup(boolean save){
@@ -621,7 +625,7 @@ public class Home extends Activity {
   return edit.commit();
  }
  void updatePanel(){
-  boolean opaque=search||alias!=null||edit||aliasPage!=null||settingsPage.getVisibility()==VISIBLE;
+  boolean opaque=setup.visible()||search||alias!=null||edit||aliasPage!=null||settingsPage.getVisibility()==VISIBLE;
   header.setBackground(!opaque&&header.getVisibility()==VISIBLE?shape(0xbb101318,14):null);
   safe.setBackgroundColor(opaque?0xff0a0b0d:shown.isEmpty()?0x33000000:0x88000000);
  }
@@ -645,7 +649,7 @@ public class Home extends Activity {
   }
   safe.requestApplyInsets();
  }
- public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus&&safe!=null)applyStatus();}
+ public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus&&setup!=null){applyStatus();setup.refresh();}}
  class Pad extends ViewGroup {
   GridSpec spec;
   Pad(){super(Home.this);}
@@ -677,8 +681,14 @@ public class Home extends Activity {
   }
  }
  boolean allowed(){return checkSelfPermission(android.Manifest.permission.READ_CONTACTS)==0;}
- void permission(){requestPermissions(new String[]{android.Manifest.permission.READ_CONTACTS},1);}
- public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);load();}
+ public void onRequestPermissionsResult(int r,String[] p,int[] g){
+  super.onRequestPermissionsResult(r,p,g);
+  if(r==1){setup.contactsResult(g);load();}
+ }
+ @Override protected void onSaveInstanceState(Bundle out){
+  super.onSaveInstanceState(out);
+  out.putBoolean("setupVisible",setup.visible());
+ }
  void addClockDivider(){
   View line=new View(this);
   line.setBackgroundColor(0xbbffffff);
@@ -757,12 +767,12 @@ public class Home extends Activity {
  }
  protected void onPause(){cancelGlide();super.onPause();}
  protected void onStop(){unregisterReceiver(installed);unregisterReceiver(charge);super.onStop();}
- protected void onResume(){super.onResume();load();}
+ protected void onResume(){super.onResume();setup.refresh();load();}
  protected void onNewIntent(Intent i){
   super.onNewIntent(i);
   if(!i.hasCategory(Intent.CATEGORY_HOME)&&!Intent.ACTION_MAIN.equals(i.getAction()))return;
   // Home always leaves the whole interaction. Back still unwinds one level.
-  cancelGlide();dismissDialogs();
+  cancelGlide();dismissDialogs();setup.close();
   closeSettings();
   returnHome(new PanelState.Choice(-1,0));
  }
@@ -771,8 +781,12 @@ public class Home extends Activity {
   int token=++generation,revision=favoriteRevision;
   worker.execute(()->{
    ArrayList<Entry> next=new ArrayList<>();Set<String> ids=new HashSet<>();PackageManager pm=getPackageManager();
+   // Include Index exactly once, even on devices that omit the current Home activity.
+   ComponentName self=getComponentName();
+   ids.add(self.flattenToString());
+   next.add(new Entry(getApplicationInfo().loadLabel(pm).toString(),"",self));
    for(ResolveInfo r:pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0)){
-    ActivityInfo a=r.activityInfo;if(a.packageName.equals(getPackageName()))continue;
+    ActivityInfo a=r.activityInfo;
     ComponentName cn=new ComponentName(a.packageName,a.name);
     if(ids.add(cn.flattenToString()))next.add(new Entry(r.loadLabel(pm).toString(),"",cn));
    }
@@ -982,6 +996,7 @@ public class Home extends Activity {
   refresh();
  }
  public void onBackPressed(){
+  if(setup.visible()){setup.close();return;}
   if(glideStart>=0){cancelGlide();consumedPull=true;return;}
   if(aliasPage!=null){aliasPage.back();return;}
   if(settingsPage.getVisibility()==VISIBLE){closeSettings();return;}
@@ -993,6 +1008,10 @@ public class Home extends Activity {
  void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
  void launch(Intent i){try{startActivity(i);}catch(RuntimeException ex){toast("No available app for this action");}}
  void openApp(Entry e){
+  // Selecting Index is equivalent to Home, including from search and glides.
+  if(getComponentName().equals(e.app)){
+   returnHome(new PanelState.Choice(-1,0));return;
+  }
   int flags=Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED;
   LauncherApps launcher=getSystemService(LauncherApps.class);
   if(launcher!=null){
@@ -1168,7 +1187,7 @@ public class Home extends Activity {
    if(!title.isEmpty())titles.addView(text(title,17,WHITE),-1,dp(26));
    if(!sub.isEmpty())titles.addView(text(sub,12,MUTED),-1,dp(21));
    grow(header,titles);
-   if(need)header.addView(action("Allow",v->permission()),dp(70),dp(42));
+   if(need)header.addView(action("Allow",v->setup.requestContacts()),dp(70),dp(42));
   }
   updatePanel();
   if(selected!=null&&selected.app!=null)appShortcuts(selected);

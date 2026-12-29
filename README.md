@@ -1,6 +1,6 @@
 # Index Launcher
 
-A native Android home screen for Android 8.0 and later. Version 1.60 shows the time, date and battery level in a compact, rounded header with vertical dividers. A white battery outline switches to a white plug whenever external power is connected, including at full charge. The percentage stays visible. It groups the alphabet, # key and bottom search bar in a single rounded panel. It displays saved contact photos with initials as a fallback. It shows apps and contacts in rounded rectangles and uses a three-row, nine-column A–Z grid for one-handed access to favorite apps and contacts.
+A native Android home screen for Android 8.0 and later. Version 1.61 shows the time, date and battery level in a compact, rounded header with vertical dividers. A white battery outline switches to a white plug whenever external power is connected, including at full charge. The percentage stays visible. It groups the alphabet, # key and bottom search bar in a single rounded panel. It displays saved contact photos with initials as a fallback. It shows apps and contacts in rounded rectangles and uses a three-row, nine-column A–Z grid for one-handed access to favorite apps and contacts.
 
 ## Screen previews
 
@@ -11,6 +11,10 @@ A native Android home screen for Android 8.0 and later. Version 1.60 shows the t
 *Illustrated previews of Index Launcher 1.54 with a waterfall wallpaper and sample contacts.*
 
 ## Using the launcher
+
+On first launch after installation or updating to 1.61, choose whether to allow contacts, enable the optional swipe-down accessibility service or set Index as the default home app. Tap **Done** to skip any choices. Hold the clock and choose **Permissions and setup** to return.
+
+Find **Index Launcher** in Apps search or favorite it under **I**. Opening it returns you to the neutral home screen.
 
 - Choose Index Launcher as the default Home app. Home resets the launcher. Back dismisses shortcuts first, then returns to the previous screen.
 - Tap the charcoal search bar to search apps. From a letter, search starts in the current category. Tap the active field to switch between Apps (green) and Contacts (blue) with the same query. Hold text for Android selection and clipboard controls.

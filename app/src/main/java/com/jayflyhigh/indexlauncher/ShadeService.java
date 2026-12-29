@@ -9,5 +9,6 @@ public class ShadeService extends AccessibilityService {
  public void onDestroy(){if(current==this)current=null;super.onDestroy();}
  public void onAccessibilityEvent(AccessibilityEvent event){}
  public void onInterrupt(){}
+ static boolean connected(){return current!=null;}
  static boolean expand(){return current!=null&&current.performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS);}
 }
