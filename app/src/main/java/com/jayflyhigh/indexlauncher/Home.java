@@ -170,7 +170,7 @@ public class Home extends Activity {
   list.keepPlace=false;refresh();list.setSelection(0);
  }
  void tapLetter(int key){
-  PanelState.Choice next=choice().tap(key,edit);
+  PanelState.Choice next=choice().tap(key);
   if(key==letter)tick();
   showChoice(next);
  }
