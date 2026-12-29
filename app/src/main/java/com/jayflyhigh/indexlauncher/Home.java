@@ -130,7 +130,7 @@ public class Home extends Activity {
    protected void onMeasure(int ws,int hs){
     int w=MeasureSpec.getSize(ws),h=MeasureSpec.getSize(hs);
     int reserve=Math.min(dp(42+62+68+(selected==null?0:48)),h/2);
-    GridSpec old=keys.spec;keys.spec=new GridSpec(w,Math.max(0,h-reserve),dp(4),dp(56));
+    GridSpec old=keys.spec;keys.spec=new GridSpec(w,Math.max(0,h-reserve),dp(6),dp(56));
     if(old==null||old.shortcutHeight!=keys.spec.shortcutHeight||old.keyHeight!=keys.spec.keyHeight||old.size!=keys.spec.size||old.gap!=keys.spec.gap)keys.forceLayout();
     clock.setVisibility(!edit&&!search&&h-keys.spec.height>=dp(262)?VISIBLE:GONE);
     super.onMeasure(ws,hs);
@@ -314,7 +314,7 @@ public class Home extends Activity {
 
    for(int i=0;i<getChildCount();i++){
     TextView key=(TextView)getChildAt(i);
-    float font=Math.min(dp(18),spec.size*.54f);
+    float font=Math.min(dp(19),Math.min(spec.size*.5f,spec.keyHeight*.58f));
     if(key.getTextSize()!=font)key.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,font);
     key.measure(MeasureSpec.makeMeasureSpec(spec.width(i),MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(spec.heightAt(i),MeasureSpec.EXACTLY));
    }
@@ -332,7 +332,7 @@ public class Home extends Activity {
   Key(int i){super(Home.this);pos=i;}
   protected void onDraw(Canvas c){
    super.onDraw(c);float a=getWidth()/2f;p.setColor(getCurrentTextColor());p.setStyle(Paint.Style.FILL);
-   if(pos<26){if(dot){p.setColor(pos==letter?0xff142017:accent);c.drawCircle(a,getHeight()*.87f,a*.11f,p);}return;}
+   if(pos<26){if(dot){p.setColor(pos==letter?0xff142017:accent);c.drawCircle(a,getHeight()*.87f,Math.min(a,getHeight()/2f)*.1f,p);}return;}
    float half=Math.min(a,getHeight()/2f);
    c.save();c.translate(a-half,getHeight()/2f-half);c.scale(half/24,half/24);
    if(pos==GridSpec.SEARCH){
