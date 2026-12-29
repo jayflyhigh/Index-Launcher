@@ -4,11 +4,13 @@ final class SearchOrder {
  static boolean includesContacts(int scope,String query){
   return scope==1||(scope==BOTH&&!query.isEmpty());
  }
- // A short category gives its unused space to the longer list.
- static int sectionHeight(int available,int count,int other,int row,int gap){
-  int want=Math.max(0,count*(row+gap)-gap);
-  int sibling=Math.max(0,other*(row+gap)-gap);
-  return Math.min(want,Math.max(available/2,available-sibling));
+ // Allocate entire rows. Apps get the odd slot unless contacts need it more.
+ static int sectionHeight(int available,int count,int other,int row,int gap,boolean apps){
+  if(count==0||available<row)return 0;
+  int slots=(available+(other>0?2:1)*gap)/(row+gap);
+  int share=other==0?slots:(slots+(count>other||count==other&&apps?1:0))/2;
+  int rows=Math.min(count,Math.max(share,slots-other));
+  return Math.max(0,rows*(row+gap)-gap);
  }
  static String displayName(String original,String custom){
   String trimmed=custom.trim();

@@ -28,15 +28,20 @@ class SearchCheck {
   assert !SearchOrder.includesContacts(SearchOrder.BOTH,"");
   assert SearchOrder.includesContacts(SearchOrder.BOTH,"m");
   assert SearchOrder.includesContacts(1,"");
-  assert SearchOrder.sectionHeight(400,1,12,62,7)==62;
-  assert SearchOrder.sectionHeight(400,12,1,62,7)==338;
-  assert SearchOrder.sectionHeight(400,12,0,62,7)==400;
-  for(int h=0;h<=960;h++)for(int n:new int[]{0,1,3,100})for(int m:new int[]{0,1,3,100}){
-   int apps=SearchOrder.sectionHeight(h,n,m,62,7);
-   int contacts=SearchOrder.sectionHeight(h,m,n,62,7);
-   assert apps+contacts<=h;
-   if(h>=124&&n>0&&m>0)assert apps>=62&&contacts>=62;
-  }
+  assert SearchOrder.sectionHeight(400,1,12,62,7,true)==62;
+  assert SearchOrder.sectionHeight(400,12,1,62,7,true)==338;
+  assert SearchOrder.sectionHeight(400,12,0,62,7,true)==338;
+  for(int d:new int[]{1,2,3,4})for(int h=0;h<=960*d;h++)
+   for(int n:new int[]{0,1,2,3,100})for(int m:new int[]{0,1,2,3,100}){
+    int row=62*d,gap=7*d;
+    int apps=SearchOrder.sectionHeight(h,n,m,row,gap,true);
+    int contacts=SearchOrder.sectionHeight(h,m,n,row,gap,false);
+    assert apps+contacts<=h;
+    assert apps==0||(apps+gap)%(row+gap)==0;
+    assert contacts==0||(contacts+gap)%(row+gap)==0;
+    if(h>=2*row&&n>0&&m>0)assert apps>=row&&contacts>=row;
+    if(h>=row&&(n==0||m==0)&&n+m>0)assert apps+contacts>=row;
+   }
   String renamed=SearchOrder.displayName("Maps","  Travel  ");
   assert renamed.equals("Travel");
   assert PanelState.initial(renamed,"travel")==19;

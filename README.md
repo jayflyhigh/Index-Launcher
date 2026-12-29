@@ -1,11 +1,11 @@
 # Index Launcher
 
-A native Android home screen for Android 8.0 and later. Version 1.30 uses a seven-column A–Z grid for one-handed access to favorite apps and contacts.
+A native Android home screen for Android 8.0 and later. Version 1.31 uses a seven-column A–Z grid for one-handed access to favorite apps and contacts.
 
 ## Using the launcher
 
 - Choose Index Launcher as the default Home app in Android settings.
-- Swipe up on the home screen to reveal A–Z, # and the tab toggle. Swipe down on the grid to hide it. With the grid hidden, gray Search starts with apps only. Type to see matching Contacts above Apps. Clearing the query returns to apps only. Each section scrolls independently with its best match at the bottom.
+- Swipe up on the home screen to reveal A–Z, # and the tab toggle. Swipe down on the grid to hide it. With the grid hidden, gray Search starts with apps only. Type to see matching Contacts above Apps. Clearing the query returns to apps only. Each section fits whole rows and scrolls independently with its best match at the bottom.
 - Tap a letter for favorites. Tap it again to clear the selection. Hold a letter to edit them. Stars appear only while editing. Changes save immediately.
 - **#** works like a letter for names starting with numbers or symbols. Tap for favorites or hold to edit them. Hold the time and date row for Launcher Settings. The last key switches between Apps and Contacts and shows the active tab’s icon. When the grid is visible, Search uses only the active tab.
 - Tap an app to launch it. Hold an app in favorites or search to show Rename, Play Store, App Info and Uninstall. Search keeps your scroll position while shortcuts open and close. Hold it again or press Back to dismiss the shortcuts. Android asks for confirmation before uninstalling.
