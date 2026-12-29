@@ -6,20 +6,12 @@ class BatteryCheck{
   assert BatteryLevel.percent(-1,100)==-1;
   assert BatteryLevel.percent(7,0)==-1;
   assert BatteryLevel.percent(220,200)==100;
-  BatteryLevel.Connection power=new BatteryLevel.Connection();
-  assert !power.update(true);  // already plugged in at launch
-  assert !power.update(true);
-  assert !power.update(false);
-  assert power.update(true);
-  for(int i=0;i<100;i++)assert !power.update(true);
-  assert !power.update(false);
-  assert power.update(true);   // reconnect
-  assert !power.update(false);
-  power.reset();
-  assert !power.update(true); // plugged in while away
-  power.reset();
-  assert !power.update(false);
-  assert power.update(true);
+  assert !BatteryLevel.isPlugged(0);
+  for(int source:new int[]{1,2,4,8}){
+   assert BatteryLevel.isPlugged(source);
+   assert BatteryLevel.isPlugged(source);
+   assert !BatteryLevel.isPlugged(0);
+  }
   System.out.println("Battery checks passed");
  }
 }

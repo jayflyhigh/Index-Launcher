@@ -556,36 +556,32 @@ public class Home extends Activity {
  TextView battery;
  final BatteryIcon batteryIcon=new BatteryIcon();
  class BatteryIcon extends Drawable {
-  Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);
-  int percent=-1;
-  boolean charging;
-  final Path bolt=new Path();
-  float pulse;
+  final Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);
+  boolean plugged;
   BatteryIcon(){
-   // Let the tip and tail extend past the battery without resizing the clock row.
-   bolt.moveTo(17,5);bolt.lineTo(24,5);bolt.lineTo(17,15);
-   bolt.lineTo(24,15);bolt.lineTo(10,29);bolt.lineTo(14,19);
-   bolt.lineTo(7,19);bolt.close();
+   pen.setColor(Color.WHITE);
+   pen.setStrokeCap(Paint.Cap.ROUND);
+   pen.setStrokeJoin(Paint.Join.ROUND);
   }
   public void draw(Canvas canvas){
    canvas.save();
+   canvas.translate(getBounds().left,getBounds().top);
    canvas.scale(getBounds().width()/34f,getBounds().height()/34f);
-   pen.setStyle(Paint.Style.FILL);
-   if(pulse>0){
-    pen.setColor(0xffffd54a);pen.setAlpha(Math.round(90*pulse));
-    canvas.drawCircle(16,17,12+5*pulse,pen);
-   }
-   pen.setColor(Color.WHITE);pen.setStrokeWidth(1.8f);pen.setStyle(Paint.Style.STROKE);
-   canvas.drawRoundRect(1,9,30,25,3,3,pen);
-   pen.setStyle(Paint.Style.FILL);canvas.drawRoundRect(32,14,34,20,1,1,pen);
-   pen.setColor(percent<=15?0xffffa499:0xff62e79a);
-   if(percent>0)canvas.drawRoundRect(4,12,4+23*percent/100f,22,1,1,pen);
-   if(charging||pulse>0){
-    float scale=1f+.23f*pulse;
-    canvas.scale(scale,scale,16,17);
-    pen.setStyle(Paint.Style.STROKE);pen.setStrokeJoin(Paint.Join.ROUND);
-    pen.setStrokeWidth(2.6f);pen.setColor(0xff101418);canvas.drawPath(bolt,pen);
-    pen.setStyle(Paint.Style.FILL);pen.setColor(0xffffdf58);canvas.drawPath(bolt,pen);
+   pen.setStyle(Paint.Style.STROKE);
+   if(plugged){
+    pen.setStrokeWidth(3);
+    canvas.drawLine(12,4,12,12,pen);
+    canvas.drawLine(22,4,22,12,pen);
+    canvas.drawLine(6,12,28,12,pen);
+    canvas.drawLine(8,12,8,17,pen);
+    canvas.drawLine(26,12,26,17,pen);
+    canvas.drawArc(8,8,26,26,0,180,false,pen);
+    canvas.drawLine(17,26,17,31,pen);
+   }else{
+    pen.setStrokeWidth(2.3f);
+    canvas.drawRoundRect(2,9,29,25,3,3,pen);
+    pen.setStyle(Paint.Style.FILL);
+    canvas.drawRoundRect(31,14,34,20,1,1,pen);
    }
    canvas.restore();
   }
@@ -593,46 +589,22 @@ public class Home extends Activity {
   public void setColorFilter(ColorFilter f){pen.setColorFilter(f);}
   public int getOpacity(){return PixelFormat.TRANSLUCENT;}
  }
- final BatteryLevel.Connection power=new BatteryLevel.Connection();
- android.animation.ValueAnimator plugPulse;
- void stopPulse(){
-  if(plugPulse!=null)plugPulse.cancel();
-  plugPulse=null;
-  batteryIcon.pulse=0;
-  batteryIcon.invalidateSelf();
- }
- void pulseOnPlug(){
-  stopPulse();
-  if(!battery.isShown()||!android.animation.ValueAnimator.areAnimatorsEnabled())return;
-  plugPulse=android.animation.ValueAnimator.ofFloat(0f,1f,.15f,.65f,0f);
-  plugPulse.setDuration(950);
-  plugPulse.addUpdateListener(animation->{
-   batteryIcon.pulse=(float)animation.getAnimatedValue();
-   batteryIcon.invalidateSelf();
-  });
-  plugPulse.start();
- }
  final BroadcastReceiver charge=new BroadcastReceiver(){
   public void onReceive(Context c,Intent i){
    int n=BatteryLevel.percent(i.getIntExtra(BatteryManager.EXTRA_LEVEL,-1),i.getIntExtra(BatteryManager.EXTRA_SCALE,-1));
-   boolean charging=i.getIntExtra(BatteryManager.EXTRA_STATUS,BatteryManager.BATTERY_STATUS_UNKNOWN)
-     ==BatteryManager.BATTERY_STATUS_CHARGING;
-   boolean plugged=i.getIntExtra(BatteryManager.EXTRA_PLUGGED,0)!=0;
-   boolean justConnected=power.update(plugged);
-   if(!plugged)stopPulse();
-   else if(justConnected)pulseOnPlug();
-   batteryIcon.percent=n;batteryIcon.charging=charging;batteryIcon.invalidateSelf();
+   boolean plugged=BatteryLevel.isPlugged(i.getIntExtra(BatteryManager.EXTRA_PLUGGED,0));
+   batteryIcon.plugged=plugged;
+   batteryIcon.invalidateSelf();
    battery.setText(n<0?"—":n+"%");
    String level=n<0?"Battery unavailable":"Battery "+n+" percent";
-   battery.setContentDescription(charging?level+", charging":level);
+   battery.setContentDescription(plugged?level+", plugged in":level);
   }
  };
  protected void onStart(){
   super.onStart();
-  power.reset();
   registerReceiver(charge,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
  }
- protected void onStop(){unregisterReceiver(charge);stopPulse();super.onStop();}
+ protected void onStop(){unregisterReceiver(charge);super.onStop();}
  protected void onResume(){super.onResume();load();}
  protected void onNewIntent(Intent i){super.onNewIntent(i);if(i.hasCategory(Intent.CATEGORY_HOME)){closeSettings();pick(-1);}}
  protected void onDestroy(){worker.shutdownNow();super.onDestroy();}
