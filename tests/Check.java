@@ -10,27 +10,20 @@ class Check {
   for(int action:new int[]{0,48}){
    int w=Math.round(width*density)-2*Math.round(16*density);
    int h=Math.round(height*density)-Math.round((top+6)*density)-Math.round((nav+16)*density);
-   int reserve=Math.min(Math.round((172+action)*density),h/2);
-   GridSpec g=new GridSpec(w,h-reserve,Math.round(6*density),Math.round(56*density));
-   assert GridSpec.COUNT==29;
+   int room=h-Math.round(70*density);
+   int reserve=Math.min(Math.round((136+action)*density),room/2);
+   GridSpec g=new GridSpec(w,room-reserve,Math.round(5*density),Math.round(56*density));
+   assert GridSpec.COUNT==27 && GridSpec.HASH==26;
    assert GridSpec.nextMode(0)==1 && GridSpec.nextMode(1)==0;
-   assert GridSpec.idAt(26)==GridSpec.HASH;
-   assert GridSpec.idAt(27)==GridSpec.TOGGLE;
-   assert GridSpec.idAt(28)==GridSpec.SEARCH;
-   assert g.height<=h-reserve;
-   assert g.height==g.y(28)+g.heightAt(28);
-   for(int i=0;i<28;i++){
-    if(i<26)assert GridSpec.idAt(i)==i;
-    assert g.width(i)==g.size && g.heightAt(i)==g.keyHeight;
-    assert g.width(i)>0 && g.keyHeight>0 && g.x(i)>=0 && g.x(i)+g.width(i)<=w;
-    assert g.y(i)==(i/7)*(g.keyHeight+g.gap);
-    if(i%7==0)assert g.x(i)==g.x(0);
-    else assert g.x(i)-g.x(i-1)==g.size+g.gap;
+   assert g.height<=room-reserve;
+   for(int i=0;i<27;i++){
+    assert g.width(i)>0 && g.keyHeight>0;
+    assert g.y(i)==(i/9)*(g.keyHeight+g.gap);
+    if(i%9==0)assert g.x(i)==0;
+    else assert g.x(i)==g.x(i-1)+g.width(i-1)+g.gap;
+    if(i%9==8)assert g.x(i)+g.width(i)==w;
    }
-   assert g.x(28)==g.x(0) && g.x(28)+g.width(28)==g.x(27)+g.width(27);
-   assert g.y(28)==g.y(27)+g.keyHeight+2*g.gap;
-   assert g.heightAt(28)>0 && g.y(28)+g.heightAt(28)==g.height;
-   assert g.height+Math.round((42+action)*density)<=h;
+   assert g.y(26)+g.keyHeight==g.height;
    cases++;
   }
   System.out.println(cases+" grid cases passed");

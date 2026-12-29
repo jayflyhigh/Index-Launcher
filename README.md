@@ -1,20 +1,20 @@
 # Index Launcher
 
-A native Android home screen for Android 8.0 and later. Version 1.34 uses a seven-column A–Z grid for one-handed access to favorite apps and contacts.
+A native Android home screen for Android 8.0 and later. Version 1.35 uses a three-row, nine-column A–Z grid for one-handed access to favorite apps and contacts.
 
 ## Using the launcher
 
 - Choose Index Launcher as the default Home app in Android settings.
-- The home screen always shows A–Z, # and the tab toggle. Tap Search for the active tab or hold Search to search both apps and contacts. Combined search starts with apps only. Type to see matching Contacts above Apps. Clearing the query returns to apps only. All results and category headings scroll together above the search bar. Each category keeps its closest match at the bottom.
+- Tap the right end of the bottom search bar to switch between Apps (blue grid) and Contacts (green person). The launcher remembers the last mode. Tap the text area to type. Switching modes keeps your query and searches only the active list.
 - Tap a letter for favorites. Tap it again to clear the selection. Hold a letter to edit them. Stars appear only while editing. Changes save immediately.
-- **#** works like a letter for names starting with numbers or symbols. Tap for favorites or hold to edit them. Hold the time and date row for Launcher Settings. The last key switches between Apps and Contacts and shows the active tab’s icon. When the grid is visible, Search uses only the active tab.
+- **#** works like a letter for names starting with numbers or symbols. Tap for favorites or hold to edit them. Hold the time and date row for Launcher Settings.
 - Tap an app to launch it. Hold an app in favorites or search to show Rename, Play Store, App Info and Uninstall. Search keeps your scroll position while shortcuts open and close. Hold it again or press Back to dismiss the shortcuts. Android asks for confirmation before uninstalling.
 - Rename changes the label, sorting and letter in Index Launcher only. Reset or save an empty name to restore the original. Favorites follow the new name.
 - Open search for the full active list. Tap × to clear the query and keep searching in the same tab. The closest match sits at the bottom. Enter opens it and the globe sends the typed query to Google in your browser.
-- The home screen uses Android’s wallpaper. Hold an empty area or the clock and tap Change home wallpaper to open the system picker. Search and favorites use a solid background.
+- The home screen uses Android’s wallpaper. Hold an empty area or the clock and tap Change home wallpaper to open the system picker. Search and favorite editing use a solid background.
 - Swipe down on the home screen, including the letters and Search bar, to open notifications. In search, swipe down on the input bar while the results remain scrollable. On devices that need it, the optional accessibility service opens the notification shade.
 
-Allow contact access from combined search or the Contacts tab to include contacts. Favorites and custom app names stay in local app storage.
+Allow contact access in Contacts mode to see contacts. Favorites and custom app names stay in local app storage.
 
 ## Build
 

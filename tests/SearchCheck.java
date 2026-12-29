@@ -22,30 +22,8 @@ class SearchCheck {
   check(0,"map","map,maps,amap");check(0,"maps","maps");check(0,"mark","");
   check(1,"ma","mark");check(1,"m","mark,amy");check(1,"904","amy,mark");
   check(1,"1234","mark");check(0,"904","");check(1,"zoom","");
-  check(SearchOrder.BOTH,"ma","map,maps,mark,amap");
-  check(SearchOrder.BOTH,"904","amy,mark");
-  check(SearchOrder.BOTH,"","amap,map,maps,zoom");
-  assert !SearchOrder.includesContacts(SearchOrder.BOTH,"");
-  assert SearchOrder.includesContacts(SearchOrder.BOTH,"m");
-  assert SearchOrder.includesContacts(1,"");
-  for(int n:new int[]{0,1,2,15,500})for(int m:new int[]{0,1,3,20,1000}){
-   List<Object> rows=new ArrayList<>();
-   List<Integer> contacts=new ArrayList<>(),apps=new ArrayList<>();
-   for(int i=0;i<n;i++)contacts.add(10000+i);
-   for(int i=0;i<m;i++)apps.add(i);
-   SearchOrder.appendGroup(rows,"Contacts",contacts);
-   SearchOrder.appendGroup(rows,"Apps",apps);
-   int pos=0;
-   if(n>0)assert rows.get(pos++).equals("Contacts");
-   for(int i=n-1;i>=0;i--)assert rows.get(pos++).equals(contacts.get(i));
-   if(m>0)assert rows.get(pos++).equals("Apps");
-   for(int i=m-1;i>=0;i--)assert rows.get(pos++).equals(apps.get(i));
-   assert pos==rows.size();
-   rows.clear();
-   SearchOrder.appendGroup(rows,null,apps);
-   assert rows.size()==m;
-   if(m>0)assert rows.get(m-1).equals(0);
-  }
+  check(GridSpec.nextMode(0),"ma","mark");
+  check(GridSpec.nextMode(1),"ma","map,maps,amap");
   String renamed=SearchOrder.displayName("Maps","  Travel  ");
   assert renamed.equals("Travel");
   assert PanelState.initial(renamed,"travel")==19;
