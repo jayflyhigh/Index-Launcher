@@ -4,6 +4,25 @@ import java.util.*;
 class AliasCheck {
  public static void main(String[] args)throws IOException{
   String url="https://www.youtube.com/results?search_query={query}";
+  int templates=0;
+  for(String pkg:AliasSearch.packages()){
+   List<String> probes=new ArrayList<>();
+   assert AliasSearch.suggest(pkg,u->{probes.add(u);return false;}).isEmpty();
+   assert !probes.isEmpty();
+   for(String probe:probes){
+    String template=AliasSearch.suggest(pkg,probe::equals);
+    assert AliasSearch.valid(template):template;
+    assert template.contains("{query}"):template;
+    assert AliasSearch.expand(template,"a b&c").contains("a%20b%26c"):template;
+    assert probe.equals(AliasSearch.expand(template,"test"));
+    templates++;
+   }
+  }
+  assert AliasSearch.suggest("com.google.android.youtube",u->true).equals(url);
+  assert AliasSearch.suggest("com.android.vending",u->u.startsWith("https://")).startsWith("https://play.google.com/");
+  assert AliasSearch.suggest("org.unknown",u->true).isEmpty();
+  assert AliasSearch.suggest("com.google.android.youtube",u->false).isEmpty();
+  System.out.println(templates+" search URLs checked across "+AliasSearch.packages().size()+" packages");
   assert AliasSearch.valid(url);
   assert AliasSearch.valid("spotify:search:%s");
   assert AliasSearch.valid("https://example.org/?q=");

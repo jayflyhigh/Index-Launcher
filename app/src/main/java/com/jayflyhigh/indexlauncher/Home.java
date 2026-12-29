@@ -29,6 +29,7 @@ public class Home extends Activity {
  FrameLayout safe;
  LinearLayout results;
  ScrollView settingsPage;
+ AliasSettings aliasPage;
  final ArrayList<Entry> display=new ArrayList<>();
  TextView prompt,clear;
  Key toggle;
@@ -366,7 +367,7 @@ public class Home extends Activity {
   placementLayout.topMargin=dp(12);
   settings.addView(placement,placementLayout);
   LinearLayout.LayoutParams aliasLayout=lp(-1,dp(52));aliasLayout.topMargin=dp(16);
-  settings.addView(action("Alias Search",v->new AliasSettings(this).show()),aliasLayout);
+  settings.addView(action("Alias Search",v->{aliasPage=new AliasSettings(this);aliasPage.show();}),aliasLayout);
   TextView caption=text("Wallpaper",17,WHITE);caption.setGravity(START|BOTTOM);
   settings.addView(caption,-1,dp(48));
   LinearLayout.LayoutParams change=lp(-1,dp(52));change.topMargin=dp(12);
@@ -487,7 +488,7 @@ public class Home extends Activity {
   field.setPadding(dp(left?10:14),0,dp(left?10:0),0);
  }
  void updatePanel(){
-  boolean opaque=search||edit||settingsPage.getVisibility()==VISIBLE;
+  boolean opaque=search||edit||aliasPage!=null||settingsPage.getVisibility()==VISIBLE;
   header.setBackground(!opaque&&header.getVisibility()==VISIBLE?shape(0xbb101318,14):null);
   safe.setBackgroundColor(opaque?0xff0a0b0d:shown.isEmpty()?0x33000000:0x88000000);
  }
@@ -497,7 +498,7 @@ public class Home extends Activity {
   settingsPage.setVisibility(VISIBLE);
   root.setVisibility(GONE);updatePanel();
  }
- void closeSettings(){settingsPage.setVisibility(GONE);root.setVisibility(VISIBLE);updatePanel();safe.requestApplyInsets();}
+ void closeSettings(){if(aliasPage!=null)aliasPage.close();settingsPage.setVisibility(GONE);root.setVisibility(VISIBLE);updatePanel();safe.requestApplyInsets();}
  void applyStatus(){
   boolean on=prefs.getBoolean("showStatus",true);
   if(Build.VERSION.SDK_INT>=30){
@@ -653,7 +654,7 @@ public class Home extends Activity {
     }
    }catch(RuntimeException e){runOnUiThread(()->toast("Contacts could not be loaded"));}
    Collections.sort(next,(a,b)->a.norm.compareTo(b.norm));
-   runOnUiThread(()->{if(token==generation&&!isDestroyed()){all=next;ready=true;refresh();anchorBest();}});
+   runOnUiThread(()->{if(token==generation&&!isDestroyed()){all=next;ready=true;refresh();anchorBest();if(aliasPage!=null)aliasPage.reload();}});
   });
  }
  void pick(int l){
@@ -683,12 +684,15 @@ public class Home extends Activity {
    canvas.drawLine(x+dp(6),y+dp(6),x+dp(12),y+dp(12),ink);
   }
  }
+ Intent aliasIntent(Entry app,String url){
+  return new Intent(Intent.ACTION_VIEW,Uri.parse(url))
+   .addCategory(Intent.CATEGORY_BROWSABLE).setPackage(app.app.getPackageName());
+ }
  void submitAlias(){
   if(alias==null||query.isEmpty()){focusSearch();return;}
   String url=prefs.getString("alias:"+alias.id,"");
   if(!AliasSearch.valid(url)){toast("Check the URL in Alias Search");return;}
-  Intent intent=new Intent(Intent.ACTION_VIEW,Uri.parse(AliasSearch.expand(url,query)))
-   .addCategory(Intent.CATEGORY_BROWSABLE).setPackage(alias.app.getPackageName());
+  Intent intent=aliasIntent(alias,AliasSearch.expand(url,query));
   try{startActivity(intent);pick(letter);}
   catch(ActivityNotFoundException|SecurityException ex){
    toast(alias.name+" cannot open this link. Check its URL in Alias Search.");
@@ -745,6 +749,7 @@ public class Home extends Activity {
   refresh();
  }
  public void onBackPressed(){
+  if(aliasPage!=null){aliasPage.back();return;}
   if(settingsPage.getVisibility()==VISIBLE){closeSettings();return;}
   if(selected!=null||favoritesLocked)dismissShortcuts();
   else if(edit||search||alias!=null)pick(letter);
@@ -971,6 +976,29 @@ public class Home extends Activity {
   return circle;
  }
  final BaseAdapter adapter=new Rows();
+ ImageView appIcon(Entry e){
+  ImageView icon=new ImageView(this);
+  icon.setTag(e.id);
+  setIcon(icon,icons.get(e.id));
+  if(!icons.containsKey(e.id)&&loading.add(e.id)&&!worker.isShutdown())worker.execute(()->{
+   Drawable img;
+   try{img=getPackageManager().getActivityIcon(e.app);}
+   catch(Exception ex){img=getPackageManager().getDefaultActivityIcon();}
+   Drawable result=img;
+   runOnUiThread(()->{
+    if(isDestroyed())return;
+    icons.put(e.id,result);loading.remove(e.id);
+    setIcon(list.findViewWithTag(e.id),result);
+    if(aliasPage!=null)aliasPage.iconLoaded(e.id,result);
+   });
+  });
+  return icon;
+ }
+ void setIcon(ImageView view,Drawable icon){
+  if(view==null||icon==null)return;
+  Drawable.ConstantState state=icon.getConstantState();
+  view.setImageDrawable(state==null?icon:state.newDrawable(getResources()));
+ }
  class Rows extends BaseAdapter {
   public int getCount(){return display.size();}
   public Object getItem(int i){return display.get(i);}
@@ -979,15 +1007,7 @@ public class Home extends Activity {
    Entry e=display.get(i);LinearLayout r=box(false);r.setTag(e);r.setPadding(dp(10),dp(6),dp(4),dp(6));r.setLayoutParams(new AbsListView.LayoutParams(-1,dp(62)));
    bg(r,e==selected?tint:ROW,16);
    if(e.type==0){
-    ImageView icon=new ImageView(Home.this);icon.setTag(e.id);icon.setImageDrawable(icons.get(e.id));r.addView(icon,dp(40),dp(40));
-    if(!icons.containsKey(e.id)&&loading.add(e.id)&&!worker.isShutdown())worker.execute(()->{
-     Drawable img;try{img=getPackageManager().getActivityIcon(e.app);}catch(Exception ex){img=getPackageManager().getDefaultActivityIcon();}
-     Drawable result=img;runOnUiThread(()->{if(!isDestroyed()){icons.put(e.id,result);loading.remove(e.id);
-      // Avoid detaching a row in the middle of a tap when an icon arrives.
-      ImageView visibleIcon=list.findViewWithTag(e.id);
-      if(visibleIcon!=null)visibleIcon.setImageDrawable(result);
-     }});
-    });
+    r.addView(appIcon(e),dp(40),dp(40));
    }else{
     r.addView(contactAvatar(e),dp(40),dp(40));
    }

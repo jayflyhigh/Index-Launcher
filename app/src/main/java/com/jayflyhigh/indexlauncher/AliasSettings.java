@@ -1,90 +1,236 @@
 package com.jayflyhigh.indexlauncher;
 
-import android.app.AlertDialog;
+import android.graphics.drawable.Drawable;
 import android.text.*;
 import android.view.*;
+import android.view.inputmethod.*;
 import android.widget.*;
 import java.util.*;
+import static android.view.View.*;
 
 final class AliasSettings extends BaseAdapter {
  private final Home home;
  private final ArrayList<Home.Entry> apps=new ArrayList<>();
+ private final Map<String,String> defaults=new HashMap<>();
  private final EditText filter;
+ private final LinearLayout picker;
+ private final ListView list;
+ private final TextView count;
+ private LinearLayout editor;
 
  AliasSettings(Home home){
   this.home=home;
-  filter=new EditText(home);
+  picker=home.box(true);
+  picker.setPadding(0,dp(6),0,0);
+  picker.setFocusableInTouchMode(true);
+  picker.addView(title("Alias Search","Done",v->close()),-1,dp(72));
+  LinearLayout find=home.box(false);
+  find.setBackground(home.shape(home.ROW,26));
+  filter=input("Find an app");
+  Home.Magnifier glass=home.new Magnifier(home.accent);
+  glass.setContentDescription("Find an app");
+  glass.setOnClickListener(v->{
+   filter.requestFocus();
+   home.getSystemService(InputMethodManager.class).showSoftInput(filter,InputMethodManager.SHOW_IMPLICIT);
+  });
+  find.addView(glass,dp(50),dp(50));
   filter.setSingleLine();
-  filter.setHint("Find an app");
- }
- void show(){
-  LinearLayout body=home.box(true);
-  body.setPadding(home.dp(20),home.dp(8),home.dp(20),0);
-  body.addView(filter,-1,-2);
-  ListView list=new ListView(home);
+  filter.setImeOptions(EditorInfo.IME_ACTION_DONE|EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+  home.grow(find,filter);
+  TextView clear=home.text("×",25,home.WHITE);
+  clear.setGravity(Gravity.CENTER);clear.setVisibility(GONE);
+  clear.setContentDescription("Clear search");
+  clear.setOnClickListener(v->filter.setText(""));
+  find.addView(clear,dp(48),-1);
+  picker.addView(find,-1,dp(52));
+  count=home.text("",14,home.MUTED);
+  count.setPadding(dp(4),0,0,0);
+  picker.addView(count,-1,dp(44));
+  list=new ListView(home);
+  list.setDivider(null);list.setDividerHeight(dp(8));
+  list.setSelector(home.shape(0x22ffffff,16));list.setDrawSelectorOnTop(true);
   list.setAdapter(this);
   list.setOnItemClickListener((parent,row,index,id)->edit(apps.get(index)));
-  body.addView(list,new LinearLayout.LayoutParams(-1,home.dp(360),1));
+  home.grow(picker,list);
   filter.addTextChangedListener(new TextWatcher(){
    public void beforeTextChanged(CharSequence s,int a,int b,int c){}
    public void onTextChanged(CharSequence s,int a,int b,int c){}
-   public void afterTextChanged(Editable s){reload();list.setSelection(0);}
+   public void afterTextChanged(Editable s){
+    clear.setVisibility(s.length()==0?GONE:VISIBLE);
+    reload();list.setSelection(0);
+   }
   });
-  reload();
-  AlertDialog dialog=new AlertDialog.Builder(home).setTitle("Alias Search").setView(body)
-   .setPositiveButton("Done",null).create();
-  dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE|WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
-  dialog.show();
  }
- private void reload(){
+ private int dp(int n){return home.dp(n);}
+ private LinearLayout title(String heading,String action,OnClickListener click){
+  LinearLayout top=home.box(false);
+  TextView label=home.text(heading,22,home.WHITE);
+  label.setAutoSizeTextTypeUniformWithConfiguration(14,22,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+  home.grow(top,label);
+  top.addView(home.action(action,click),dp(80),dp(44));
+  return top;
+ }
+ private EditText input(String hint){
+  EditText field=new EditText(home);
+  field.setTextSize(16);field.setBackground(null);field.setPadding(0,0,0,0);
+  field.setTextColor(home.WHITE);field.setHintTextColor(home.MUTED);
+  field.setHint(hint);
+  return field;
+ }
+ void show(){
+  home.settingsPage.setVisibility(GONE);
+  home.safe.addView(picker,-1,-1);
+  picker.requestFocus();
+  reload();
+ }
+ private void hideKeyboard(){
+  home.getSystemService(InputMethodManager.class).hideSoftInputFromWindow(picker.getWindowToken(),0);
+ }
+ void back(){
+  if(editor==null){close();return;}
+  hideKeyboard();
+  home.safe.removeView(editor);editor=null;
+  picker.setVisibility(VISIBLE);picker.requestFocus();
+ }
+ void close(){
+  hideKeyboard();
+  if(editor!=null)home.safe.removeView(editor);
+  home.safe.removeView(picker);
+  home.settingsPage.setVisibility(VISIBLE);
+  home.aliasPage=null;
+ }
+ void iconLoaded(String id,Drawable icon){
+  home.setIcon(list.findViewWithTag(id),icon);
+  if(editor!=null)home.setIcon(editor.findViewWithTag(id),icon);
+ }
+ void reload(){
   String q=home.fold(filter.getText().toString());
   apps.clear();
-  for(Home.Entry e:home.all)if(e.app!=null&&(e.norm.contains(q)||home.fold(e.original).contains(q)))apps.add(e);
+  int saved=0;
+  for(Home.Entry e:home.all){
+   if(e.app==null||!(e.norm.contains(q)||home.fold(e.original).contains(q)))continue;
+   if(home.prefs.contains("alias:"+e.id))saved++;
+   apps.add(e);
+  }
   apps.sort(Comparator.comparing(e->!home.prefs.contains("alias:"+e.id)));
+  count.setText(!home.ready?"Loading apps…":apps.isEmpty()?"No matching apps":
+   apps.size()+(apps.size()==1?" app":" apps")+"   •   "+saved+" saved");
   notifyDataSetChanged();
+  // Resolve package-specific links off the UI thread before displaying availability.
+  List<Home.Entry> pending=new ArrayList<>();
+  for(Home.Entry app:apps){
+   String pkg=app.app.getPackageName();
+   if(AliasSearch.packages().contains(pkg)&&!defaults.containsKey(pkg)){
+    defaults.put(pkg,null);
+    pending.add(app);
+   }
+  }
+  if(!pending.isEmpty())home.worker.execute(()->{
+   Map<String,String> found=new HashMap<>();
+   for(Home.Entry app:pending)found.put(app.app.getPackageName(),suggestion(app));
+   home.runOnUiThread(()->{
+    if(home.aliasPage!=this||home.isDestroyed())return;
+    defaults.putAll(found);notifyDataSetChanged();
+   });
+  });
  }
  public int getCount(){return apps.size();}
  public Home.Entry getItem(int i){return apps.get(i);}
  public long getItemId(int i){return i;}
- public View getView(int i,View old,ViewGroup parent){
-  Home.Entry app=getItem(i);
-  LinearLayout row=home.box(true);
-  row.setGravity(Gravity.START);
-  row.setPadding(0,home.dp(10),0,home.dp(10));
-  TextView name=new TextView(home);
-  name.setText(app.name);name.setTextSize(17);name.setSingleLine();
-  row.addView(name,-1,-2);
-  TextView detail=new TextView(home);
-  detail.setText(home.prefs.getString("alias:"+app.id,app.app.getPackageName()));
-  detail.setSingleLine();detail.setEllipsize(TextUtils.TruncateAt.END);detail.setAlpha(.75f);
-  row.addView(detail,-1,-2);
+ private LinearLayout appRow(Home.Entry app,boolean detail){
+  LinearLayout row=home.box(false);
+  row.setBackground(home.shape(home.ROW,16));
+  row.setPadding(dp(14),dp(8),dp(14),dp(8));
+  row.addView(home.appIcon(app),dp(42),dp(42));
+  LinearLayout text=home.box(true);text.setGravity(Gravity.CENTER_VERTICAL);
+  text.setPadding(dp(12),0,dp(8),0);
+  text.addView(home.text(app.name,17,home.WHITE),-1,dp(25));
+  String saved=home.prefs.getString("alias:"+app.id,null);
+  String pkg=app.app.getPackageName();
+  String link=defaults.get(pkg);
+  String subtitle=detail?pkg:saved!=null?"Saved  ·  "+saved:
+   !TextUtils.isEmpty(link)?"Default available":link==null&&defaults.containsKey(pkg)?"Checking…":"Custom URL";
+  text.addView(home.text(subtitle,13,!detail&&saved!=null?home.accent:home.MUTED),-1,dp(21));
+  home.grow(row,text);
+  if(!detail)row.addView(home.text("›",26,home.MUTED),dp(16),-1);
   return row;
  }
- private void edit(Home.Entry app){
-  String key="alias:"+app.id;
-  EditText url=new EditText(home);
-  url.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI);
-  url.setSingleLine();url.setHint("Search URL");
-  url.setText(home.prefs.getString(key,""));url.setSelection(url.length());
-  LinearLayout body=home.box(true);
-  body.setPadding(home.dp(20),home.dp(8),home.dp(20),0);
-  TextView help=new TextView(home);
-  help.setText("Use a link this app can open. Put {query} where your search goes, or end the URL with = to append it.\n\nExample for YouTube\nhttps://www.youtube.com/results?search_query={query}\n\nAdd the app to your letter favorites to see its search icon.");
-  body.addView(help,-1,-2);
-  body.addView(url,-1,-2);
-  AlertDialog.Builder builder=new AlertDialog.Builder(home).setTitle(app.name)
-   .setNegativeButton("Cancel",null).setPositiveButton("Save",null);
-  if(home.prefs.contains(key))builder.setNeutralButton("Remove",(dialog,id)->save(key,null));
-  ScrollView scroll=new ScrollView(home);scroll.addView(body);
-  AlertDialog dialog=builder.setView(scroll).show();
-  dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
-   String value=url.getText().toString().trim();
-   if(!AliasSearch.valid(value)){url.setError("Enter a valid search link, such as https://example.com/search?q={query}");return;}
-   save(key,value);dialog.dismiss();
+ public View getView(int i,View old,ViewGroup parent){
+  LinearLayout row=appRow(getItem(i),false);
+  row.setLayoutParams(new AbsListView.LayoutParams(-1,dp(70)));
+  return row;
+ }
+ private TextView note(String value,int color){
+  TextView t=home.text(value,14,color);
+  t.setSingleLine(false);t.setEllipsize(null);t.setLineSpacing(dp(3),1);
+  t.setPadding(0,dp(10),0,dp(10));
+  return t;
+ }
+ private String suggestion(Home.Entry app){
+  return AliasSearch.suggest(app.app.getPackageName(),url->{
+   try{return home.aliasIntent(app,url).resolveActivity(home.getPackageManager())!=null;}
+   catch(SecurityException ignored){return false;}
   });
+ }
+ private void edit(Home.Entry app){
+  hideKeyboard();
+  picker.setVisibility(GONE);
+  editor=home.box(true);
+  editor.setFocusableInTouchMode(true);
+  editor.setPadding(0,dp(6),0,0);
+  editor.addView(title("Alias Search","Cancel",v->back()),-1,dp(72));
+  ScrollView scroll=new ScrollView(home);
+  LinearLayout body=home.box(true);
+  body.addView(appRow(app,true),-1,dp(72));
+  body.addView(new Space(home),1,dp(14));
+  LinearLayout card=home.box(true);
+  card.setPadding(dp(16),dp(12),dp(16),dp(8));
+  card.setBackground(home.shape(home.ROW,16));
+  String key="alias:"+app.id;
+  String saved=home.prefs.getString(key,null);
+  String cached=defaults.get(app.app.getPackageName());
+  String suggested=cached==null?suggestion(app):cached;
+  LinearLayout label=home.box(false);
+  home.grow(label,home.text("Search URL",17,home.WHITE));
+  EditText url=input("https://example.com/search?q={query}");
+  url.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI|InputType.TYPE_TEXT_FLAG_MULTI_LINE|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+  url.setMinLines(2);url.setMaxLines(5);url.setGravity(Gravity.START|Gravity.TOP);
+  url.setBackground(home.shape(0xff202329,12));url.setPadding(dp(12),dp(12),dp(12),dp(12));
+  url.setTextDirection(TEXT_DIRECTION_LTR);
+  url.setText(saved==null?suggested:saved);
+  url.setContentDescription("Search URL for "+app.name);
+  if(!suggested.isEmpty()){
+   TextView reset=home.action("Use default",v->{url.setText(suggested);url.setSelection(url.length());});
+   label.addView(reset,dp(108),dp(42));
+  }
+  card.addView(label,-1,dp(48));
+  card.addView(new Space(home),1,dp(6));
+  card.addView(url,-1,-2);
+  String help=saved!=null?"Edit the saved URL to change how this app searches.":
+   suggested.isEmpty()?"No matching search link found. Enter a URL this app can open.":
+   "Suggested for "+app.name+". Save it as is or edit the URL.";
+  card.addView(note(help+" The launcher replaces {query} with your search text.",home.MUTED),-1,-2);
+  body.addView(card,-1,-2);
+  body.addView(note("Tap the white magnifier beside "+app.name+" in your letter favorites to search.",home.MUTED),-1,-2);
+  if(saved!=null){
+   TextView remove=home.action("Remove alias",v->save(key,null));
+   home.bg(remove,0xff472830,13);remove.setTextColor(0xffffb8bc);
+   body.addView(remove,-1,dp(50));
+  }
+  scroll.addView(body,-1,-2);home.grow(editor,scroll);
+  LinearLayout.LayoutParams bottom=home.lp(-1,dp(52));bottom.topMargin=dp(12);
+  editor.addView(home.action("Save",v->{
+   String value=url.getText().toString().trim();
+   if(!AliasSearch.valid(value)){
+    url.requestFocus();url.setError("Enter a valid search URL with {query} where your search goes.");return;
+   }
+   save(key,value);
+  }),bottom);
+  home.safe.addView(editor,-1,-1);
+  editor.requestFocus();
  }
  private void save(String key,String value){
   home.prefs.edit().putString(key,value).apply();
-  reload();home.refresh();
+  back();reload();home.refresh();
  }
 }
