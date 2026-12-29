@@ -207,19 +207,27 @@ public class Home extends Activity {
    });
   }
   clock=box(false);
+  clock.setBackground(shape(0xf5111418,24));
+  clock.setPadding(dp(12),0,dp(12),0);
   TextClock time=new TextClock(this);
   time.setFormat12Hour("h:mm a");time.setFormat24Hour("HH:mm");
-  time.setTypeface(Typeface.create("sans-serif-medium",0));
-  addClockItem(time,START,WHITE,16,30);
+  time.setTypeface(Typeface.DEFAULT_BOLD);
+  addClockItem(time,20,32);
+  addClockDivider();
   TextClock date=new TextClock(this);
   date.setFormat12Hour("EEE, MMM d");date.setFormat24Hour("EEE, MMM d");
-  addClockItem(date,CENTER_HORIZONTAL,MUTED,14,40);
-  battery=text("—",14,WHITE);
-  batteryIcon.setBounds(0,0,dp(22),dp(12));
-  battery.setCompoundDrawablePadding(dp(6));
-  battery.setCompoundDrawablesRelative(null,null,batteryIcon,null);
-  addClockItem(battery,END,WHITE,14,30);
-  root.addView(clock,-1,dp(24));
+  date.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+  addClockItem(date,16,36);
+  addClockDivider();
+  battery=text("—",17,Color.WHITE);
+  battery.setTypeface(Typeface.DEFAULT_BOLD);
+  batteryIcon.setBounds(0,0,dp(28),dp(15));
+  battery.setCompoundDrawablePadding(dp(5));
+  battery.setCompoundDrawablesRelative(batteryIcon,null,null,null);
+  addClockItem(battery,17,32);
+  LinearLayout.LayoutParams clockLayout=lp(-1,dp(48));
+  clockLayout.topMargin=dp(8);clockLayout.bottomMargin=dp(6);
+  root.addView(clock,clockLayout);
   results=new LinearLayout(this);
   results.setOrientation(LinearLayout.VERTICAL);results.setGravity(BOTTOM);results.setPadding(0,0,0,dp(4));
   grow(root,results);
@@ -529,11 +537,20 @@ public class Home extends Activity {
  boolean allowed(){return checkSelfPermission(android.Manifest.permission.READ_CONTACTS)==0;}
  void permission(){requestPermissions(new String[]{android.Manifest.permission.READ_CONTACTS},1);}
  public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);load();}
- void addClockItem(TextView v,int alignment,int color,int maxSize,int weight){
-  v.setShadowLayer(dp(3),0,dp(1),Color.BLACK);
-  v.setSingleLine(true);v.setEllipsize(TextUtils.TruncateAt.END);v.setIncludeFontPadding(false);
-  v.setGravity(CENTER_VERTICAL|alignment);v.setTextColor(color);
-  v.setAutoSizeTextTypeUniformWithConfiguration(dp(10),Math.max(dp(10)+1,dp(maxSize)),1,android.util.TypedValue.COMPLEX_UNIT_PX);
+ void addClockDivider(){
+  View line=new View(this);
+  line.setBackgroundColor(0xbbffffff);
+  LinearLayout.LayoutParams params=lp(dp(1),dp(22));
+  params.leftMargin=params.rightMargin=dp(6);
+  clock.addView(line,params);
+ }
+ void addClockItem(TextView v,int maxSize,int weight){
+  v.setSingleLine(true);
+  // Keep auto-sizing constrained to each column, including the battery drawable.
+  v.setHorizontallyScrolling(false);
+  v.setEllipsize(TextUtils.TruncateAt.END);v.setIncludeFontPadding(false);
+  v.setGravity(CENTER);v.setTextColor(Color.WHITE);
+  v.setAutoSizeTextTypeUniformWithConfiguration(10,maxSize,1,android.util.TypedValue.COMPLEX_UNIT_SP);
   clock.addView(v,new LinearLayout.LayoutParams(0,-1,weight));
  }
  TextView battery;
@@ -543,10 +560,10 @@ public class Home extends Activity {
   int percent=-1;
   public void draw(Canvas canvas){
    canvas.save();canvas.scale(getBounds().width()/22f,getBounds().height()/12f);
-   pen.setColor(MUTED);pen.setStrokeWidth(1.4f);pen.setStyle(Paint.Style.STROKE);
+   pen.setColor(Color.WHITE);pen.setStrokeWidth(1.4f);pen.setStyle(Paint.Style.STROKE);
    canvas.drawRoundRect(1,1,19,11,2,2,pen);
    pen.setStyle(Paint.Style.FILL);canvas.drawRoundRect(20,4,22,8,1,1,pen);
-   pen.setColor(percent<=15?0xffffa499:0xffb8edac);
+   pen.setColor(percent<=15?0xffffa499:0xff62e79a);
    if(percent>0)canvas.drawRoundRect(3,3,3+14*percent/100f,9,1,1,pen);
    canvas.restore();
   }
