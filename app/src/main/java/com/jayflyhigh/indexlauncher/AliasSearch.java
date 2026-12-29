@@ -30,34 +30,4 @@ final class AliasSearch {
    return !uri.getRawSchemeSpecificPart().equals(marker);
   }catch(Exception invalid){return false;}
  }
-
- // Group similar colors so antialiasing and gradients don't outweigh the logo.
- static int color(int[] pixels){
-  int[] score=new int[512],sample=new int[512];
-  int best=0;
-  for(int p:pixels){
-   if((p>>>24)<180)continue;
-   int r=p>>16&255,g=p>>8&255,b=p&255;
-   int spread=Math.max(r,Math.max(g,b))-Math.min(r,Math.min(g,b));
-   int bucket=(r>>5)*64+(g>>5)*8+(b>>5);
-   score[bucket]+=1+spread;
-   sample[bucket]=p|0xff000000;
-   if(score[bucket]>score[best])best=bucket;
-  }
-  if(score[best]==0)return 0xff91edba;
-  int value=sample[best];
-  // Maintain contrast with the dark results row.
-  while(luminance(value)<.255){
-   int r=value>>16&255,g=value>>8&255,b=value&255;
-   value=0xff000000|((r+(255-r)/6)<<16)|((g+(255-g)/6)<<8)|(b+(255-b)/6);
-  }
-  return value;
- }
- static double linear(int channel){
-  double x=(channel&255)/255.0;
-  return x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4);
- }
- static double luminance(int color){
-  return .2126*linear(color>>16)+.7152*linear(color>>8)+.0722*linear(color);
- }
 }

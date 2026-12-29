@@ -16,7 +16,7 @@ final class PanelState {
   if(current!=null)return current.equals(tapped)?AppTap.DISMISS:AppTap.SELECT;
   return edit?AppTap.STAR:AppTap.LAUNCH;
  }
- static int tapLetter(int current,int tapped){return current==tapped?-1:tapped;}
+ static int tapLetter(int current,int tapped,boolean editing){return !editing&&current==tapped?-1:tapped;}
  static boolean header(boolean search,boolean edit,boolean need,int letter,boolean used){
   return search || edit || need || (letter<0 && !used);
  }

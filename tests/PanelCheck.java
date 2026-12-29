@@ -28,11 +28,16 @@ class PanelCheck {
   assert !PanelState.matches(hash,0,false,true);
   assert !PanelState.matches(0,0,false,false);
   assert PanelState.matches(0,0,true,false);
-  assert PanelState.tapLetter(hash,hash)==-1;
+  assert PanelState.tapLetter(hash,hash,false)==-1;
   for(int letter=0;letter<=hash;letter++){
-   assert PanelState.tapLetter(-1,letter)==letter;
-   assert PanelState.tapLetter(letter,letter)==-1;
-   for(int other=0;other<=hash;other++)if(other!=letter)assert PanelState.tapLetter(letter,other)==other;
+   for(int next=0;next<=hash;next++){
+    int result=PanelState.tapLetter(letter,next,true);
+    assert result==next;
+    assert PanelState.matches(result,next,true,false);
+   }
+   assert PanelState.tapLetter(-1,letter,false)==letter;
+   assert PanelState.tapLetter(letter,letter,false)==-1;
+   for(int other=0;other<=hash;other++)if(other!=letter)assert PanelState.tapLetter(letter,other,false)==other;
    assert !PanelState.header(false,false,false,letter,true);
    assert !PanelState.header(false,false,false,letter,false);
    assert PanelState.header(false,false,true,letter,true);

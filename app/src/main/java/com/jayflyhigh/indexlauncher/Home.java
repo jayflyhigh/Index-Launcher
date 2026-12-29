@@ -50,7 +50,8 @@ public class Home extends Activity {
     if(!(row.getTag() instanceof Entry))continue;
     String id=((Entry)row.getTag()).id;
     if(id==null)continue;
-    boolean held=selected!=null&&id.equals(selected.id);
+    Entry target=selected!=null?selected:alias;
+    boolean held=target!=null&&id.equals(target.id);
     if(!held&&fallback>=0)continue;
     for(int position=0;position<display.size();position++){
      Object item=display.get(position);
@@ -253,7 +254,7 @@ public class Home extends Activity {
   prompt=text("",17,WHITE);prompt.setPadding(dp(18),0,0,0);
   prompt.setOnClickListener(v->startSearch());grow(bar,prompt);
   field=new EditText(this);field.setSingleLine();field.setTextSize(16);field.setTextColor(WHITE);field.setHintTextColor(0xffd7dbe2);field.setBackground(null);field.setPadding(dp(14),0,0,0);field.setImeOptions(EditorInfo.IME_ACTION_SEARCH|EditorInfo.IME_FLAG_NO_EXTRACT_UI);grow(bar,field);
-  field.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int b,int c){}public void onTextChanged(CharSequence s,int a,int b,int c){}public void afterTextChanged(Editable e){query=e.toString().trim();updateGlobe();if(search&&alias==null){list.keepPlace=false;selected=null;refresh();anchorBest();}}});
+  field.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int b,int c){}public void onTextChanged(CharSequence s,int a,int b,int c){}public void afterTextChanged(Editable e){query=e.toString().trim();updateGlobe();if(search){list.keepPlace=false;selected=null;refresh();anchorBest();}}});
   field.setOnEditorActionListener((v,id,e)->{if(alias!=null){if(e==null||e.getAction()==KeyEvent.ACTION_DOWN)submitAlias();}else if(!shown.isEmpty())open(shown.get(0));return true;});
   clear=text("×",25,WHITE);clear.setGravity(CENTER);
   clear.setContentDescription("Clear search");
@@ -305,14 +306,22 @@ public class Home extends Activity {
 
    final int j=i;
    TextView k=buttons[j]=new Key(j);k.setGravity(CENTER);
-   k.setOnClickListener(v->pick(PanelState.tapLetter(letter,j)));
+   k.setOnClickListener(v->{
+    int next=PanelState.tapLetter(letter,j,edit);
+    if(!edit)pick(next);
+    else if(next!=letter){
+     // Keep the editor and any shortcut lock until Back.
+     letter=next;selected=null;list.keepPlace=false;
+     refresh();list.setSelection(0);
+    }
+   });
    k.setText(j==GridSpec.HASH?"#":""+(char)(65+j));
    k.setOnLongClickListener(v->{if(!favoritesLocked){pick(j);edit=true;refresh();}return true;});
    keys.addView(k,new ViewGroup.LayoutParams(-2,-2));
   }
   controls.addView(bar,lp(-1,dp(52)));
   OnLongClickListener hold=v->{
-   if(search)return false;
+   if(search||alias!=null)return false;
    if(edit){pick(letter);return true;}
    openSettings();return true;
   };
@@ -660,27 +669,6 @@ public class Home extends Activity {
   boolean active=!query.isEmpty();
   globe.setVisibility(active&&alias==null?VISIBLE:GONE);clear.setVisibility(active?VISIBLE:GONE);
  }
- final Map<String,Integer> aliasColors=new HashMap<>();
- int aliasColor(Entry app){
-  Integer cached=aliasColors.get(app.id);
-  if(cached!=null)return cached;
-  Drawable icon=icons.get(app.id);
-  if(icon==null)return 0xff91edba;
-  Rect bounds=icon.copyBounds();
-  int color=0xff91edba;
-  try{
-   Bitmap bitmap=Bitmap.createBitmap(24,24,Bitmap.Config.ARGB_8888);
-   icon.setBounds(0,0,24,24);
-   icon.draw(new Canvas(bitmap));
-   int[] pixels=new int[576];
-   bitmap.getPixels(pixels,0,24,0,0,24,24);
-   color=AliasSearch.color(pixels);
-  }catch(RuntimeException ignored){
-   // Some third-party icons cannot draw on a software canvas.
-  }finally{icon.setBounds(bounds);}
-  aliasColors.put(app.id,color);
-  return color;
- }
  class Magnifier extends View {
   final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
   Magnifier(int color){
@@ -710,8 +698,9 @@ public class Home extends Activity {
   boolean scoped=alias!=null;
   String hint=scoped?"Search in "+alias.name:mode==0?"Search apps":"Search contacts";
   prompt.setText(hint);field.setHint(hint);
-  prompt.setVisibility(search?GONE:VISIBLE);field.setVisibility(search?VISIBLE:GONE);
-  bar.setBackground(shape(scoped?aliasColor(alias):tint,26));
+  boolean typing=search||scoped;
+  prompt.setVisibility(typing?GONE:VISIBLE);field.setVisibility(typing?VISIBLE:GONE);
+  bar.setBackground(shape(scoped?Color.WHITE:tint,26));
   int foreground=scoped?Color.BLACK:WHITE;
   field.setTextColor(foreground);field.setHintTextColor(scoped?Color.BLACK:0xffd7dbe2);
   clear.setTextColor(foreground);
@@ -737,6 +726,12 @@ public class Home extends Activity {
   }
   launch(request);
  }
+ // Alias input belongs to the current letter, not the full search results screen.
+ void startAlias(Entry app){
+  if(edit||search||mode!=0||letter<0)return;
+  alias=app;selected=null;list.keepPlace=true;
+  refresh();focusSearch();
+ }
  void startSearch(){
   list.keepPlace=false;favoritesLocked=edit=false;search=true;selected=null;refresh();anchorBest();focusSearch();
  }
@@ -752,7 +747,7 @@ public class Home extends Activity {
  public void onBackPressed(){
   if(settingsPage.getVisibility()==VISIBLE){closeSettings();return;}
   if(selected!=null||favoritesLocked)dismissShortcuts();
-  else if(edit||search)pick(letter);
+  else if(edit||search||alias!=null)pick(letter);
   else if(letter>=0)pick(-1);
  }
  void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
@@ -831,6 +826,10 @@ public class Home extends Activity {
   shortcutButton(action("Uninstall",v->launch(new Intent(Intent.ACTION_DELETE,target))));
  }
  void selectApp(Entry e){
+  if(alias!=null){
+   alias=null;field.setText("");field.clearFocus();
+   ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(field.getWindowToken(),0);
+  }
   favoritesLocked=edit;
   list.keepPlace=true;
   selected=e;
@@ -859,7 +858,6 @@ public class Home extends Activity {
   boolean[] dots=new boolean[GridSpec.HASH+1];shown.clear();
   String q=fold(query),digits=mode==1&&query.matches("[+0-9(). -]+")?query.replaceAll("[^0-9]",""):"";
   for(Entry e:all){
-   if(alias!=null)break;
    if(e.type!=mode)continue;
    boolean favorite=e.star();if(favorite&&e.initial>=0&&e.initial<dots.length)dots[e.initial]=true;
    if(search){
@@ -875,6 +873,12 @@ public class Home extends Activity {
   if(selected!=null&&!shown.contains(selected)){
    String id=selected.id;selected=null;
    for(Entry item:shown)if(item.id.equals(id)){selected=item;break;}
+  }
+  if(alias!=null){
+   Entry target=null;
+   for(Entry item:shown)if(item.id.equals(alias.id)){target=item;break;}
+   if(target==null){pick(letter);return;}
+   alias=target;
   }
   if(shown.isEmpty())list.keepPlace=false;
   display.clear();
@@ -982,9 +986,7 @@ public class Home extends Activity {
       // Avoid detaching a row in the middle of a tap when an icon arrives.
       ImageView visibleIcon=list.findViewWithTag(e.id);
       if(visibleIcon!=null)visibleIcon.setImageDrawable(result);
-      Magnifier button=list.findViewWithTag("alias:"+e.id);
-      if(button!=null){button.ink.setColor(aliasColor(e));button.invalidate();}
-      if(alias!=null&&alias.id.equals(e.id))styleSearchBar();}});
+     }});
     });
    }else{
     r.addView(contactAvatar(e),dp(40),dp(40));
@@ -1019,12 +1021,9 @@ public class Home extends Activity {
     r.addView(star,dp(48),dp(48));
    }
    if(AliasSearch.visible(e.app!=null,letter,edit,search,prefs.contains("alias:"+e.id))){
-    Magnifier button=new Magnifier(aliasColor(e));
-    button.setTag("alias:"+e.id);
+    Magnifier button=new Magnifier(Color.WHITE);
     button.setContentDescription("Search in "+e.name);
-    button.setOnClickListener(v->{
-     if(!edit&&!search){alias=e;startSearch();}
-    });
+    button.setOnClickListener(v->startAlias(e));
     r.addView(button,dp(48),dp(48));
    }
    r.setOnClickListener(v->open(e));

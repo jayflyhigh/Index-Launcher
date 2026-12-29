@@ -17,9 +17,6 @@ class AliasCheck {
   assert !AliasSearch.visible(false,0,false,false,true);
   assert !AliasSearch.visible(true,-1,false,false,true);
   assert !AliasSearch.visible(true,0,false,false,false);
-  int red=AliasSearch.color(new int[]{0xffffffff,0xffffffff,0xffff0000,0});
-  assert (red>>16&255)==255&&(red&255)<128;
-  assert AliasSearch.luminance(AliasSearch.color(new int[]{0xff000000}))>=.255;
   String key="alias:app:org.example/.Main";
   Map<String,Object> data=Collections.singletonMap(key,url);
   assert url.equals(LauncherBackup.read(new ByteArrayInputStream(LauncherBackup.encode(data))).get(key));
