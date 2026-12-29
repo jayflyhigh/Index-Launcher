@@ -2,13 +2,19 @@ package com.jayflyhigh.indexlauncher;
 class PanelCheck {
  public static void main(String[] args){
   String first="app:maps",second="app:music";
-  assert PanelState.appTap(false,null,first)==PanelState.AppTap.LAUNCH;
-  assert PanelState.appTap(true,null,first)==PanelState.AppTap.STAR;
+  assert PanelState.appTap(false,false,null,first)==PanelState.AppTap.LAUNCH;
+  assert PanelState.appTap(true,false,null,first)==PanelState.AppTap.STAR;
+  assert PanelState.canStar(true,false);
+  assert !PanelState.canStar(false,false);
+  assert !PanelState.canStar(true,true);
   for(boolean editing:new boolean[]{true,false}){
-   assert PanelState.appTap(editing,first,second)==PanelState.AppTap.SELECT;
-   assert PanelState.appTap(editing,second,first)==PanelState.AppTap.SELECT;
-   assert PanelState.appTap(editing,second,new String(second))==PanelState.AppTap.DISMISS;
+   assert PanelState.appTap(editing,editing,first,second)==PanelState.AppTap.SELECT;
+   assert PanelState.appTap(editing,editing,second,first)==PanelState.AppTap.SELECT;
   }
+  assert PanelState.appTap(false,false,second,new String(second))==PanelState.AppTap.DISMISS;
+  assert PanelState.appTap(true,true,second,new String(second))==PanelState.AppTap.SELECT;
+  // A removed or renamed shortcut target must not make the next tap change favorites.
+  assert PanelState.appTap(true,true,null,first)==PanelState.AppTap.SELECT;
   int hash=GridSpec.HASH;
   for(String name:new String[]{"1Password","+1 555","@home","#work","🎉 Party","½ Price"}){
    assert PanelState.initial(name,name)==hash;

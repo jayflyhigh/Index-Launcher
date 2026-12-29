@@ -23,6 +23,8 @@ public class Home extends Activity {
  final int WHITE=0xfff4f5f7, MUTED=0xffc6cbd3, TILE=0xff494f59, ROW=0xff393f49;
  int accent=0xffb8edac,tint=0xff36553e,mode,letter=-1;
  boolean edit,search;
+ // Keep the editor locked even if a rename or uninstall removes the selected row.
+ boolean favoritesLocked;
  LinearLayout root,clock,header,actions,bar,settings,controls;
  FrameLayout safe;
  LinearLayout results;
@@ -301,7 +303,7 @@ public class Home extends Activity {
    TextView k=buttons[j]=new Key(j);k.setGravity(CENTER);
    k.setOnClickListener(v->pick(PanelState.tapLetter(letter,j)));
    k.setText(j==GridSpec.HASH?"#":""+(char)(65+j));
-   k.setOnLongClickListener(v->{pick(j);edit=true;refresh();return true;});
+   k.setOnLongClickListener(v->{if(!favoritesLocked){pick(j);edit=true;refresh();}return true;});
    keys.addView(k,new ViewGroup.LayoutParams(-2,-2));
   }
   controls.addView(bar,lp(-1,dp(52)));
@@ -610,7 +612,7 @@ public class Home extends Activity {
   super.onNewIntent(i);
   if(!i.hasCategory(Intent.CATEGORY_HOME))return;
   closeSettings();
-  if(selected!=null&&selected.app!=null){dismissShortcuts();return;}
+  if(!edit&&selected!=null&&selected.app!=null){dismissShortcuts();return;}
   pick(-1);
  }
  protected void onDestroy(){worker.shutdownNow();super.onDestroy();}
@@ -639,7 +641,7 @@ public class Home extends Activity {
   });
  }
  void pick(int l){
-  list.keepPlace=false;letter=l;selected=null;edit=search=false;
+  list.keepPlace=false;letter=l;selected=null;favoritesLocked=edit=search=false;
   ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(field.getWindowToken(),0);
   field.setText("");field.clearFocus();refresh();list.setSelection(0);
  }
@@ -665,19 +667,20 @@ public class Home extends Activity {
   launch(request);
  }
  void startSearch(){
-  list.keepPlace=false;edit=false;search=true;selected=null;refresh();anchorBest();focusSearch();
+  list.keepPlace=false;favoritesLocked=edit=false;search=true;selected=null;refresh();anchorBest();focusSearch();
  }
  void focusSearch(){
   field.requestFocus();
   field.post(()->((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(field,InputMethodManager.SHOW_IMPLICIT));
  }
  void dismissShortcuts(){
+  favoritesLocked=false;
   selected=null;
   refresh();
  }
  public void onBackPressed(){
   if(settingsPage.getVisibility()==VISIBLE){closeSettings();return;}
-  if(selected!=null)dismissShortcuts();
+  if(selected!=null||favoritesLocked)dismissShortcuts();
   else if(edit||search)pick(letter);
   else if(letter>=0)pick(-1);
  }
@@ -736,7 +739,7 @@ public class Home extends Activity {
   String key="rename:"+app.id;
   if(name.equals(app.original))prefs.edit().remove(key).apply();
   else prefs.edit().putString(key,name).apply();
-  selected=null;
+  if(!favoritesLocked)selected=null;
   if(!search&&!edit&&app.star())letter=PanelState.initial(name,fold(name));
   refresh();load();
  }
@@ -757,13 +760,14 @@ public class Home extends Activity {
   shortcutButton(action("Uninstall",v->launch(new Intent(Intent.ACTION_DELETE,target))));
  }
  void selectApp(Entry e){
+  favoritesLocked=edit;
   list.keepPlace=true;
   selected=e;
   refresh();
  }
  void open(Entry e){
   if(e.app!=null){
-   switch(PanelState.appTap(edit,selected==null?null:selected.id,e.id)){
+   switch(PanelState.appTap(edit,favoritesLocked,selected==null?null:selected.id,e.id)){
     case SELECT: selectApp(e);return;
     case DISMISS: dismissShortcuts();return;
     case STAR: star(e);return;
@@ -774,7 +778,11 @@ public class Home extends Activity {
   if(search)list.keepPlace=true;
   selected=selected==e?null:e;refresh();
  }
- void star(Entry e){prefs.edit().putBoolean(e.id,!e.star()).putBoolean("usedFavorites",true).apply();selected=null;refresh();}
+ void star(Entry e){
+  if(!PanelState.canStar(edit,favoritesLocked))return;
+  prefs.edit().putBoolean(e.id,!e.star()).putBoolean("usedFavorites",true).apply();
+  selected=null;refresh();
+ }
  void refresh(){
   accent=mode==0?0xff91edba:0xff72deff;tint=mode==0?0xff20543d:0xff264f78;
   boolean[] dots=new boolean[GridSpec.HASH+1];shown.clear();
@@ -830,6 +838,10 @@ public class Home extends Activity {
   if(displayHeader){
    String title=need?"Contacts":search?(mode==0?"Apps":"Contacts"):edit?"Choose favorites":"Choose a letter";
    String sub=!ready?"Loading…":need?"Allow access to choose contacts":search?(shown.isEmpty()?"No matches":query.isEmpty()?"All "+(mode==0?"apps":"contacts")+" · "+shown.size():shown.size()+(shown.size()==1?" match":" matches")):edit?(shown.isEmpty()?"No matches for this letter":""):"Tap a letter or hold it to edit favorites";
+   if(favoritesLocked){
+    title="App shortcuts";
+    sub="Press Back to choose favorites again";
+   }
    LinearLayout titles=box(true);titles.setGravity(CENTER_VERTICAL);
    titles.addView(text(title,17,WHITE),-1,dp(26));
    if(!sub.isEmpty())titles.addView(text(sub,12,MUTED),-1,dp(21));
@@ -917,7 +929,7 @@ public class Home extends Activity {
    }
    grow(r,lines);
    OnLongClickListener shortcuts=e.app==null?null:v->{
-    if(selected!=null&&selected.id.equals(e.id))dismissShortcuts();
+    if(!favoritesLocked&&selected!=null&&selected.id.equals(e.id))dismissShortcuts();
     else selectApp(e);
     return true;
    };
@@ -927,7 +939,11 @@ public class Home extends Activity {
     TextView star=action(favorite?"★":"☆",v->star(e));
     star.setTextSize(23);star.setTextColor(favorite?accent:MUTED);star.setBackground(null);
     star.setContentDescription((favorite?"Remove favorite ":"Favorite ")+e.name);
-    if(shortcuts!=null)star.setOnLongClickListener(shortcuts);
+    if(favoritesLocked){
+     star.setEnabled(false);
+     star.setAlpha(.35f);
+     star.setContentDescription((favorite?"Favorite, ":"Not a favorite, ")+e.name);
+    }else if(shortcuts!=null)star.setOnLongClickListener(shortcuts);
     r.addView(star,dp(48),dp(48));
    }
    r.setOnClickListener(v->open(e));

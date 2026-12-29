@@ -10,7 +10,9 @@ final class PanelState {
   return key>=0&&key==initial&&(edit||favorite);
  }
  enum AppTap { LAUNCH, STAR, SELECT, DISMISS }
- static AppTap appTap(boolean edit,String current,String tapped){
+ static boolean canStar(boolean edit,boolean locked){return edit&&!locked;}
+ static AppTap appTap(boolean edit,boolean locked,String current,String tapped){
+  if(locked)return AppTap.SELECT;
   if(current!=null)return current.equals(tapped)?AppTap.DISMISS:AppTap.SELECT;
   return edit?AppTap.STAR:AppTap.LAUNCH;
  }
