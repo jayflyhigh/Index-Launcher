@@ -9,6 +9,7 @@ import android.graphics.drawable.*;
 import android.net.Uri;
 import android.os.*;
 import android.provider.ContactsContract.CommonDataKinds.Phone;
+import android.provider.ContactsContract.Contacts;
 import android.text.*;
 import android.view.*;
 import android.view.inputmethod.*;
@@ -91,6 +92,7 @@ public class Home extends Activity {
  boolean ready;
  class Entry {
   String name,original,id,num,norm,thumbnail;
+  Uri contactUri;
   long photoId;
   boolean photoLoading,photoMissing;
   final Object avatarTag=new Object();
@@ -685,7 +687,7 @@ public class Home extends Activity {
     ComponentName cn=new ComponentName(a.packageName,a.name);
     if(ids.add(cn.flattenToString()))next.add(new Entry(r.loadLabel(pm).toString(),"",cn));
    }
-   if(allowed())try(Cursor c=getContentResolver().query(Phone.CONTENT_URI,new String[]{Phone.DISPLAY_NAME,Phone.NUMBER,Phone.PHOTO_THUMBNAIL_URI,Phone.PHOTO_ID,Phone.NORMALIZED_NUMBER},null,null,null)){
+   if(allowed())try(Cursor c=getContentResolver().query(Phone.CONTENT_URI,new String[]{Phone.DISPLAY_NAME,Phone.NUMBER,Phone.PHOTO_THUMBNAIL_URI,Phone.PHOTO_ID,Phone.NORMALIZED_NUMBER,Phone.CONTACT_ID,Phone.LOOKUP_KEY},null,null,null)){
     Map<String,Entry> contacts=new HashMap<>();
     while(c!=null&&c.moveToNext()){
      String n=c.getString(0),p=c.getString(1);if(TextUtils.isEmpty(p))continue;
@@ -694,6 +696,9 @@ public class Home extends Activity {
      if(contact==null){
       contact=new Entry(TextUtils.isEmpty(n)?p:n,p,null);
       contact.id=key;
+      long contactId=c.getLong(5);
+      contact.contactUri=Contacts.getLookupUri(contactId,c.getString(6));
+      if(contact.contactUri==null)contact.contactUri=ContentUris.withAppendedId(Contacts.CONTENT_URI,contactId);
       contacts.put(key,contact);next.add(contact);
      }
      contact.rememberKey("tel:"+p);
@@ -1101,7 +1106,11 @@ public class Home extends Activity {
     else selectApp(e);
     return true;
    };
-   if(shortcuts!=null)r.setOnLongClickListener(shortcuts);
+   if(e.contactUri!=null)r.setOnLongClickListener(v->{
+    launch(new Intent(Intent.ACTION_VIEW,e.contactUri));
+    return true;
+   });
+   else if(shortcuts!=null)r.setOnLongClickListener(shortcuts);
    if(edit){
     boolean favorite=e.star();
     TextView star=action(favorite?"★":"☆",v->star(e));
