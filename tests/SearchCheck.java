@@ -28,6 +28,12 @@ class SearchCheck {
   assert SearchOrder.rank(0,0,"travel","","trav","")==1;
   assert SearchOrder.displayName("Maps","  ").equals("Maps");
   assert PanelState.initial(SearchOrder.displayName("Maps","1 Map"),"1map")==GridSpec.HASH;
+  // Keep middle rows fixed and move a clipped bottom row only as far as needed.
+  assert SearchOrder.visibleTop(125,62,300)==125;
+  assert SearchOrder.visibleTop(270,62,300)==238;
+  assert SearchOrder.visibleTop(-15,62,300)==0;
+  assert SearchOrder.visibleTop(20,62,40)==0;
+  for(int i=0;i<100;i++)assert SearchOrder.index(true,100,SearchOrder.index(true,100,i))==i;
   assert SearchOrder.index(false,5,0)==0;
   System.out.println("Search checks passed");
  }

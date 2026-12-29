@@ -36,7 +36,43 @@ public class Home extends Activity {
  Pad keys;
  View globe;
  EditText field;
- ListView list;
+ ResultList list;
+ class ResultList extends ListView {
+  boolean keepPlace;
+  int previousHeight;
+  ResultList(){super(Home.this);}
+  // Use the attached rows, which still represent the previous adapter contents.
+  // Prefer the held app, or the visible neighborhood if it has been removed.
+  void restorePlace(int height){
+   int fallback=-1,offset=0;
+   for(int child=0;child<getChildCount();child++){
+    View row=getChildAt(child);
+    String id=((Entry)row.getTag()).id;
+    if(id==null)continue;
+    boolean held=selected!=null&&id.equals(selected.id);
+    if(!held&&fallback>=0)continue;
+    for(int i=0;i<shown.size();i++){
+     if(!id.equals(shown.get(i).id))continue;
+     int position=SearchOrder.index(true,shown.size(),i);
+     int top=row.getTop()-getListPaddingTop();
+     if(held){
+      int room=height-getListPaddingTop()-getListPaddingBottom();
+      setSelectionFromTop(position,SearchOrder.visibleTop(top,row.getHeight(),room));
+      return;
+     }
+     fallback=position;offset=top;break;
+    }
+   }
+   if(fallback>=0)setSelectionFromTop(fallback,offset);
+  }
+  boolean restorePending;
+  @Override protected void onLayout(boolean changed,int l,int t,int r,int b){
+   int height=b-t;
+   if(keepPlace&&(restorePending||height!=previousHeight))restorePlace(height);
+   previousHeight=height;restorePending=false;
+   super.onLayout(changed,l,t,r,b);
+  }
+ }
  TextView[] buttons=new TextView[GridSpec.COUNT];
  SharedPreferences prefs;
  ExecutorService worker=Executors.newSingleThreadExecutor();
@@ -211,14 +247,14 @@ public class Home extends Activity {
   controls.addView(action("Done",v->finishResize()),done);
   resizeTools.addView(controls,new FrameLayout.LayoutParams(-2,-2,CENTER));
   header=box(false);results.addView(header,-1,dp(62));
-  list=new ListView(this);list.setDivider(new ColorDrawable(0));list.setDividerHeight(dp(7));list.setVerticalScrollBarEnabled(false);list.setAdapter(adapter);
+  list=new ResultList();list.setDivider(new ColorDrawable(0));list.setDividerHeight(dp(7));list.setVerticalScrollBarEnabled(false);list.setAdapter(adapter);
   results.addView(list,-1,-2);
   list.addOnLayoutChangeListener((v,l,t,r,bottom,ol,ot,or,ob)->{
    if(search&&selected==null&&bottom-t!=ob-ot)list.post(this::anchorBest);
   });
   actions=box(false);actions.setPadding(dp(4),0,dp(4),0);root.addView(actions,-1,dp(48));
   bar=box(false);bg(bar,TILE,16);field=new EditText(this);field.setSingleLine();field.setTextSize(16);field.setTextColor(WHITE);field.setHintTextColor(0xffd7dbe2);field.setBackground(null);field.setPadding(dp(14),0,0,0);field.setImeOptions(EditorInfo.IME_ACTION_SEARCH|EditorInfo.IME_FLAG_NO_EXTRACT_UI);grow(bar,field);
-  field.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int b,int c){}public void onTextChanged(CharSequence s,int a,int b,int c){}public void afterTextChanged(Editable e){query=e.toString().trim();updateGlobe();if(search){selected=null;refresh();anchorBest();}}});
+  field.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int b,int c){}public void onTextChanged(CharSequence s,int a,int b,int c){}public void afterTextChanged(Editable e){query=e.toString().trim();updateGlobe();if(search){list.keepPlace=false;selected=null;refresh();anchorBest();}}});
   field.setOnEditorActionListener((v,id,e)->{if(!shown.isEmpty())open(shown.get(0));return true;});
   TextView close=text("×",25,WHITE);close.setGravity(CENTER);close.setContentDescription("Close search");close.setOnClickListener(v->pick(letter));bar.addView(close,dp(48),-1);
   globe=new View(this){
@@ -548,12 +584,12 @@ public class Home extends Activity {
  }
  void pick(int l){
   finishResize();
-  letter=l;selected=null;edit=search=false;
+  list.keepPlace=false;letter=l;selected=null;edit=search=false;
   ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(field.getWindowToken(),0);
   field.setText("");field.clearFocus();refresh();list.setSelection(0);
  }
  void anchorBest(){
-  if(search&&!shown.isEmpty())list.setSelection(shown.size()-1);
+  if(search&&!list.keepPlace&&!shown.isEmpty())list.setSelection(shown.size()-1);
  }
  void updateGlobe(){
   boolean active=!query.isEmpty();
@@ -575,7 +611,7 @@ public class Home extends Activity {
  }
  void startSearch(){
   field.setHint(mode==0?"Search apps":"Search contacts or numbers");
-  edit=false;search=true;selected=null;refresh();anchorBest();field.requestFocus();
+  list.keepPlace=false;edit=false;search=true;selected=null;refresh();anchorBest();field.requestFocus();
   field.post(()->((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(field,InputMethodManager.SHOW_IMPLICIT));
  }
  public void onBackPressed(){if(resizing){finishResize();return;}if(settingsPage.getVisibility()==VISIBLE){closeSettings();return;}if(selected!=null){selected=null;refresh();}else if(edit||search)pick(letter);else pick(-1);}
@@ -681,6 +717,8 @@ public class Home extends Activity {
    String id=selected.id;selected=null;
    for(Entry item:shown)if(item.id.equals(id)){selected=item;break;}
   }
+  if(shown.isEmpty())list.keepPlace=false;
+  list.restorePending=list.keepPlace;
   list.setStackFromBottom(search);
   for(int i=0;i<GridSpec.COUNT;i++){
    Key k=(Key)buttons[i];k.dot=i<dots.length&&dots[i];
@@ -722,7 +760,7 @@ public class Home extends Activity {
   public Entry getItem(int i){return shown.get(SearchOrder.index(search,shown.size(),i));}
   public long getItemId(int i){return i;}
   public View getView(int i,View old,ViewGroup parent){
-   Entry e=getItem(i);LinearLayout r=box(false);r.setPadding(dp(10),dp(6),dp(4),dp(6));r.setLayoutParams(new AbsListView.LayoutParams(-1,dp(62)));bg(r,e==selected?tint:ROW,15);
+   Entry e=getItem(i);LinearLayout r=box(false);r.setTag(e);r.setPadding(dp(10),dp(6),dp(4),dp(6));r.setLayoutParams(new AbsListView.LayoutParams(-1,dp(62)));bg(r,e==selected?tint:ROW,15);
    if(e.type==0){
     ImageView icon=new ImageView(Home.this);icon.setTag(e.id);icon.setImageDrawable(icons.get(e.id));r.addView(icon,dp(40),dp(40));
     if(!icons.containsKey(e.id)&&loading.add(e.id)&&!worker.isShutdown())worker.execute(()->{
@@ -745,9 +783,10 @@ public class Home extends Activity {
    }
    r.setOnClickListener(v->open(e));
    if(e.app!=null&&!edit)r.setOnLongClickListener(v->{
+    if(search)list.keepPlace=true;
     selected=selected==e?null:e;
     refresh();
-    if(selected!=null)list.post(()->{
+    if(!search&&selected!=null)list.post(()->{
      if(selected==e&&i>=list.getLastVisiblePosition())list.setSelectionFromTop(i,Math.max(0,list.getHeight()-dp(62)));
     });
     return true;

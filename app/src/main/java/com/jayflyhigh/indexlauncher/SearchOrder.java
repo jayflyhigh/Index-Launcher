@@ -13,5 +13,8 @@ final class SearchOrder {
   if(name.contains(q)||(number&&phone.contains(digits)))return 2;
   return -1;
  }
+ static int visibleTop(int top,int rowHeight,int viewport){
+  return Math.max(0,Math.min(top,viewport-rowHeight));
+ }
  static int index(boolean search,int count,int row){return search?count-1-row:row;}
 }
