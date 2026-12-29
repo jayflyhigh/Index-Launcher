@@ -18,7 +18,7 @@ final class LauncherBackup {
   for(String key:FLAGS)data.put(key,prefs.containsKey(key)?prefs.get(key):key.equals("showStatus"));
   for(Map.Entry<String,?> entry:prefs.entrySet()){
    String key=entry.getKey();
-   if(key.startsWith("rename:app:")||((key.startsWith("app:")||key.startsWith("tel:"))&&Boolean.TRUE.equals(entry.getValue())))
+   if(key.startsWith("alias:app:")||key.startsWith("rename:app:")||((key.startsWith("app:")||key.startsWith("tel:"))&&Boolean.TRUE.equals(entry.getValue())))
     data.put(key,entry.getValue());
   }
   return data;
@@ -61,6 +61,9 @@ final class LauncherBackup {
    if(key.equals("mode")){
     require(value.equals("0")||value.equals("1"));
     data.put(key,Integer.valueOf(value));
+   }else if(key.startsWith("alias:app:")){
+    require(key.length()>10&&AliasSearch.valid(value));
+    data.put(key,value);
    }else if(key.startsWith("rename:app:")){
     require(key.length()>11&&!value.trim().isEmpty());
     data.put(key,value);

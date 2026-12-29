@@ -33,7 +33,8 @@ public class Home extends Activity {
  TextView prompt,clear;
  Key toggle;
  Pad keys;
- View globe;
+ View globe,divider,send;
+ Entry alias;
  EditText field;
  ResultList list;
  class ResultList extends ListView {
@@ -252,8 +253,8 @@ public class Home extends Activity {
   prompt=text("",17,WHITE);prompt.setPadding(dp(18),0,0,0);
   prompt.setOnClickListener(v->startSearch());grow(bar,prompt);
   field=new EditText(this);field.setSingleLine();field.setTextSize(16);field.setTextColor(WHITE);field.setHintTextColor(0xffd7dbe2);field.setBackground(null);field.setPadding(dp(14),0,0,0);field.setImeOptions(EditorInfo.IME_ACTION_SEARCH|EditorInfo.IME_FLAG_NO_EXTRACT_UI);grow(bar,field);
-  field.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int b,int c){}public void onTextChanged(CharSequence s,int a,int b,int c){}public void afterTextChanged(Editable e){query=e.toString().trim();updateGlobe();if(search){list.keepPlace=false;selected=null;refresh();anchorBest();}}});
-  field.setOnEditorActionListener((v,id,e)->{if(!shown.isEmpty())open(shown.get(0));return true;});
+  field.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int b,int c){}public void onTextChanged(CharSequence s,int a,int b,int c){}public void afterTextChanged(Editable e){query=e.toString().trim();updateGlobe();if(search&&alias==null){list.keepPlace=false;selected=null;refresh();anchorBest();}}});
+  field.setOnEditorActionListener((v,id,e)->{if(alias!=null){if(e==null||e.getAction()==KeyEvent.ACTION_DOWN)submitAlias();}else if(!shown.isEmpty())open(shown.get(0));return true;});
   clear=text("×",25,WHITE);clear.setGravity(CENTER);
   clear.setContentDescription("Clear search");
   clear.setOnClickListener(v->{
@@ -276,7 +277,10 @@ public class Home extends Activity {
   globe.setContentDescription("Search the web in browser");
   globe.setFocusable(true);globe.setOnClickListener(v->searchBrowser());
   bg(globe,Color.TRANSPARENT,18);bar.addView(globe,dp(48),dp(48));updateGlobe();
-  View divider=new View(this);divider.setBackgroundColor(0x99ffffff);
+  send=new Magnifier(Color.BLACK);
+  send.setOnClickListener(v->submitAlias());
+  bar.addView(send,dp(52),dp(52));
+  divider=new View(this);divider.setBackgroundColor(0x99ffffff);
   toggle=new Key(GridSpec.COUNT);
   toggle.setFocusable(true);bg(toggle,Color.TRANSPARENT,26);
   toggle.setOnClickListener(v->{
@@ -352,6 +356,8 @@ public class Home extends Activity {
   LinearLayout.LayoutParams placementLayout=lp(-1,-2);
   placementLayout.topMargin=dp(12);
   settings.addView(placement,placementLayout);
+  LinearLayout.LayoutParams aliasLayout=lp(-1,dp(52));aliasLayout.topMargin=dp(16);
+  settings.addView(action("Alias Search",v->new AliasSettings(this).show()),aliasLayout);
   TextView caption=text("Wallpaper",17,WHITE);caption.setGravity(START|BOTTOM);
   settings.addView(caption,-1,dp(48));
   LinearLayout.LayoutParams change=lp(-1,dp(52));change.topMargin=dp(12);
@@ -359,7 +365,7 @@ public class Home extends Activity {
   TextView backupTitle=text("Backup and Restore",17,WHITE);
   backupTitle.setGravity(START|BOTTOM);
   settings.addView(backupTitle,-1,dp(48));
-  TextView info=text("Save favorites, custom app names and launcher settings. Backups include favorite contacts’ phone numbers and are not encrypted. Keep the file private.",14,MUTED);
+  TextView info=text("Save favorites, custom app names, search URLs and launcher settings. Backups include favorite contacts’ phone numbers and are not encrypted. Keep the file private.",14,MUTED);
   info.setSingleLine(false);info.setPadding(0,dp(8),0,dp(12));
   settings.addView(info,-1,-2);
   LinearLayout files=box(false);
@@ -420,15 +426,16 @@ public class Home extends Activity {
   });
  }
  void confirmRestore(Map<String,Object> restored){
-  int apps=0,contacts=0,renames=0;
+  int apps=0,contacts=0,renames=0,aliases=0;
   for(String key:restored.keySet()){
    if(key.startsWith("app:"))apps++;
    if(key.startsWith("tel:"))contacts++;
    if(key.startsWith("rename:"))renames++;
+   if(key.startsWith("alias:"))aliases++;
   }
-  String summary="Favorite apps  •  "+apps+"\nFavorite contacts  •  "+contacts+"\nRenamed apps  •  "+renames;
+  String summary="Favorite apps  •  "+apps+"\nFavorite contacts  •  "+contacts+"\nRenamed apps  •  "+renames+"\nSearch URLs  •  "+aliases;
   new AlertDialog.Builder(this).setTitle("Restore Index Launcher?")
-   .setMessage(summary+"\n\nThis replaces your current favorites, app names and launcher settings. Your apps, contacts and wallpaper stay unchanged.")
+   .setMessage(summary+"\n\nThis replaces your current favorites, app names, search URLs and launcher settings. Your apps, contacts and wallpaper stay unchanged.")
    .setNegativeButton("Cancel",null).setPositiveButton("Restore",(dialog,which)->restoreBackup(restored)).show();
  }
  void restoreBackup(Map<String,Object> restored){
@@ -641,6 +648,7 @@ public class Home extends Activity {
   });
  }
  void pick(int l){
+  alias=null;
   list.keepPlace=false;letter=l;selected=null;favoritesLocked=edit=search=false;
   ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(field.getWindowToken(),0);
   field.setText("");field.clearFocus();refresh();list.setSelection(0);
@@ -650,7 +658,70 @@ public class Home extends Activity {
  }
  void updateGlobe(){
   boolean active=!query.isEmpty();
-  globe.setVisibility(active?VISIBLE:GONE);clear.setVisibility(active?VISIBLE:GONE);
+  globe.setVisibility(active&&alias==null?VISIBLE:GONE);clear.setVisibility(active?VISIBLE:GONE);
+ }
+ final Map<String,Integer> aliasColors=new HashMap<>();
+ int aliasColor(Entry app){
+  Integer cached=aliasColors.get(app.id);
+  if(cached!=null)return cached;
+  Drawable icon=icons.get(app.id);
+  if(icon==null)return 0xff91edba;
+  Rect bounds=icon.copyBounds();
+  int color=0xff91edba;
+  try{
+   Bitmap bitmap=Bitmap.createBitmap(24,24,Bitmap.Config.ARGB_8888);
+   icon.setBounds(0,0,24,24);
+   icon.draw(new Canvas(bitmap));
+   int[] pixels=new int[576];
+   bitmap.getPixels(pixels,0,24,0,0,24,24);
+   color=AliasSearch.color(pixels);
+  }catch(RuntimeException ignored){
+   // Some third-party icons cannot draw on a software canvas.
+  }finally{icon.setBounds(bounds);}
+  aliasColors.put(app.id,color);
+  return color;
+ }
+ class Magnifier extends View {
+  final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
+  Magnifier(int color){
+   super(Home.this);
+   ink.setColor(color);ink.setStyle(Paint.Style.STROKE);
+   ink.setStrokeWidth(dp(2.5f));ink.setStrokeCap(Paint.Cap.ROUND);
+   setFocusable(true);bg(this,Color.TRANSPARENT,24);
+  }
+  protected void onDraw(Canvas canvas){
+   float x=getWidth()/2f-dp(2),y=getHeight()/2f-dp(2);
+   canvas.drawCircle(x,y,dp(8),ink);
+   canvas.drawLine(x+dp(6),y+dp(6),x+dp(12),y+dp(12),ink);
+  }
+ }
+ void submitAlias(){
+  if(alias==null||query.isEmpty()){focusSearch();return;}
+  String url=prefs.getString("alias:"+alias.id,"");
+  if(!AliasSearch.valid(url)){toast("Check the URL in Alias Search");return;}
+  Intent intent=new Intent(Intent.ACTION_VIEW,Uri.parse(AliasSearch.expand(url,query)))
+   .addCategory(Intent.CATEGORY_BROWSABLE).setPackage(alias.app.getPackageName());
+  try{startActivity(intent);pick(letter);}
+  catch(ActivityNotFoundException|SecurityException ex){
+   toast(alias.name+" cannot open this link. Check its URL in Alias Search.");
+  }
+ }
+ void styleSearchBar(){
+  boolean scoped=alias!=null;
+  String hint=scoped?"Search in "+alias.name:mode==0?"Search apps":"Search contacts";
+  prompt.setText(hint);field.setHint(hint);
+  prompt.setVisibility(search?GONE:VISIBLE);field.setVisibility(search?VISIBLE:GONE);
+  bar.setBackground(shape(scoped?aliasColor(alias):tint,26));
+  int foreground=scoped?Color.BLACK:WHITE;
+  field.setTextColor(foreground);field.setHintTextColor(scoped?Color.BLACK:0xffd7dbe2);
+  clear.setTextColor(foreground);
+  if(Build.VERSION.SDK_INT>=29&&field.getTextCursorDrawable()!=null)
+   field.getTextCursorDrawable().mutate().setTint(foreground);
+  toggle.setVisibility(scoped?GONE:VISIBLE);
+  divider.setVisibility(scoped?GONE:VISIBLE);
+  send.setVisibility(scoped?VISIBLE:GONE);
+  send.setContentDescription(hint);
+  updateGlobe();
  }
  void searchBrowser(){
   String term=field.getText().toString().trim();
@@ -788,6 +859,7 @@ public class Home extends Activity {
   boolean[] dots=new boolean[GridSpec.HASH+1];shown.clear();
   String q=fold(query),digits=mode==1&&query.matches("[+0-9(). -]+")?query.replaceAll("[^0-9]",""):"";
   for(Entry e:all){
+   if(alias!=null)break;
    if(e.type!=mode)continue;
    boolean favorite=e.star();if(favorite&&e.initial>=0&&e.initial<dots.length)dots[e.initial]=true;
    if(search){
@@ -824,16 +896,13 @@ public class Home extends Activity {
    k.setContentDescription((i==GridSpec.HASH?"Numbers and symbols":k.getText())+(k.dot?", has favorites":""));
    k.invalidate();
   }
-  String hint=mode==0?"Search apps":"Search contacts";
-  prompt.setText(hint);field.setHint(hint);
-  prompt.setVisibility(search?GONE:VISIBLE);field.setVisibility(search?VISIBLE:GONE);
-  bar.setBackground(shape(tint,26));
+  styleSearchBar();
   toggle.setTextColor(accent);
   toggle.setContentDescription(mode==0?"Apps active. Switch to Contacts":"Contacts active. Switch to Apps");
   toggle.invalidate();
   header.removeAllViews();actions.removeAllViews();
   boolean need=mode==1&&!allowed();
-  boolean displayHeader=PanelState.header(search,edit,need,letter,prefs.getBoolean("usedFavorites",false));
+  boolean displayHeader=alias==null&&PanelState.header(search,edit,need,letter,prefs.getBoolean("usedFavorites",false));
   header.setVisibility(displayHeader?VISIBLE:GONE);
   if(displayHeader){
    String title=need?"Contacts":search?(mode==0?"Apps":"Contacts"):edit?"Choose favorites":"Choose a letter";
@@ -912,7 +981,10 @@ public class Home extends Activity {
      Drawable result=img;runOnUiThread(()->{if(!isDestroyed()){icons.put(e.id,result);loading.remove(e.id);
       // Avoid detaching a row in the middle of a tap when an icon arrives.
       ImageView visibleIcon=list.findViewWithTag(e.id);
-      if(visibleIcon!=null)visibleIcon.setImageDrawable(result);}});
+      if(visibleIcon!=null)visibleIcon.setImageDrawable(result);
+      Magnifier button=list.findViewWithTag("alias:"+e.id);
+      if(button!=null){button.ink.setColor(aliasColor(e));button.invalidate();}
+      if(alias!=null&&alias.id.equals(e.id))styleSearchBar();}});
     });
    }else{
     r.addView(contactAvatar(e),dp(40),dp(40));
@@ -945,6 +1017,15 @@ public class Home extends Activity {
      star.setContentDescription((favorite?"Favorite, ":"Not a favorite, ")+e.name);
     }else if(shortcuts!=null)star.setOnLongClickListener(shortcuts);
     r.addView(star,dp(48),dp(48));
+   }
+   if(AliasSearch.visible(e.app!=null,letter,edit,search,prefs.contains("alias:"+e.id))){
+    Magnifier button=new Magnifier(aliasColor(e));
+    button.setTag("alias:"+e.id);
+    button.setContentDescription("Search in "+e.name);
+    button.setOnClickListener(v->{
+     if(!edit&&!search){alias=e;startSearch();}
+    });
+    r.addView(button,dp(48),dp(48));
    }
    r.setOnClickListener(v->open(e));
    return r;
