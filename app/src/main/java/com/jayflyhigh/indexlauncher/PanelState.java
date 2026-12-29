@@ -1,5 +1,8 @@
 package com.jayflyhigh.indexlauncher;
 final class PanelState {
+ static int resizeRoom(int height,int keys,int clock,int gap,int minimum){
+  return Math.max(0,height-keys-clock-gap-minimum);
+ }
  static float coverScale(int w,int h,int frameW,int frameH){
   return Math.max((float)frameW/w,(float)frameH/h);
  }

@@ -23,7 +23,7 @@ public class Home extends Activity {
  final int WHITE=0xfff4f5f7, MUTED=0xffc6cbd3, TILE=0xff494f59, ROW=0xff393f49;
  int accent=0xffb8edac,tint=0xff36553e,mode,letter=-1;
  boolean edit,search;
- LinearLayout root,clock,header,info,actions,bar,settings;
+ LinearLayout root,clock,header,actions,bar,settings;
  FrameLayout safe,panel;
  WallpaperView wallpaper;
  LinearLayout results;
@@ -34,7 +34,6 @@ public class Home extends Activity {
  int photoToken;
  boolean hasImage;
  Pad keys;
- TextView label,total;
  View globe;
  EditText field;
  ListView list;
@@ -143,14 +142,15 @@ public class Home extends Activity {
   root=new LinearLayout(this){
    protected void onMeasure(int ws,int hs){
     int w=MeasureSpec.getSize(ws),h=MeasureSpec.getSize(hs);
-    int reserve=Math.min(dp(42+62+68+(selected==null?0:48)),h/2);
+    int keyGap=((LinearLayout.LayoutParams)keys.getLayoutParams()).topMargin;
+    int reserve=Math.min(keyGap+dp(62+68+(selected==null?0:48)),h/2);
     GridSpec old=keys.spec;keys.spec=new GridSpec(w,Math.max(0,h-reserve),dp(6),dp(56));
     if(old==null||old.shortcutHeight!=keys.spec.shortcutHeight||old.keyHeight!=keys.spec.keyHeight||old.size!=keys.spec.size||old.gap!=keys.spec.gap)keys.forceLayout();
-    clock.setVisibility(!edit&&!search&&h-keys.spec.height>=dp(262)?VISIBLE:GONE);
-    // Reserve the clock, mode row and keys before sizing the wallpaper.
+    clock.setVisibility(!edit&&!search&&h-keys.spec.height-keyGap>=dp(220)?VISIBLE:GONE);
+    // Reserve the clock, gap and keys before sizing the wallpaper.
     boolean showClock=clock.getVisibility()==VISIBLE;
     resizeRoom=showClock&&wallpaper.getVisibility()==VISIBLE
-      ?Math.max(0,h-keys.spec.height-clock.getLayoutParams().height-dp(42)-dp(152)):0;
+      ?PanelState.resizeRoom(h,keys.spec.height,clock.getLayoutParams().height,keyGap,dp(152)):0;
     int top=Math.round(resizeRoom*topGap);
     int bottom=Math.min(resizeRoom-top,Math.round(resizeRoom*bottomGap));
     setPadding(0,showClock?top:dp(6),0,0);
@@ -237,8 +237,10 @@ public class Home extends Activity {
   LinearLayout.LayoutParams searchLayout=lp(-1,dp(52));
   searchLayout.topMargin=dp(12);
   root.addView(bar,searchLayout);
-  info=box(false);label=text("",12,WHITE);total=text("",11,MUTED);label.setLetterSpacing(.1f);total.setLetterSpacing(.1f);grow(info,label);info.addView(total);root.addView(info,-1,dp(42));
-  keys=new Pad();root.addView(keys,-1,-2);
+  keys=new Pad();
+  LinearLayout.LayoutParams keyLayout=lp(-1,-2);
+  keyLayout.topMargin=dp(6);
+  root.addView(keys,keyLayout);
   for(int i=0;i<GridSpec.COUNT;i++){
 
    final int j=GridSpec.idAt(i);TextView k=buttons[j]=new Key(j);k.setGravity(CENTER);k.setTextSize(17);k.setOnClickListener(v->{
@@ -266,7 +268,7 @@ public class Home extends Activity {
    }
    openSettings();return true;
   };
-  for(View v:new View[]{root,results,clock,header,info,keys,safe}){
+  for(View v:new View[]{root,results,clock,header,keys,safe}){
    v.setOnLongClickListener(hold);
    v.setOnClickListener(t->{
     if(edit){pick(letter);return;}
@@ -619,11 +621,11 @@ public class Home extends Activity {
  void star(Entry e){prefs.edit().putBoolean(e.id,!e.star()).putBoolean("usedFavorites",true).apply();selected=null;refresh();}
  void refresh(){
   accent=mode==0?0xffb8edac:0xffb1caff;tint=mode==0?0xff36553e:0xff354e75;
-  boolean[] dots=new boolean[26];int count=0;shown.clear();
+  boolean[] dots=new boolean[26];shown.clear();
   String q=fold(query),digits=mode==1&&query.matches("[+0-9(). -]+")?query.replaceAll("[^0-9]",""):"";
   for(Entry e:all){
    if(e.type!=mode)continue;
-   boolean favorite=e.star();if(favorite){count++;if(e.initial>=0&&e.initial<26)dots[e.initial]=true;}
+   boolean favorite=e.star();if(favorite&&e.initial>=0&&e.initial<26)dots[e.initial]=true;
    if(search){
     e.rank=SearchOrder.rank(mode,e.type,e.norm,e.phoneDigits,q,digits);
     if(e.rank>=0)shown.add(e);
@@ -631,7 +633,6 @@ public class Home extends Activity {
   }
   if(search&&!q.isEmpty())Collections.sort(shown,(a,b)->Integer.compare(a.rank,b.rank));
   list.setStackFromBottom(search);
-  label.setTextColor(accent);label.setText(mode==0?"●  APPS":"●  CONTACTS");total.setText(count+" FAVORITE"+(count==1?"":"S"));
   for(int i=0;i<GridSpec.COUNT;i++){
    Key k=(Key)buttons[i];k.dot=i<26&&dots[i];
    boolean active=i==GridSpec.TOGGLE;
@@ -664,7 +665,7 @@ public class Home extends Activity {
    String d=p.replaceAll("[^0-9]","");String international=d.length()==10&&!p.startsWith("+")?"1"+d:d;
    TextView wa=action("WhatsApp",v->launch(new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/"+international)).setPackage("com.whatsapp")));wa.setTextColor(0xff61dc93);contactButton(wa);
   }
-  actions.setVisibility(selected==null?GONE:VISIBLE);bar.setVisibility(search?VISIBLE:GONE);keys.setVisibility(search?GONE:VISIBLE);info.setVisibility(search?GONE:VISIBLE);root.requestLayout();adapter.notifyDataSetChanged();
+  actions.setVisibility(selected==null?GONE:VISIBLE);bar.setVisibility(search?VISIBLE:GONE);keys.setVisibility(search?GONE:VISIBLE);root.requestLayout();adapter.notifyDataSetChanged();
  }
  BaseAdapter adapter=new BaseAdapter(){
   public int getCount(){return shown.size();}
