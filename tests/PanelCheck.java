@@ -31,14 +31,14 @@ class PanelCheck {
   PanelState.Choice home=new PanelState.Choice(-1,1);
   assert home.mode==0;
   for(int letter=0;letter<=hash;letter++){
-   PanelState.Choice apps=home.tap(letter,false),contacts=apps.tap(letter,false);
+   PanelState.Choice apps=home.tap(letter),contacts=apps.tap(letter);
    assert apps.letter==letter&&apps.mode==0&&contacts.letter==letter&&contacts.mode==1;
    assert apps.preview(letter)==apps&&contacts.preview(letter)==contacts;
-   assert contacts.tap(letter,false).letter==-1&&contacts.tap(letter,false).mode==0;
+   assert contacts.tap(letter).letter==letter&&contacts.tap(letter).mode==0;
    PanelState.Choice pending=home.toggleEditor();
    assert pending.letter==-1&&pending.mode==1&&home.mode==0;
    assert pending.toggleEditor().mode==0;
-   assert pending.tap(letter,true).mode==1&&pending.tap(letter,true).letter==letter;
+   assert pending.tap(letter).mode==1&&pending.tap(letter).letter==letter;
    PanelState.Choice editor=contacts;
    for(int n=0;n<1000;n++){
     editor=editor.toggleEditor();
@@ -46,12 +46,16 @@ class PanelCheck {
    }
    assert contacts.mode==1&&contacts.letter==letter;
    for(int n=0;n<1000;n++){
-    editor=editor.tap(letter,true);
+    editor=editor.tap(letter);
     assert editor.mode==n%2&&editor.letter==letter;
    }
    for(int k=0;k<=hash;k++)if(k!=letter){
-    assert contacts.tap(k,true).mode==0&&contacts.tap(k,false).mode==0;
-    assert contacts.preview(k).letter==k&&contacts.preview(k).mode==0;
+    for(PanelState.Choice current:new PanelState.Choice[]{apps,contacts}){
+     PanelState.Choice preview=current.preview(k),next=current.tap(k);
+     assert preview.letter==k&&preview.mode==current.mode;
+     assert next.letter==k&&next.mode==current.mode;
+     assert next.tap(k).mode!=current.mode&&next.tap(k).letter==k;
+    }
    }
   }
   for(int flags=0;flags<32;flags++){

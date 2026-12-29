@@ -25,12 +25,10 @@ final class PanelState {
    this.mode=letter<0&&!editing?0:mode;
   }
   Choice toggleEditor(){return new Choice(letter,GridSpec.nextMode(mode),true);}
-  Choice preview(int key){return key==letter?this:new Choice(key,0);}
-  Choice tap(int key,boolean editing){
-   // The editor can choose Contacts before its first letter.
-   if(editing&&letter<0)return new Choice(key,mode);
-   if(key!=letter)return preview(key);
-   return new Choice(mode==1&&!editing?-1:key,GridSpec.nextMode(mode));
+  // A new letter keeps the current category in favorites and in the editor.
+  Choice preview(int key){return key==letter?this:new Choice(key,mode);}
+  Choice tap(int key){
+   return key==letter?new Choice(key,GridSpec.nextMode(mode)):preview(key);
   }
  }
  static boolean switchOnTap(boolean searching,boolean alias,boolean moved,boolean selecting,long elapsed,int timeout){
