@@ -54,7 +54,7 @@ public class Home extends Activity {
   Entry(String n,String phone,ComponentName a){
    name=n.trim();app=a;num=phone;phoneDigits=a==null?phone.replaceAll("[^0-9]",""):"";type=a==null?1:0;
    id=a==null?"tel:"+phone:"app:"+a.flattenToString();
-   norm=fold(name);initial=norm.isEmpty()?-1:norm.charAt(0)-'a';
+   norm=fold(name);initial=PanelState.initial(name,norm);
   }
   boolean star(){return prefs.getBoolean(id,false);}
  }
@@ -244,9 +244,8 @@ public class Home extends Activity {
   for(int i=0;i<GridSpec.COUNT;i++){
 
    final int j=GridSpec.idAt(i);TextView k=buttons[j]=new Key(j);k.setGravity(CENTER);k.setTextSize(17);k.setOnClickListener(v->{
-    if(j<26)pick(PanelState.tapLetter(letter,j));
+    if(j<=GridSpec.HASH)pick(PanelState.tapLetter(letter,j));
     else if(j==GridSpec.SEARCH)startSearch();
-    else if(j==GridSpec.SETTINGS)openSettings();
     else if(j==GridSpec.TOGGLE){
      mode=GridSpec.nextMode(mode);
      prefs.edit().putInt("mode",mode).apply();
@@ -255,6 +254,7 @@ public class Home extends Activity {
     }
    });
    if(j<26){k.setText(""+(char)(65+j));k.setOnLongClickListener(v->{pick(j);edit=true;refresh();return true;});}
+   else if(j==GridSpec.HASH){k.setText("#");k.setOnLongClickListener(v->{openSettings();return true;});}
    keys.addView(k,new ViewGroup.LayoutParams(-2,-2));
   }
   OnLongClickListener hold=v->{
@@ -460,7 +460,7 @@ public class Home extends Activity {
   Key(int i){super(Home.this);pos=i;}
   protected void onDraw(Canvas c){
    super.onDraw(c);float a=getWidth()/2f;p.setColor(getCurrentTextColor());p.setStyle(Paint.Style.FILL);
-   if(pos<26){if(dot){p.setColor(pos==letter?0xff142017:accent);c.drawCircle(a,getHeight()*.87f,Math.min(a,getHeight()/2f)*.1f,p);}return;}
+   if(pos<=GridSpec.HASH){if(dot){p.setColor(pos==letter?0xff142017:accent);c.drawCircle(a,getHeight()*.87f,Math.min(a,getHeight()/2f)*.1f,p);}return;}
    float half=Math.min(a,getHeight()/2f);
    c.save();c.translate(a-half,getHeight()/2f-half);c.scale(half/24,half/24);
    if(pos==GridSpec.SEARCH){
@@ -471,14 +471,6 @@ public class Home extends Activity {
     c.drawCircle(start+9,22,7.5f,p);c.drawLine(start+14.5f,27.5f,start+20,33,p);
     p.setStyle(Paint.Style.FILL);
     c.drawText("Search",start+29,24-(p.ascent()+p.descent())/2,p);
-   }else if(pos==GridSpec.SETTINGS){
-    p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(4.5f);
-    c.drawCircle(24,24,8.5f,p);
-    p.setStyle(Paint.Style.FILL);
-    for(int tooth=0;tooth<8;tooth++){
-     c.drawRoundRect(21.7f,10.5f,26.3f,15.5f,1,1,p);
-     c.rotate(45,24,24);
-    }
    }else if(mode==1){
     for(int x=14;x<35;x+=12)for(int y=14;y<35;y+=12)c.drawRoundRect(x,y,x+8,y+8,2,2,p);
    }else{
@@ -629,7 +621,7 @@ public class Home extends Activity {
    if(search){
     e.rank=SearchOrder.rank(mode,e.type,e.norm,e.phoneDigits,q,digits);
     if(e.rank>=0)shown.add(e);
-   }else if(letter>=0&&letter==e.initial&&(edit||favorite))shown.add(e);
+   }else if(PanelState.matches(letter,e.initial,edit,favorite))shown.add(e);
   }
   if(search&&!q.isEmpty())Collections.sort(shown,(a,b)->Integer.compare(a.rank,b.rank));
   list.setStackFromBottom(search);
@@ -640,7 +632,7 @@ public class Home extends Activity {
    bg(k,active?tint:bright?accent:TILE,7);
    k.setTextColor(active?accent:bright?0xff121616:k.dot?WHITE:0xffe8ebf0);
    k.setSelected(i==letter);
-   k.setContentDescription(i==GridSpec.SETTINGS?"Launcher settings":i==GridSpec.TOGGLE?(mode==0?"Switch to Contacts":"Switch to Apps"):
+   k.setContentDescription(i==GridSpec.HASH?"Numbers and symbols. Hold for launcher settings":i==GridSpec.TOGGLE?(mode==0?"Switch to Contacts":"Switch to Apps"):
      i==GridSpec.SEARCH?(mode==0?"Search apps":"Search contacts"):k.getText()+(k.dot?", has favorites":""));
    k.invalidate();
   }

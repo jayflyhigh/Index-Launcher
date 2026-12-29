@@ -14,7 +14,7 @@ class Check {
    GridSpec g=new GridSpec(w,h-reserve,Math.round(6*density),Math.round(56*density));
    assert GridSpec.COUNT==29;
    assert GridSpec.nextMode(0)==1 && GridSpec.nextMode(1)==0;
-   assert GridSpec.idAt(26)==GridSpec.SETTINGS;
+   assert GridSpec.idAt(26)==GridSpec.HASH;
    assert GridSpec.idAt(27)==GridSpec.TOGGLE;
    assert GridSpec.idAt(28)==GridSpec.SEARCH;
    assert g.height<=h-reserve;

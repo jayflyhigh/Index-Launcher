@@ -1,6 +1,19 @@
 package com.jayflyhigh.indexlauncher;
 class PanelCheck {
  public static void main(String[] args){
+  int hash=GridSpec.HASH;
+  for(String name:new String[]{"1Password","+1 555","@home","#work","🎉 Party","½ Price"}){
+   assert PanelState.initial(name,name)==hash;
+  }
+  assert PanelState.initial("Émile","emile")==4;
+  assert PanelState.initial("東京","東京")!=hash;
+  assert PanelState.initial("{Test","{test")==hash;
+  assert PanelState.matches(hash,hash,false,false);
+  assert PanelState.matches(hash,hash,false,true);
+  assert !PanelState.matches(hash,0,false,true);
+  assert !PanelState.matches(0,0,false,false);
+  assert PanelState.matches(0,0,true,false);
+  assert PanelState.tapLetter(hash,hash)==-1;
   int room=PanelState.resizeRoom(760,280,24,6,152);
   assert room==298;
   assert room-PanelState.resizeRoom(760,280,24,42,152)==36;
