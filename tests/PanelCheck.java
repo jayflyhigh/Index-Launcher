@@ -1,6 +1,9 @@
 package com.jayflyhigh.indexlauncher;
 class PanelCheck {
  public static void main(String[] args){
+  assert PanelState.coverScale(1000,2000,500,600)==.5f;
+  assert PanelState.coverScale(1000,2000,500,900)==.5f;
+  assert PanelState.coverScale(2000,1000,500,750)==.75f;
   for(boolean top:new boolean[]{true,false}){
    int direction=top?1:-1;
    assert PanelState.drag(0,.25f,direction*100,400,top)==.25f;

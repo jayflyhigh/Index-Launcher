@@ -25,7 +25,7 @@ public class Home extends Activity {
  boolean edit,search;
  LinearLayout root,clock,header,info,actions,bar,settings;
  FrameLayout safe,panel;
- ImageView wallpaper;
+ WallpaperView wallpaper;
  LinearLayout results;
  TextView choosePhoto,clearPhoto;
  ScrollView settingsPage;
@@ -150,7 +150,7 @@ public class Home extends Activity {
     // Reserve the clock, mode row and keys before sizing the wallpaper.
     boolean showClock=clock.getVisibility()==VISIBLE;
     resizeRoom=showClock&&wallpaper.getVisibility()==VISIBLE
-      ?Math.max(0,h-keys.spec.height-dp(32)-dp(42)-dp(152)):0;
+      ?Math.max(0,h-keys.spec.height-clock.getLayoutParams().height-dp(42)-dp(152)):0;
     int top=Math.round(resizeRoom*topGap);
     int bottom=Math.min(resizeRoom-top,Math.round(resizeRoom*bottomGap));
     setPadding(0,showClock?top:dp(6),0,0);
@@ -166,7 +166,9 @@ public class Home extends Activity {
    safe.setOnApplyWindowInsetsListener((v,i)->{
     Insets fixed=i.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.mandatorySystemGestures());
     Insets visible=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.ime());
-    v.setPadding(Math.max(fixed.left,visible.left)+dp(16),Math.max(fixed.top,visible.top),
+    // A hidden status bar can still reserve a swipe zone above the cutout.
+    int cutoutTop=i.getInsetsIgnoringVisibility(WindowInsets.Type.displayCutout()).top;
+    v.setPadding(Math.max(fixed.left,visible.left)+dp(16),Math.max(cutoutTop,visible.top),
      Math.max(fixed.right,visible.right)+dp(16),Math.max(fixed.bottom,visible.bottom)+dp(16));
     return WindowInsets.CONSUMED;
    });
@@ -184,13 +186,13 @@ public class Home extends Activity {
   battery.setCompoundDrawablePadding(dp(6));
   battery.setCompoundDrawablesRelative(null,null,batteryIcon,null);
   addClockItem(battery,END,WHITE,14,30);
-  root.addView(clock,-1,dp(32));
+  root.addView(clock,-1,dp(24));
   panel=new FrameLayout(this);
   panel.setBackground(shape(0xff14171c,20));panel.setClipToOutline(true);
   GradientDrawable border=shape(Color.TRANSPARENT,20);
   border.setStroke(dp(1),0xff606873);panel.setForeground(border);
   grow(root,panel);
-  wallpaper=new ImageView(this);wallpaper.setScaleType(ImageView.ScaleType.CENTER_CROP);
+  wallpaper=new WallpaperView();
   wallpaper.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
   panel.addView(wallpaper,-1,-1);
   results=box(true);results.setGravity(BOTTOM);results.setPadding(dp(9),dp(5),dp(9),dp(9));
@@ -341,6 +343,29 @@ public class Home extends Activity {
     clearPhoto.setVisibility(hasImage?VISIBLE:GONE);
    });
   });
+ }
+ // Keep the top of the photo fixed as the frame changes height.
+ class WallpaperView extends ImageView {
+  final Matrix transform=new Matrix();
+  WallpaperView(){super(Home.this);setScaleType(ScaleType.MATRIX);}
+  @Override public void setImageBitmap(Bitmap image){
+   super.setImageBitmap(image);
+   fitTop();
+  }
+  @Override protected void onSizeChanged(int w,int h,int oldW,int oldH){
+   super.onSizeChanged(w,h,oldW,oldH);
+   fitTop();
+  }
+  void fitTop(){
+   Drawable image=getDrawable();
+   if(image==null||getWidth()==0||getHeight()==0)return;
+   int w=image.getIntrinsicWidth(),h=image.getIntrinsicHeight();
+   if(w<=0||h<=0)return;
+   float scale=PanelState.coverScale(w,h,getWidth(),getHeight());
+   transform.setScale(scale,scale);
+   transform.postTranslate((getWidth()-w*scale)/2f,0);
+   setImageMatrix(transform);
+  }
  }
  void saveFrame(){
   prefs.edit().putFloat("wallTop",topGap).putFloat("wallBottom",bottomGap).apply();
