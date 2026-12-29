@@ -1,6 +1,13 @@
 package com.jayflyhigh.indexlauncher;
 class PanelCheck {
  public static void main(String[] args){
+  for(boolean top:new boolean[]{true,false}){
+   int direction=top?1:-1;
+   assert PanelState.drag(0,.25f,direction*100,400,top)==.25f;
+   assert PanelState.drag(.5f,.25f,direction*900,400,top)==.75f;
+   assert PanelState.drag(.5f,.25f,-direction*900,400,top)==0;
+   assert PanelState.drag(.5f,.25f,100,0,top)==.5f;
+  }
   for(int letter=0;letter<26;letter++){
    assert PanelState.tapLetter(-1,letter)==letter;
    assert PanelState.tapLetter(letter,letter)==-1;

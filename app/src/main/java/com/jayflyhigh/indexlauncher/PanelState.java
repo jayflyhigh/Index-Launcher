@@ -1,5 +1,9 @@
 package com.jayflyhigh.indexlauncher;
 final class PanelState {
+ static float drag(float start,float opposite,float dy,int room,boolean top){
+  if(room<=0)return start;
+  return Math.max(0f,Math.min(1f-opposite,start+(top?dy:-dy)/room));
+ }
  static int tapLetter(int current,int tapped){return current==tapped?-1:tapped;}
  static boolean wallpaper(boolean image,boolean search,boolean edit,boolean empty){
   return image && !search && !edit && empty;

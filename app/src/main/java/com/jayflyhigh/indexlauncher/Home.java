@@ -78,10 +78,22 @@ public class Home extends Activity {
   if(actions.getChildCount()>0)p.leftMargin=dp(10);
   actions.addView(button,p);
  }
+ FrameLayout resizeTools;
+ float topGap,bottomGap;
+ int resizeRoom;
+ boolean resizing;
  final Pull pull=new Pull();
  boolean consumedPull;
  public boolean dispatchTouchEvent(MotionEvent ev){
   int a=ev.getActionMasked();
+  if(resizing){
+   if(a==MotionEvent.ACTION_DOWN){
+    Rect frame=new Rect();
+    panel.getGlobalVisibleRect(frame);
+    if(!frame.contains((int)ev.getRawX(),(int)ev.getRawY()))finishResize();
+   }
+   if(resizing)return super.dispatchTouchEvent(ev);
+  }
   if(a==MotionEvent.ACTION_DOWN){
    consumedPull=false;pull.reset();
    if(!search&&!edit&&root.getVisibility()==VISIBLE&&ev.getY()>=safe.getPaddingTop()){
@@ -125,6 +137,8 @@ public class Home extends Activity {
     }
    }
   }
+  topGap=prefs.getFloat("wallTop",0);
+  bottomGap=prefs.getFloat("wallBottom",0);
   safe=new FrameLayout(this);safe.setBackgroundColor(0xff0a0b0d);
   root=new LinearLayout(this){
    protected void onMeasure(int ws,int hs){
@@ -133,8 +147,14 @@ public class Home extends Activity {
     GridSpec old=keys.spec;keys.spec=new GridSpec(w,Math.max(0,h-reserve),dp(6),dp(56));
     if(old==null||old.shortcutHeight!=keys.spec.shortcutHeight||old.keyHeight!=keys.spec.keyHeight||old.size!=keys.spec.size||old.gap!=keys.spec.gap)keys.forceLayout();
     clock.setVisibility(!edit&&!search&&h-keys.spec.height>=dp(262)?VISIBLE:GONE);
-    // The clock row already centers its text below the safe top edge.
-    setPadding(0,clock.getVisibility()==VISIBLE?0:dp(6),0,0);
+    // Reserve the clock, mode row and keys before sizing the wallpaper.
+    boolean showClock=clock.getVisibility()==VISIBLE;
+    resizeRoom=showClock&&wallpaper.getVisibility()==VISIBLE
+      ?Math.max(0,h-keys.spec.height-dp(32)-dp(42)-dp(152)):0;
+    int top=Math.round(resizeRoom*topGap);
+    int bottom=Math.min(resizeRoom-top,Math.round(resizeRoom*bottomGap));
+    setPadding(0,showClock?top:dp(6),0,0);
+    ((LinearLayout.LayoutParams)panel.getLayoutParams()).bottomMargin=bottom;
     super.onMeasure(ws,hs);
    }
   };
@@ -175,6 +195,17 @@ public class Home extends Activity {
   panel.addView(wallpaper,-1,-1);
   results=box(true);results.setGravity(BOTTOM);results.setPadding(dp(9),dp(5),dp(9),dp(9));
   panel.addView(results,-1,-1);
+  resizeTools=new FrameLayout(this);
+  resizeTools.setVisibility(GONE);
+  resizeTools.setOnClickListener(v->finishResize());
+  resizeTools.setBackgroundColor(0x33000000);
+  panel.addView(resizeTools,-1,-1);
+  addHandle(true);addHandle(false);
+  LinearLayout controls=box(false);
+  controls.addView(action("Reset",v->{topGap=bottomGap=0;root.requestLayout();saveFrame();}),dp(80),dp(48));
+  LinearLayout.LayoutParams done=lp(dp(80),dp(48));done.leftMargin=dp(10);
+  controls.addView(action("Done",v->finishResize()),done);
+  resizeTools.addView(controls,new FrameLayout.LayoutParams(-2,-2,CENTER));
   header=box(false);results.addView(header,-1,dp(62));
   list=new ListView(this);list.setDivider(new ColorDrawable(0));list.setDividerHeight(dp(7));list.setVerticalScrollBarEnabled(false);list.setAdapter(adapter);
   results.addView(list,-1,-2);
@@ -225,6 +256,12 @@ public class Home extends Activity {
   OnLongClickListener hold=v->{
    if(search)return false;
    if(edit){pick(letter);return true;}
+   if((v==results||v==header)&&wallpaper.getVisibility()==VISIBLE){
+    if(resizeRoom==0){toast("More screen height is needed to resize");return true;}
+    pull.reset();resizing=true;
+    results.setVisibility(INVISIBLE);resizeTools.setVisibility(VISIBLE);
+    return true;
+   }
    openSettings();return true;
   };
   for(View v:new View[]{root,results,clock,header,info,keys,safe}){
@@ -305,8 +342,46 @@ public class Home extends Activity {
    });
   });
  }
+ void saveFrame(){
+  prefs.edit().putFloat("wallTop",topGap).putFloat("wallBottom",bottomGap).apply();
+ }
+ void finishResize(){
+  if(!resizing)return;
+  resizing=false;saveFrame();
+  resizeTools.setVisibility(GONE);results.setVisibility(VISIBLE);
+ }
+ void addHandle(boolean top){
+  FrameLayout handle=new FrameLayout(this);
+  handle.setContentDescription(top?"Drag top edge":"Drag bottom edge");
+  View grip=new View(this);
+  GradientDrawable pill=shape(WHITE,5);pill.setStroke(dp(2),0xff252930);
+  grip.setBackground(pill);
+  handle.addView(grip,new FrameLayout.LayoutParams(dp(68),dp(9),CENTER));
+  resizeTools.addView(handle,new FrameLayout.LayoutParams(-1,dp(48),top?TOP:BOTTOM));
+  handle.setOnTouchListener(new View.OnTouchListener(){
+   float startY,initial;
+   public boolean onTouch(View v,MotionEvent e){
+    switch(e.getActionMasked()){
+     case MotionEvent.ACTION_DOWN:
+      startY=e.getRawY();initial=top?topGap:bottomGap;break;
+     case MotionEvent.ACTION_MOVE:
+     case MotionEvent.ACTION_UP:
+      float value=PanelState.drag(initial,top?bottomGap:topGap,e.getRawY()-startY,resizeRoom,top);
+      if(top)topGap=value;else bottomGap=value;
+      root.requestLayout();
+      if(e.getActionMasked()==MotionEvent.ACTION_UP)saveFrame();
+      break;
+     case MotionEvent.ACTION_CANCEL:
+      if(top)topGap=initial;else bottomGap=initial;
+      root.requestLayout();break;
+    }
+    return true;
+   }
+  });
+ }
  void updatePanel(){
   boolean showImage=PanelState.wallpaper(hasImage,search,edit,shown.isEmpty());
+  if(!showImage)finishResize();
   wallpaper.setVisibility(showImage?VISIBLE:GONE);
   header.setBackground(showImage?shape(0xe6101318,14):null);
   int inset=showImage?dp(8):0;header.setPadding(inset,0,inset,0);
@@ -449,6 +524,7 @@ public class Home extends Activity {
   });
  }
  void pick(int l){
+  finishResize();
   letter=l;selected=null;edit=search=false;
   ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(field.getWindowToken(),0);
   field.setText("");field.clearFocus();refresh();list.setSelection(0);
@@ -479,7 +555,7 @@ public class Home extends Activity {
   edit=false;search=true;selected=null;refresh();anchorBest();field.requestFocus();
   field.post(()->((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(field,InputMethodManager.SHOW_IMPLICIT));
  }
- public void onBackPressed(){if(settingsPage.getVisibility()==VISIBLE){closeSettings();return;}if(selected!=null){selected=null;refresh();}else if(edit||search)pick(letter);else pick(-1);}
+ public void onBackPressed(){if(resizing){finishResize();return;}if(settingsPage.getVisibility()==VISIBLE){closeSettings();return;}if(selected!=null){selected=null;refresh();}else if(edit||search)pick(letter);else pick(-1);}
  void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
  void launch(Intent i){try{startActivity(i);}catch(RuntimeException ex){toast("No available app for this action");}}
  void openApp(Entry e){
