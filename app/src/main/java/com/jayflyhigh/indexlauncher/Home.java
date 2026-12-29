@@ -120,7 +120,7 @@ public class Home extends Activity {
  int resizeRoom;
  boolean resizing;
  final Pull pull=new Pull();
- boolean consumedPull;
+ boolean consumedPull,lettersVisible;
  public boolean dispatchTouchEvent(MotionEvent ev){
   int a=ev.getActionMasked();
   if(resizing){
@@ -133,22 +133,34 @@ public class Home extends Activity {
   }
   if(a==MotionEvent.ACTION_DOWN){
    consumedPull=false;pull.reset();
-   if(!search&&!edit&&root.getVisibility()==VISIBLE&&ev.getY()>=safe.getPaddingTop()){
+   if(!search&&root.getVisibility()==VISIBLE&&ev.getY()>=safe.getPaddingTop()){
     Rect area=new Rect();
     boolean inList=list.getGlobalVisibleRect(area)&&area.contains((int)ev.getRawX(),(int)ev.getRawY());
-    if(!inList||!list.canScrollVertically(-1))pull.start(ev.getX(),ev.getY());
+    // Route by the starting point, including the gaps between letter keys.
+    boolean onPad=keys.getGlobalVisibleRect(area)&&area.contains((int)ev.getRawX(),(int)ev.getRawY());
+    if(onPad||(!edit&&(!inList||!list.canScrollVertically(-1))))
+     pull.start(ev.getX(),ev.getY(),lettersVisible,onPad);
    }
   }
   if(consumedPull)return true;
-  if(a==MotionEvent.ACTION_CANCEL||ev.getPointerCount()!=1||search||edit||root.getVisibility()!=VISIBLE)pull.reset();
-  if((a==MotionEvent.ACTION_MOVE||a==MotionEvent.ACTION_UP)&&pull.move(ev.getX(),ev.getY(),ViewConfiguration.get(this).getScaledTouchSlop(),dp(56))){
+  if(a==MotionEvent.ACTION_CANCEL||ev.getPointerCount()!=1||search||root.getVisibility()!=VISIBLE)pull.reset();
+  Pull.Action gesture=Pull.Action.NONE;
+  if(a==MotionEvent.ACTION_MOVE||a==MotionEvent.ACTION_UP)
+   gesture=pull.move(ev.getX(),ev.getY(),ViewConfiguration.get(this).getScaledTouchSlop(),dp(44));
+  if(gesture!=Pull.Action.NONE){
    consumedPull=true;
    MotionEvent cancel=MotionEvent.obtain(ev);cancel.setAction(MotionEvent.ACTION_CANCEL);
    super.dispatchTouchEvent(cancel);cancel.recycle();
-   openShade();return true;
+   if(gesture==Pull.Action.SHADE)openShade();
+   else setLettersVisible(gesture==Pull.Action.SHOW);
+   return true;
   }
   if(a==MotionEvent.ACTION_UP)pull.reset();
   return super.dispatchTouchEvent(ev);
+ }
+ void setLettersVisible(boolean visible){
+  lettersVisible=visible;
+  if(visible)refresh();else pick(-1);
  }
  void openShade(){
   try{
@@ -184,11 +196,11 @@ public class Home extends Activity {
     int reserve=Math.min(keyGap+dp(62+68+(selected==null?0:48)),h/2);
     GridSpec old=keys.spec;keys.spec=new GridSpec(w,Math.max(0,h-reserve),dp(6),dp(56));
     if(old==null||old.shortcutHeight!=keys.spec.shortcutHeight||old.keyHeight!=keys.spec.keyHeight||old.size!=keys.spec.size||old.gap!=keys.spec.gap)keys.forceLayout();
-    clock.setVisibility(!edit&&!search&&h-keys.spec.height-keyGap>=dp(220)?VISIBLE:GONE);
+    clock.setVisibility(!edit&&!search&&h-keys.spec.padHeight(lettersVisible)-keyGap>=dp(220)?VISIBLE:GONE);
     // Reserve the clock, gap and keys before sizing the wallpaper.
     boolean showClock=clock.getVisibility()==VISIBLE;
     resizeRoom=showClock&&wallpaper.getVisibility()==VISIBLE
-      ?PanelState.resizeRoom(h,keys.spec.height,clock.getLayoutParams().height,keyGap,dp(152)):0;
+      ?PanelState.resizeRoom(h,keys.spec.padHeight(lettersVisible),clock.getLayoutParams().height,keyGap,dp(152)):0;
     int top=Math.round(resizeRoom*topGap);
     int bottom=Math.min(resizeRoom-top,Math.round(resizeRoom*bottomGap));
     setPadding(0,showClock?top:dp(6),0,0);
@@ -488,15 +500,17 @@ public class Home extends Activity {
 
    for(int i=0;i<getChildCount();i++){
     TextView key=(TextView)getChildAt(i);
+    if(key.getVisibility()==GONE)continue;
     float font=Math.min(dp(19),Math.min(spec.size*.5f,spec.keyHeight*.58f));
     if(key.getTextSize()!=font)key.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,font);
     key.measure(MeasureSpec.makeMeasureSpec(spec.width(i),MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(spec.heightAt(i),MeasureSpec.EXACTLY));
    }
-   setMeasuredDimension(MeasureSpec.getSize(ws),spec.height);
+   setMeasuredDimension(MeasureSpec.getSize(ws),spec.padHeight(lettersVisible));
   }
   protected void onLayout(boolean changed,int l,int t,int r,int b){
    for(int i=0;i<buttons.length;i++){
-    int x=spec.x(i),y=spec.y(i);
+    if(getChildAt(i).getVisibility()==GONE)continue;
+    int x=spec.x(i),y=lettersVisible?spec.y(i):0;
     getChildAt(i).layout(x,y,x+spec.width(i),y+spec.heightAt(i));
    }
   }
@@ -567,7 +581,7 @@ public class Home extends Activity {
  }
  protected void onStop(){unregisterReceiver(charge);super.onStop();}
  protected void onResume(){super.onResume();load();}
- protected void onNewIntent(Intent i){super.onNewIntent(i);if(i.hasCategory(Intent.CATEGORY_HOME)){closeSettings();pick(-1);}}
+ protected void onNewIntent(Intent i){super.onNewIntent(i);if(i.hasCategory(Intent.CATEGORY_HOME)){closeSettings();setLettersVisible(false);}}
  protected void onDestroy(){worker.shutdownNow();super.onDestroy();}
  void load(){
   int token=++generation;
@@ -623,7 +637,7 @@ public class Home extends Activity {
   field.requestFocus();
   field.post(()->((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(field,InputMethodManager.SHOW_IMPLICIT));
  }
- public void onBackPressed(){if(resizing){finishResize();return;}if(settingsPage.getVisibility()==VISIBLE){closeSettings();return;}if(selected!=null){selected=null;refresh();}else if(edit||search)pick(letter);else pick(-1);}
+ public void onBackPressed(){if(resizing){finishResize();return;}if(settingsPage.getVisibility()==VISIBLE){closeSettings();return;}if(selected!=null){selected=null;refresh();}else if(edit||search)pick(letter);else if(letter>=0)pick(-1);else if(lettersVisible)setLettersVisible(false);}
  void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
  void launch(Intent i){try{startActivity(i);}catch(RuntimeException ex){toast("No available app for this action");}}
  void openApp(Entry e){
@@ -731,6 +745,7 @@ public class Home extends Activity {
   list.setStackFromBottom(search);
   for(int i=0;i<GridSpec.COUNT;i++){
    Key k=(Key)buttons[i];k.dot=i<dots.length&&dots[i];
+   k.setVisibility(lettersVisible||i==GridSpec.SEARCH?VISIBLE:GONE);
    boolean active=i==GridSpec.TOGGLE;
    boolean bright=i==GridSpec.SEARCH||i==letter;
    bg(k,active?tint:bright?accent:TILE,7);
@@ -742,7 +757,7 @@ public class Home extends Activity {
   }
   header.removeAllViews();actions.removeAllViews();
   boolean need=mode==1&&!allowed();
-  boolean displayHeader=PanelState.header(search,edit,need,letter,prefs.getBoolean("usedFavorites",false));
+  boolean displayHeader=(lettersVisible||search)&&PanelState.header(search,edit,need,letter,prefs.getBoolean("usedFavorites",false));
   header.setVisibility(displayHeader?VISIBLE:GONE);
   if(displayHeader){
    String title=need?"Contacts":search?(mode==0?"Apps":"Contacts"):edit?"Choose favorites":"Choose a letter";

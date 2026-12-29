@@ -18,6 +18,8 @@ class Check {
    assert GridSpec.idAt(27)==GridSpec.TOGGLE;
    assert GridSpec.idAt(28)==GridSpec.SEARCH;
    assert g.height<=h-reserve;
+   assert g.padHeight(false)==g.heightAt(28);
+   assert g.padHeight(true)-g.padHeight(false)==g.y(28);
    for(int i=0;i<28;i++){
     if(i<26)assert GridSpec.idAt(i)==i;
     assert g.width(i)==g.size && g.heightAt(i)==g.keyHeight;

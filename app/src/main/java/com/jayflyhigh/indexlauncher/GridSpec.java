@@ -18,6 +18,7 @@ final class GridSpec {
   span=COLUMNS*size+6*gap;
   left=(width-span)/2;
  }
+ int padHeight(boolean expanded){return expanded?height:shortcutHeight;}
  int x(int i){return left+i%COLUMNS*(size+gap);}
  int width(int i){return i==SEARCH_ROW?span:size;}
  int y(int i){return i==SEARCH_ROW?height-shortcutHeight:i/COLUMNS*(keyHeight+gap);}
