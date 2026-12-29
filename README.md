@@ -1,12 +1,12 @@
 # Index Launcher
 
-A native Android home screen for Android 8.0 and later. Version 1.10 uses a four-row alphabet grid for one-handed access to favorite apps and contacts.
+A native Android home screen for Android 8.0 and later. Version 1.11 uses a three-row QWERTY keyboard for one-handed access to favorite apps and contacts.
 
 ## Using the launcher
 
 - Choose Index Launcher as the default Home app in Android settings.
 - Tap a letter for favorites. Hold a letter to edit them. Changes save immediately.
-- Switch between Apps and Contacts using the button beside search.
+- Switch between Apps and Contacts using the bottom-left key. The bottom-right key opens search.
 - Open search for the full active list. The closest match sits at the bottom. Enter opens it and the globe sends the typed query to Google in your browser.
 - Hold an empty home screen area to configure the status bar and wallpaper. The wallpaper disappears while results are visible.
 - Swipe down for notifications. On devices that need it, the optional accessibility service opens the notification shade.

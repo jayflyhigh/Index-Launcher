@@ -130,8 +130,8 @@ public class Home extends Activity {
    protected void onMeasure(int ws,int hs){
     int w=MeasureSpec.getSize(ws),h=MeasureSpec.getSize(hs);
     int reserve=Math.min(dp(42+62+68+(selected==null?0:48)),h/2);
-    GridSpec old=keys.spec;keys.spec=new GridSpec(w,Math.max(0,h-reserve),dp(7),dp(56));
-    if(old==null||old.size!=keys.spec.size||old.gap!=keys.spec.gap)keys.forceLayout();
+    GridSpec old=keys.spec;keys.spec=new GridSpec(w,Math.max(0,h-reserve),dp(4),dp(56));
+    if(old==null||old.keyHeight!=keys.spec.keyHeight||old.size!=keys.spec.size||old.gap!=keys.spec.gap)keys.forceLayout();
     clock.setVisibility(!edit&&!search&&h-keys.spec.height>=dp(262)?VISIBLE:GONE);
     super.onMeasure(ws,hs);
    }
@@ -206,12 +206,12 @@ public class Home extends Activity {
   keys=new Pad();root.addView(keys,-1,-2);
   for(int i=0;i<28;i++){
 
-   final int j=i;TextView k=buttons[i]=new Key(i);k.setGravity(CENTER);k.setTextSize(17);k.setOnClickListener(v->{
+   final int j=GridSpec.idAt(i);TextView k=buttons[j]=new Key(j);k.setGravity(CENTER);k.setTextSize(17);k.setOnClickListener(v->{
     if(j<26)pick(j);
     else if(j==26){mode=1-mode;prefs.edit().putInt("mode",mode).apply();pick(letter);if(mode==1&&!allowed())permission();}
     else startSearch();
    });
-   if(i<26){k.setText(""+(char)(65+i));k.setOnLongClickListener(v->{pick(j);edit=true;refresh();return true;});}
+   if(j<26){k.setText(""+(char)(65+j));k.setOnLongClickListener(v->{pick(j);edit=true;refresh();return true;});}
    keys.addView(k,new ViewGroup.LayoutParams(-2,-2));
   }
   OnLongClickListener hold=v->{
@@ -306,18 +306,19 @@ public class Home extends Activity {
   GridSpec spec;
   Pad(){super(Home.this);}
   protected void onMeasure(int ws,int hs){
-   int cell=MeasureSpec.makeMeasureSpec(spec.size,MeasureSpec.EXACTLY);
-   for(TextView key:buttons){
-    float font=Math.min(dp(18),spec.size*.46f);
+   int rowHeight=MeasureSpec.makeMeasureSpec(spec.keyHeight,MeasureSpec.EXACTLY);
+   for(int i=0;i<getChildCount();i++){
+    TextView key=(TextView)getChildAt(i);
+    float font=Math.min(dp(18),spec.size*.54f);
     if(key.getTextSize()!=font)key.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,font);
-    key.measure(cell,cell);
+    key.measure(MeasureSpec.makeMeasureSpec(spec.width(i),MeasureSpec.EXACTLY),rowHeight);
    }
    setMeasuredDimension(MeasureSpec.getSize(ws),spec.height);
   }
   protected void onLayout(boolean changed,int l,int t,int r,int b){
    for(int i=0;i<buttons.length;i++){
     int x=spec.x(i),y=spec.y(i);
-    buttons[i].layout(x,y,x+spec.size,y+spec.size);
+    getChildAt(i).layout(x,y,x+spec.width(i),y+spec.keyHeight);
    }
   }
  }
@@ -326,8 +327,9 @@ public class Home extends Activity {
   Key(int i){super(Home.this);pos=i;}
   protected void onDraw(Canvas c){
    super.onDraw(c);float a=getWidth()/2f;p.setColor(getCurrentTextColor());p.setStyle(Paint.Style.FILL);
-   if(pos<26){if(dot){p.setColor(pos==letter?0xff142017:accent);c.drawCircle(a,a*1.77f,a*.085f,p);}return;}
-   c.save();c.scale(a/24,a/24);
+   if(pos<26){if(dot){p.setColor(pos==letter?0xff142017:accent);c.drawCircle(a,getHeight()*.87f,a*.11f,p);}return;}
+   float half=Math.min(a,getHeight()/2f);
+   c.save();c.translate(a-half,getHeight()/2f-half);c.scale(half/24,half/24);
    if(pos==27){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.4f);c.drawCircle(22,22,8,p);c.drawLine(28,28,35,35,p);}
    else if(mode==0){for(int x=14;x<35;x+=12)for(int y=14;y<35;y+=12)c.drawRoundRect(x,y,x+8,y+8,2,2,p);}
    else{c.drawCircle(24,19,5,p);c.drawRoundRect(14,26,34,35,5,5,p);}
@@ -481,7 +483,7 @@ public class Home extends Activity {
   label.setTextColor(accent);label.setText(mode==0?"●  APPS":"●  CONTACTS");total.setText(count+" FAVORITE"+(count==1?"":"S"));
   for(int i=0;i<28;i++){
    Key k=(Key)buttons[i];k.dot=i<26&&dots[i];
-   bg(k,i==26?tint:i==27?WHITE:i==letter?accent:TILE,11);
+   bg(k,i==26?tint:i==27?WHITE:i==letter?accent:TILE,7);
    k.setTextColor(i==26?accent:i==27||i==letter?0xff121616:k.dot?WHITE:0xffe8ebf0);
    k.setContentDescription(i==26?(mode==0?"Switch to contacts":"Switch to apps"):i==27?"Search":k.getText()+(k.dot?", has favorites":""));k.invalidate();
   }
