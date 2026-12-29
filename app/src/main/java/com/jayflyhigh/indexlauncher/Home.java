@@ -164,9 +164,9 @@ public class Home extends Activity {
    manager.getClass().getMethod("expandNotificationsPanel").invoke(manager);
    return;
   }catch(ReflectiveOperationException|RuntimeException ignored){}
-  new AlertDialog.Builder(this).setTitle("Swipe down for notifications")
+  showDialogWindow(new AlertDialog.Builder(this).setTitle("Swipe down for notifications")
    .setMessage("To open notifications on this device, enable Index Launcher swipe down in Accessibility settings. This optional service only opens the shade. It does not read your screen or notifications.")
-   .setNegativeButton("Cancel",null).setPositiveButton("Open settings",(d,w)->launch(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))).show();
+   .setNegativeButton("Cancel",null).setPositiveButton("Open settings",(d,w)->launch(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))).create());
  }
  public void onCreate(Bundle b){
   super.onCreate(b);
@@ -418,21 +418,37 @@ public class Home extends Activity {
       if(in==null)throw new java.io.IOException();
       restored=LauncherBackup.read(in);
      }
-     finishFileTask(progress,()->confirmRestore(restored));
+     finishFileTask(progress,true,()->confirmRestore(restored));
     }
    }catch(java.io.IOException|RuntimeException e){
     finishFileTask(progress,()->toast(save?"Could not save backup":"Cannot read this backup. Nothing changed."));
    }
   });
  }
+ final Set<AlertDialog> dialogs=new HashSet<>();
+ AlertDialog showDialogWindow(AlertDialog dialog){
+  dialogs.add(dialog);
+  dialog.setOnDismissListener(d->dialogs.remove(dialog));
+  dialog.show();
+  return dialog;
+ }
+ void dismissDialogs(){
+  for(AlertDialog dialog:new ArrayList<>(dialogs))dialog.dismiss();
+  dialogs.clear();
+ }
  AlertDialog busyDialog(String message){
-  return new AlertDialog.Builder(this).setMessage(message).setCancelable(false).show();
+  return showDialogWindow(new AlertDialog.Builder(this).setMessage(message).setCancelable(false).create());
  }
  void finishFileTask(AlertDialog dialog,Runnable complete){
+  finishFileTask(dialog,false,complete);
+ }
+ void finishFileTask(AlertDialog dialog,boolean checkingRestore,Runnable complete){
   runOnUiThread(()->{
    if(isFinishing()||isDestroyed())return;
+   // Home cancels pending confirmation, but a confirmed write must still finish.
+   boolean wasVisible=dialog.isShowing();
    dialog.dismiss();
-   complete.run();
+   if(wasVisible||!checkingRestore)complete.run();
   });
  }
  void confirmRestore(Map<String,Object> restored){
@@ -444,9 +460,9 @@ public class Home extends Activity {
    if(key.startsWith("alias:"))aliases++;
   }
   String summary="Favorite apps  •  "+apps+"\nFavorite contacts  •  "+contacts+"\nRenamed apps  •  "+renames+"\nSearch URLs  •  "+aliases;
-  new AlertDialog.Builder(this).setTitle("Restore Index Launcher?")
+  showDialogWindow(new AlertDialog.Builder(this).setTitle("Restore Index Launcher?")
    .setMessage(summary+"\n\nThis replaces your current favorites, app names, search URLs and launcher settings. Your apps, contacts and wallpaper stay unchanged.")
-   .setNegativeButton("Cancel",null).setPositiveButton("Restore",(dialog,which)->restoreBackup(restored)).show();
+   .setNegativeButton("Cancel",null).setPositiveButton("Restore",(dialog,which)->restoreBackup(restored)).create());
  }
  void restoreBackup(Map<String,Object> restored){
   AlertDialog progress=busyDialog("Restoring launcher…");
@@ -619,20 +635,30 @@ public class Home extends Activity {
    battery.setContentDescription(plugged?level+", plugged in":level);
   }
  };
+ // Also refresh if an install finishes while the launcher stays in front.
+ final BroadcastReceiver installed=new BroadcastReceiver(){
+  public void onReceive(Context context,Intent i){
+   if(Intent.ACTION_PACKAGE_ADDED.equals(i.getAction()))load();
+  }
+ };
  protected void onStart(){
   super.onStart();
   registerReceiver(charge,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+  IntentFilter packages=new IntentFilter(Intent.ACTION_PACKAGE_ADDED);
+  packages.addDataScheme("package");
+  registerReceiver(installed,packages);
  }
- protected void onStop(){unregisterReceiver(charge);super.onStop();}
+ protected void onStop(){unregisterReceiver(installed);unregisterReceiver(charge);super.onStop();}
  protected void onResume(){super.onResume();load();}
  protected void onNewIntent(Intent i){
   super.onNewIntent(i);
-  if(!i.hasCategory(Intent.CATEGORY_HOME))return;
+  if(!i.hasCategory(Intent.CATEGORY_HOME)&&!Intent.ACTION_MAIN.equals(i.getAction()))return;
+  // Home always leaves the whole interaction. Back still unwinds one level.
+  dismissDialogs();
   closeSettings();
-  if(!edit&&selected!=null&&selected.app!=null){dismissShortcuts();return;}
   pick(-1);
  }
- protected void onDestroy(){worker.shutdownNow();super.onDestroy();}
+ protected void onDestroy(){dismissDialogs();worker.shutdownNow();super.onDestroy();}
  void load(){
   int token=++generation;
   worker.execute(()->{
@@ -654,7 +680,7 @@ public class Home extends Activity {
     }
    }catch(RuntimeException e){runOnUiThread(()->toast("Contacts could not be loaded"));}
    Collections.sort(next,(a,b)->a.norm.compareTo(b.norm));
-   runOnUiThread(()->{if(token==generation&&!isDestroyed()){all=next;ready=true;refresh();anchorBest();if(aliasPage!=null)aliasPage.reload();}});
+   runOnUiThread(()->{if(token==generation&&!isDestroyed()){all=next;ready=true;refresh();anchorBest();if(aliasPage!=null)aliasPage.appsChanged();}});
   });
  }
  void pick(int l){
@@ -741,7 +767,10 @@ public class Home extends Activity {
  }
  void focusSearch(){
   field.requestFocus();
-  field.post(()->((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(field,InputMethodManager.SHOW_IMPLICIT));
+  field.post(()->{
+   if(field.hasFocus()&&(search||alias!=null))
+    ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(field,InputMethodManager.SHOW_IMPLICIT);
+  });
  }
  void dismissShortcuts(){
   favoritesLocked=false;
@@ -803,7 +832,7 @@ public class Home extends Activity {
   });
   input.requestFocus();
   dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
-  dialog.show();
+  showDialogWindow(dialog);
  }
  void saveName(Entry app,String value){
   String name=SearchOrder.displayName(app.original,value);

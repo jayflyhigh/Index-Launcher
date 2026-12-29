@@ -103,7 +103,14 @@ final class AliasSettings extends BaseAdapter {
   home.setIcon(list.findViewWithTag(id),icon);
   if(editor!=null)home.setIcon(editor.findViewWithTag(id),icon);
  }
+ private int appGeneration;
+ void appsChanged(){
+  appGeneration++;
+  defaults.clear();
+  reload();
+ }
  void reload(){
+  int generation=appGeneration;
   String q=home.fold(filter.getText().toString());
   apps.clear();
   int saved=0;
@@ -129,7 +136,7 @@ final class AliasSettings extends BaseAdapter {
    Map<String,String> found=new HashMap<>();
    for(Home.Entry app:pending)found.put(app.app.getPackageName(),suggestion(app));
    home.runOnUiThread(()->{
-    if(home.aliasPage!=this||home.isDestroyed())return;
+    if(home.aliasPage!=this||home.isDestroyed()||generation!=appGeneration)return;
     defaults.putAll(found);notifyDataSetChanged();
    });
   });
