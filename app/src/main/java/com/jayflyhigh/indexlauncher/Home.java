@@ -606,7 +606,13 @@ public class Home extends Activity {
  }
  protected void onStop(){unregisterReceiver(charge);super.onStop();}
  protected void onResume(){super.onResume();load();}
- protected void onNewIntent(Intent i){super.onNewIntent(i);if(i.hasCategory(Intent.CATEGORY_HOME)){closeSettings();pick(-1);}}
+ protected void onNewIntent(Intent i){
+  super.onNewIntent(i);
+  if(!i.hasCategory(Intent.CATEGORY_HOME))return;
+  closeSettings();
+  if(selected!=null&&selected.app!=null){dismissShortcuts();return;}
+  pick(-1);
+ }
  protected void onDestroy(){worker.shutdownNow();super.onDestroy();}
  void load(){
   int token=++generation;
@@ -665,7 +671,16 @@ public class Home extends Activity {
   field.requestFocus();
   field.post(()->((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(field,InputMethodManager.SHOW_IMPLICIT));
  }
- public void onBackPressed(){if(settingsPage.getVisibility()==VISIBLE){closeSettings();return;}if(selected!=null){selected=null;refresh();}else if(edit||search)pick(letter);else if(letter>=0)pick(-1);}
+ void dismissShortcuts(){
+  selected=null;
+  refresh();
+ }
+ public void onBackPressed(){
+  if(settingsPage.getVisibility()==VISIBLE){closeSettings();return;}
+  if(selected!=null)dismissShortcuts();
+  else if(edit||search)pick(letter);
+  else if(letter>=0)pick(-1);
+ }
  void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
  void launch(Intent i){try{startActivity(i);}catch(RuntimeException ex){toast("No available app for this action");}}
  void openApp(Entry e){
@@ -741,12 +756,21 @@ public class Home extends Activity {
   shortcutButton(action("App Info",v->launch(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,target))));
   shortcutButton(action("Uninstall",v->launch(new Intent(Intent.ACTION_DELETE,target))));
  }
+ void selectApp(Entry e){
+  list.keepPlace=true;
+  selected=e;
+  refresh();
+ }
  void open(Entry e){
-  if(edit){star(e);return;}
   if(e.app!=null){
-   if(selected!=null){selected=null;refresh();}
-   openApp(e);return;
+   switch(PanelState.appTap(edit,selected==null?null:selected.id,e.id)){
+    case SELECT: selectApp(e);return;
+    case DISMISS: dismissShortcuts();return;
+    case STAR: star(e);return;
+    case LAUNCH: openApp(e);return;
+   }
   }
+  if(edit){star(e);return;}
   if(search)list.keepPlace=true;
   selected=selected==e?null:e;refresh();
  }
@@ -893,12 +917,8 @@ public class Home extends Activity {
    }
    grow(r,lines);
    OnLongClickListener shortcuts=e.app==null?null:v->{
-    if(search||edit)list.keepPlace=true;
-    selected=selected==e?null:e;
-    refresh();
-    if(!search&&!edit&&selected!=null)list.post(()->{
-     if(selected==e&&i>=list.getLastVisiblePosition())list.setSelectionFromTop(i,Math.max(0,list.getHeight()-dp(62)));
-    });
+    if(selected!=null&&selected.id.equals(e.id))dismissShortcuts();
+    else selectApp(e);
     return true;
    };
    if(shortcuts!=null)r.setOnLongClickListener(shortcuts);
