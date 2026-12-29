@@ -238,7 +238,7 @@ public class Home extends Activity {
    if(search&&selected==null&&bottom-t!=ob-ot)list.post(this::anchorBest);
   });
   actions=box(false);actions.setPadding(dp(4),0,dp(4),0);root.addView(actions,-1,dp(48));
-  bar=box(false);
+  bar=box(false);bar.setLayoutDirection(LAYOUT_DIRECTION_LTR);
   prompt=text("",17,WHITE);prompt.setPadding(dp(18),0,0,0);
   prompt.setOnClickListener(v->startSearch());grow(bar,prompt);
   field=new EditText(this);field.setSingleLine();field.setTextSize(16);field.setTextColor(WHITE);field.setHintTextColor(0xffd7dbe2);field.setBackground(null);field.setPadding(dp(14),0,0,0);field.setImeOptions(EditorInfo.IME_ACTION_SEARCH|EditorInfo.IME_FLAG_NO_EXTRACT_UI);grow(bar,field);
@@ -267,7 +267,6 @@ public class Home extends Activity {
   globe.setFocusable(true);globe.setOnClickListener(v->searchBrowser());
   bg(globe,Color.TRANSPARENT,18);bar.addView(globe,dp(48),dp(48));updateGlobe();
   View divider=new View(this);divider.setBackgroundColor(0x99ffffff);
-  bar.addView(divider,dp(1),dp(28));
   toggle=new Key(GridSpec.COUNT);
   toggle.setFocusable(true);bg(toggle,Color.TRANSPARENT,26);
   toggle.setOnClickListener(v->{
@@ -277,7 +276,7 @@ public class Home extends Activity {
    else pick(letter);
    if(mode==1&&!allowed())permission();
   });
-  bar.addView(toggle,dp(54),dp(52));
+  positionToggle(divider,prefs.getBoolean("toggleLeft",false));
   controls=box(true);
   controls.setBackground(shape(0xff202329,22));
   controls.setPadding(dp(8),dp(8),dp(8),dp(8));
@@ -311,7 +310,9 @@ public class Home extends Activity {
   }
   settings=box(true);settings.setPadding(0,dp(6),0,0);
   LinearLayout top=box(false);
-  TextView title=text("Launcher settings",22,WHITE);grow(top,title);
+  TextView title=text("Launcher Settings",22,WHITE);
+  title.setAutoSizeTextTypeUniformWithConfiguration(14,22,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+  grow(top,title);
   top.addView(action("Done",v->closeSettings()),dp(78),dp(44));
   settings.addView(top,-1,dp(78));
   Switch status=new Switch(this);status.setText("Show status bar");status.setTextSize(17);
@@ -319,6 +320,28 @@ public class Home extends Activity {
   status.setPadding(dp(18),0,dp(18),0);bg(status,TILE,16);
   status.setOnCheckedChangeListener((button,on)->{prefs.edit().putBoolean("showStatus",on).apply();applyStatus();});
   settings.addView(status,-1,dp(68));
+  LinearLayout placement=box(true);
+  placement.setPadding(dp(14),dp(12),dp(14),dp(6));
+  placement.setBackground(shape(TILE,16));
+  TextView label=text("Apps and Contacts icon position",17,WHITE);
+  label.setSingleLine(false);
+  placement.addView(label,-1,-2);
+  RadioGroup sides=new RadioGroup(this);
+  sides.setOrientation(LinearLayout.HORIZONTAL);
+  sides.setLayoutDirection(LAYOUT_DIRECTION_LTR);
+  RadioButton left=sideOption("Left"),right=sideOption("Right");
+  sides.addView(left,new RadioGroup.LayoutParams(0,-1,1));
+  sides.addView(right,new RadioGroup.LayoutParams(0,-1,1));
+  sides.check(prefs.getBoolean("toggleLeft",false)?left.getId():right.getId());
+  sides.setOnCheckedChangeListener((group,id)->{
+   boolean onLeft=id==left.getId();
+   prefs.edit().putBoolean("toggleLeft",onLeft).apply();
+   positionToggle(divider,onLeft);
+  });
+  placement.addView(sides,-1,dp(52));
+  LinearLayout.LayoutParams placementLayout=lp(-1,-2);
+  placementLayout.topMargin=dp(12);
+  settings.addView(placement,placementLayout);
   TextView caption=text("Wallpaper",17,WHITE);caption.setGravity(START|BOTTOM);
   settings.addView(caption,-1,dp(48));
   LinearLayout.LayoutParams change=lp(-1,dp(52));change.topMargin=dp(12);
@@ -326,6 +349,22 @@ public class Home extends Activity {
   settingsPage=new ScrollView(this);settingsPage.addView(settings,-1,-2);
   settingsPage.setVisibility(GONE);safe.addView(settingsPage,-1,-1);
   setContentView(safe);refresh();safe.post(this::applyStatus);
+ }
+ RadioButton sideOption(String label){
+  RadioButton option=new RadioButton(this);
+  option.setId(View.generateViewId());
+  option.setText(label);option.setTextSize(16);option.setTextColor(WHITE);
+  option.setButtonTintList(android.content.res.ColorStateList.valueOf(WHITE));
+  return option;
+ }
+ void positionToggle(View divider,boolean left){
+  // Move only the mode switch and separator. Keep input and query actions in order.
+  bar.removeView(toggle);
+  bar.removeView(divider);
+  bar.addView(divider,left?0:bar.getChildCount(),lp(dp(1),dp(28)));
+  bar.addView(toggle,left?0:bar.getChildCount(),lp(dp(54),dp(52)));
+  prompt.setPadding(dp(left?12:18),0,dp(left?18:0),0);
+  field.setPadding(dp(left?10:14),0,dp(left?10:0),0);
  }
  void updatePanel(){
   boolean opaque=search||edit||settingsPage.getVisibility()==VISIBLE;
