@@ -255,12 +255,29 @@ public class Home extends Activity {
   setContentView(safe);refresh();safe.post(this::applyStatus);photo(null,false);
  }
  void chooseImage(){
-  Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
-  try{startActivityForResult(i,PHOTO);}catch(ActivityNotFoundException ex){toast("No image picker available");}
+  Intent get=new Intent(Intent.ACTION_GET_CONTENT).setType("image/*");
+  Intent gallery=new Intent(Intent.ACTION_PICK).setDataAndType(
+    android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,"image/*");
+  Intent files=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
+  Intent chooser=Intent.createChooser(get,"Choose wallpaper from");
+  chooser.putExtra(Intent.EXTRA_ALTERNATE_INTENTS,new Intent[]{gallery,new Intent(Intent.ACTION_PICK).setType("image/*"),files});
+  try{startActivityForResult(chooser,PHOTO);}
+  catch(ActivityNotFoundException|SecurityException e){
+   try{startActivityForResult(files,PHOTO);}
+   catch(ActivityNotFoundException|SecurityException unavailable){toast("No image picker available");}
+  }
  }
  protected void onActivityResult(int request,int result,Intent data){
   super.onActivityResult(request,result,data);
-  if(request==PHOTO&&result==RESULT_OK&&data!=null&&data.getData()!=null)photo(data.getData(),false);
+  if(request!=PHOTO||result!=RESULT_OK)return;
+  Uri uri=data==null?null:data.getData();
+  ClipData clip=data==null?null:data.getClipData();
+  if(uri==null&&clip!=null&&clip.getItemCount()>0)uri=clip.getItemAt(0).getUri();
+  if(uri==null||!ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())){
+   toast("Unable to read image. Try another gallery or Files.");
+   return;
+  }
+  photo(uri,false);
  }
  void photo(Uri uri,boolean remove){
   int token=++photoToken;

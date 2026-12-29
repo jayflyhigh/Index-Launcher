@@ -1,6 +1,6 @@
 # Index Launcher
 
-A native Android home screen for Android 8.0 and later. Version 1.14 uses a seven-column A–Z grid for one-handed access to favorite apps and contacts.
+A native Android home screen for Android 8.0 and later. Version 1.15 uses a seven-column A–Z grid for one-handed access to favorite apps and contacts.
 
 ## Using the launcher
 
@@ -8,7 +8,7 @@ A native Android home screen for Android 8.0 and later. Version 1.14 uses a seve
 - Tap a letter for favorites. Hold a letter to edit them. Changes save immediately.
 - Tap the gear after Z to open Launcher Settings. The last key switches between Apps and Contacts and shows the destination icon. The full-width Search button below the grid searches the active tab.
 - Open search for the full active list. The closest match sits at the bottom. Enter opens it and the globe sends the typed query to Google in your browser.
-- Hold an empty home screen area to configure the status bar and wallpaper. The wallpaper disappears while results are visible.
+- Hold an empty home screen area to configure the status bar and wallpaper. Under Wallpaper, use Choose image or Change image to select a compatible gallery, file manager or cloud storage app. The launcher saves its own copy. The wallpaper disappears while results are visible.
 - Swipe down for notifications. On devices that need it, the optional accessibility service opens the notification shade.
 
 The app requests contact access when you choose Contacts. Favorites and the wallpaper stay in local app storage.
