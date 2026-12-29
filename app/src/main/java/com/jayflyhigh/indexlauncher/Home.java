@@ -138,12 +138,86 @@ public class Home extends Activity {
   if(actions.getChildCount()>0)p.leftMargin=dp(10);
   actions.addView(button,p);
  }
+ // Own the entire pointer stream only when it began on a browsing key.
+ // Direct touches on rows still go to ListView and its long-click handlers.
+ int glideStart=-1,previousLetter;
+ float startX,startY;
+ boolean moved;
+ View hovered;
+ final Rect hitArea=new Rect();
+ boolean hit(View view,int x,int y){
+  return view.isShown()&&view.getGlobalVisibleRect(hitArea)&&hitArea.contains(x,y);
+ }
+ int keyAt(int x,int y){
+  for(int i=0;i<buttons.length;i++)if(hit(buttons[i],x,y))return i;
+  return -1;
+ }
+ View favoriteAt(int x,int y){
+  if(!hit(list,x,y))return null;
+  for(int i=0;i<list.getChildCount();i++){
+   View row=list.getChildAt(i);
+   int index=list.getFirstVisiblePosition()+i;
+   // Reject stale children between a letter change and the next layout.
+   if(index<display.size()&&row.getTag()==display.get(index)&&hit(row,x,y))return row;
+  }
+  return null;
+ }
+ void highlight(View row){
+  if(hovered==row)return;
+  if(hovered!=null){
+   bg(hovered,ROW,16);hovered.setScaleX(1);hovered.setScaleY(1);
+  }
+  hovered=row;
+  if(row!=null){
+   bg(row,tint,16);row.setScaleX(1.01f);row.setScaleY(1.04f);
+   row.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+  }
+ }
+ void cancelGlide(){
+  if(glideStart<0)return;
+  glideStart=-1;highlight(null);pull.reset();
+  if(!edit&&!search&&letter!=previousLetter)pick(previousLetter);
+ }
+ boolean glide(MotionEvent ev){
+  int a=ev.getActionMasked(),x=(int)ev.getRawX(),y=(int)ev.getRawY();
+  if(a==MotionEvent.ACTION_DOWN){
+   if(edit||search||!keys.isShown())return false;
+   glideStart=keyAt(x,y);
+   if(glideStart<0)return false;
+   previousLetter=letter;startX=x;startY=y;moved=false;
+   if(letter!=glideStart||selected!=null)pick(glideStart);
+   return true;
+  }
+  if(glideStart<0)return false;
+  if(a==MotionEvent.ACTION_CANCEL||ev.getPointerCount()!=1||!keys.isShown()){
+   cancelGlide();consumedPull=true;return true;
+  }
+  int slop=ViewConfiguration.get(this).getScaledTouchSlop();
+  if(Math.hypot(x-startX,y-startY)>slop)moved=true;
+  int key=keyAt(x,y);
+  // Moving upward from the lower rows must not pick intervening letters.
+  boolean sameRow=key>=0&&key/GridSpec.COLUMNS==glideStart/GridSpec.COLUMNS;
+  if(moved&&sameRow&&letter!=key){
+   highlight(null);pick(key);
+   buttons[key].performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+  }
+  View row=moved?favoriteAt(x,y):null;
+  highlight(row);
+  if(a==MotionEvent.ACTION_UP){
+   int first=glideStart;
+   glideStart=-1;highlight(null);
+   if(row!=null)open((Entry)row.getTag());
+   else if(!moved&&previousLetter==first)pick(-1);
+   else if(moved&&!sameRow)pick(previousLetter);
+  }
+  return true;
+ }
  final Pull pull=new Pull();
  boolean consumedPull;
  public boolean dispatchTouchEvent(MotionEvent ev){
   int a=ev.getActionMasked();
   if(a==MotionEvent.ACTION_DOWN){
-   consumedPull=false;pull.reset();
+   cancelGlide();consumedPull=false;pull.reset();
    if(root.getVisibility()==VISIBLE&&ev.getY()>=safe.getPaddingTop()){
     Rect area=new Rect();
     int x=(int)ev.getRawX(),y=(int)ev.getRawY();
@@ -161,13 +235,14 @@ public class Home extends Activity {
    gesture=pull.move(ev.getX(),ev.getY(),ViewConfiguration.get(this).getScaledTouchSlop(),dp(44));
   if(gesture!=Pull.Action.NONE){
    consumedPull=true;
+   cancelGlide();
    MotionEvent cancel=MotionEvent.obtain(ev);cancel.setAction(MotionEvent.ACTION_CANCEL);
    super.dispatchTouchEvent(cancel);cancel.recycle();
    if(gesture==Pull.Action.SHADE)openShade();
    return true;
   }
   if(a==MotionEvent.ACTION_UP)pull.reset();
-  return super.dispatchTouchEvent(ev);
+  return glide(ev)||super.dispatchTouchEvent(ev);
  }
  void openShade(){
   try{
@@ -267,7 +342,7 @@ public class Home extends Activity {
   actions=box(false);actions.setPadding(dp(4),0,dp(4),0);root.addView(actions,-1,dp(48));
   bar=box(false);bar.setLayoutDirection(LAYOUT_DIRECTION_LTR);
   prompt=text("",17,WHITE);prompt.setPadding(dp(18),0,0,0);
-  prompt.setOnClickListener(v->startSearch());grow(bar,prompt);
+  prompt.setOnClickListener(v->{if(!edit)startSearch();});grow(bar,prompt);
   field=new EditText(this);field.setSingleLine();field.setTextSize(16);field.setTextColor(WHITE);field.setHintTextColor(0xffd7dbe2);field.setBackground(null);field.setPadding(dp(14),0,0,0);field.setImeOptions(EditorInfo.IME_ACTION_SEARCH|EditorInfo.IME_FLAG_NO_EXTRACT_UI);grow(bar,field);
   field.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int b,int c){}public void onTextChanged(CharSequence s,int a,int b,int c){}public void afterTextChanged(Editable e){
    updateGlobe();
@@ -305,11 +380,21 @@ public class Home extends Activity {
   toggle=new Key(GridSpec.COUNT);
   toggle.setFocusable(true);bg(toggle,Color.TRANSPARENT,26);
   toggle.setOnClickListener(v->{
+   if(edit){pick(letter);return;}
    mode=GridSpec.nextMode(mode);
    prefs.edit().putInt("mode",mode).apply();
    if(search){selected=null;list.keepPlace=false;refresh();anchorBest();}
    else pick(letter);
    if(mode==1&&!allowed())permission();
+  });
+  toggle.setOnLongClickListener(v->{
+   boolean enter=!edit;
+   pick(letter);
+   if(enter){
+    edit=true;refresh();
+    if(mode==1&&!allowed())permission();
+   }
+   return true;
   });
   positionToggle(divider,prefs.getBoolean("toggleLeft",false));
   controls=box(true);
@@ -336,7 +421,6 @@ public class Home extends Activity {
     }
    });
    k.setText(j==GridSpec.HASH?"#":""+(char)(65+j));
-   k.setOnLongClickListener(v->{if(!favoritesLocked){pick(j);edit=true;refresh();}return true;});
    keys.addView(k,new ViewGroup.LayoutParams(-2,-2));
   }
   controls.addView(bar,lp(-1,dp(52)));
@@ -579,7 +663,10 @@ public class Home extends Activity {
    if(pos<=GridSpec.HASH){if(dot){p.setColor(pos==letter?0xff142017:accent);c.drawCircle(a,getHeight()*.87f,Math.min(a,getHeight()/2f)*.1f,p);}return;}
    float half=Math.min(a,getHeight()/2f);
    c.save();c.translate(a-half,getHeight()/2f-half);c.scale(half/24,half/24);
-   if(mode==0){
+   if(edit){
+    p.setStrokeWidth(3);p.setStrokeCap(Paint.Cap.ROUND);
+    c.drawLine(13,24,21,32,p);c.drawLine(21,32,36,16,p);
+   }else if(mode==0){
     for(int x=15;x<=33;x+=9)for(int y=15;y<=33;y+=9)c.drawCircle(x,y,3,p);
    }else{
     p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.2f);
@@ -667,13 +754,14 @@ public class Home extends Activity {
   packages.addDataScheme("package");
   registerReceiver(installed,packages);
  }
+ protected void onPause(){cancelGlide();super.onPause();}
  protected void onStop(){unregisterReceiver(installed);unregisterReceiver(charge);super.onStop();}
  protected void onResume(){super.onResume();load();}
  protected void onNewIntent(Intent i){
   super.onNewIntent(i);
   if(!i.hasCategory(Intent.CATEGORY_HOME)&&!Intent.ACTION_MAIN.equals(i.getAction()))return;
   // Home always leaves the whole interaction. Back still unwinds one level.
-  dismissDialogs();
+  cancelGlide();dismissDialogs();
   closeSettings();
   pick(-1);
  }
@@ -761,7 +849,7 @@ public class Home extends Activity {
  }
  void styleSearchBar(){
   boolean scoped=alias!=null;
-  String hint=scoped?"Search in "+alias.name:mode==0?"Search apps":"Search contacts";
+  String hint=edit?"Edit Favorites":scoped?"Search in "+alias.name:mode==0?"Search apps":"Search contacts";
   prompt.setText(hint);field.setHint(hint);
   boolean typing=search||scoped;
   prompt.setVisibility(typing?GONE:VISIBLE);field.setVisibility(typing?VISIBLE:GONE);
@@ -820,6 +908,7 @@ public class Home extends Activity {
   refresh();
  }
  public void onBackPressed(){
+  if(glideStart>=0){cancelGlide();consumedPull=true;return;}
   if(aliasPage!=null){aliasPage.back();return;}
   if(settingsPage.getVisibility()==VISIBLE){closeSettings();return;}
   if(selected!=null||favoritesLocked)dismissShortcuts();
@@ -985,7 +1074,7 @@ public class Home extends Activity {
   }
   styleSearchBar();
   toggle.setTextColor(accent);
-  toggle.setContentDescription(mode==0?"Apps active. Switch to Contacts":"Contacts active. Switch to Apps");
+  toggle.setContentDescription(edit?"Finish editing favorites":(mode==0?"Apps active. Switch to Contacts":"Contacts active. Switch to Apps")+". Hold to edit favorites");
   toggle.invalidate();
   header.removeAllViews();actions.removeAllViews();
   boolean need=mode==1&&!allowed();
@@ -993,7 +1082,7 @@ public class Home extends Activity {
   header.setVisibility(displayHeader?VISIBLE:GONE);
   if(displayHeader){
    String title=need?"Contacts":search?(mode==0?"Apps":"Contacts"):edit?"Choose favorites":"Choose a letter";
-   String sub=!ready?"Loading…":need?"Allow access to choose contacts":search?(shown.isEmpty()?"No matches":query.isEmpty()?"All "+(mode==0?"apps":"contacts")+" · "+shown.size():shown.size()+(shown.size()==1?" match":" matches")):edit?(shown.isEmpty()?"No matches for this letter":""):"Tap a letter or hold it to edit favorites";
+   String sub=!ready?"Loading…":need?"Allow access to choose contacts":search?(shown.isEmpty()?"No matches":query.isEmpty()?"All "+(mode==0?"apps":"contacts")+" · "+shown.size():shown.size()+(shown.size()==1?" match":" matches")):edit?(letter<0?"Tap a letter to get started":shown.isEmpty()?"No matches for this letter":""):"Hold the Apps or Contacts icon to edit favorites";
    if(favoritesLocked){
     title="App shortcuts";
     sub="Press Back to choose favorites again";
