@@ -22,6 +22,12 @@ class SearchCheck {
   check(0,"map","map,maps,amap");check(0,"maps","maps");check(0,"mark","");
   check(1,"ma","mark");check(1,"m","mark,amy");check(1,"904","amy,mark");
   check(1,"1234","mark");check(0,"904","");check(1,"zoom","");
+  String renamed=SearchOrder.displayName("Maps","  Travel  ");
+  assert renamed.equals("Travel");
+  assert PanelState.initial(renamed,"travel")==19;
+  assert SearchOrder.rank(0,0,"travel","","trav","")==1;
+  assert SearchOrder.displayName("Maps","  ").equals("Maps");
+  assert PanelState.initial(SearchOrder.displayName("Maps","1 Map"),"1map")==GridSpec.HASH;
   assert SearchOrder.index(false,5,0)==0;
   System.out.println("Search checks passed");
  }

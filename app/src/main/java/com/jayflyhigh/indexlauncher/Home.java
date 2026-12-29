@@ -48,12 +48,14 @@ public class Home extends Activity {
  int generation;
  boolean ready;
  class Entry {
-  String name,id,num,norm;
+  String name,original,id,num,norm;
   ComponentName app;
   int type,initial,rank;String phoneDigits;
   Entry(String n,String phone,ComponentName a){
    name=n.trim();app=a;num=phone;phoneDigits=a==null?phone.replaceAll("[^0-9]",""):"";type=a==null?1:0;
    id=a==null?"tel:"+phone:"app:"+a.flattenToString();
+   original=name;
+   if(app!=null)name=SearchOrder.displayName(original,prefs.getString("rename:"+id,""));
    norm=fold(name);initial=PanelState.initial(name,norm);
   }
   boolean star(){return prefs.getBoolean(id,false);}
@@ -67,7 +69,7 @@ public class Home extends Activity {
  GradientDrawable shape(int c,int r){GradientDrawable g=new GradientDrawable();g.setColor(c);g.setCornerRadius(dp(r));return g;}
  void bg(View t,int c,int r){t.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x44ffffff),shape(c,r),null));}
  TextView action(String s,OnClickListener f){TextView t=text(s,15,accent);t.setGravity(CENTER);bg(t,tint,13);t.setOnClickListener(f);return t;}
- void contactButton(TextView button){
+ void shortcutButton(TextView button){
   button.setTextSize(13);
   button.setAutoSizeTextTypeUniformWithConfiguration(10,13,1,android.util.TypedValue.COMPLEX_UNIT_SP);
   bg(button,tint,11);
@@ -607,9 +609,57 @@ public class Home extends Activity {
   else toast("Could not open "+e.name+" ("+failure.getClass().getSimpleName()+")");
   load();
  }
+ void renameApp(Entry app){
+  EditText input=new EditText(this);
+  input.setSingleLine(true);input.setHint(app.original);
+  input.setText(app.name);input.selectAll();
+  input.setImeOptions(EditorInfo.IME_ACTION_DONE);
+  FrameLayout content=new FrameLayout(this);
+  content.setPadding(dp(20),dp(8),dp(20),0);
+  content.addView(input,-1,-2);
+  AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Rename app")
+    .setView(content).setNegativeButton("Cancel",null)
+    .setNeutralButton("Reset",(d,w)->saveName(app,""))
+    .setPositiveButton("Save",(d,w)->saveName(app,input.getText().toString())).create();
+  input.setOnEditorActionListener((v,id,event)->{
+   if(id!=EditorInfo.IME_ACTION_DONE)return false;
+   dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();return true;
+  });
+  input.requestFocus();
+  dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+  dialog.show();
+ }
+ void saveName(Entry app,String value){
+  String name=SearchOrder.displayName(app.original,value);
+  String key="rename:"+app.id;
+  if(name.equals(app.original))prefs.edit().remove(key).apply();
+  else prefs.edit().putString(key,name).apply();
+  selected=null;
+  if(!search&&app.star())letter=PanelState.initial(name,fold(name));
+  refresh();load();
+ }
+ void playStore(String pkg){
+  try{
+   startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("market://details?id="+pkg))
+     .setPackage("com.android.vending"));
+  }catch(ActivityNotFoundException|SecurityException ex){
+   launch(new Intent(Intent.ACTION_VIEW,Uri.parse("https://play.google.com/store/apps/details?id="+pkg)));
+  }
+ }
+ void appShortcuts(Entry app){
+  String pkg=app.app.getPackageName();
+  Uri target=Uri.fromParts("package",pkg,null);
+  shortcutButton(action("Rename",v->renameApp(app)));
+  shortcutButton(action("Play Store",v->playStore(pkg)));
+  shortcutButton(action("App Info",v->launch(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,target))));
+  shortcutButton(action("Uninstall",v->launch(new Intent(Intent.ACTION_DELETE,target))));
+ }
  void open(Entry e){
   if(edit){star(e);return;}
-  if(e.app!=null){openApp(e);return;}
+  if(e.app!=null){
+   if(selected!=null){selected=null;refresh();}
+   openApp(e);return;
+  }
   selected=selected==e?null:e;refresh();
  }
  void star(Entry e){prefs.edit().putBoolean(e.id,!e.star()).putBoolean("usedFavorites",true).apply();selected=null;refresh();}
@@ -626,6 +676,11 @@ public class Home extends Activity {
    }else if(PanelState.matches(letter,e.initial,edit,favorite))shown.add(e);
   }
   if(search&&!q.isEmpty())Collections.sort(shown,(a,b)->Integer.compare(a.rank,b.rank));
+  // Reloading packages creates new entries. Drop selections that disappeared.
+  if(selected!=null&&!shown.contains(selected)){
+   String id=selected.id;selected=null;
+   for(Entry item:shown)if(item.id.equals(id)){selected=item;break;}
+  }
   list.setStackFromBottom(search);
   for(int i=0;i<GridSpec.COUNT;i++){
    Key k=(Key)buttons[i];k.dot=i<dots.length&&dots[i];
@@ -652,12 +707,13 @@ public class Home extends Activity {
    if(need)header.addView(action("Allow",v->permission()),dp(70),dp(42));
   }
   updatePanel();
-  if(selected!=null){
+  if(selected!=null&&selected.app!=null)appShortcuts(selected);
+  else if(selected!=null){
    String p=selected.num;
-   contactButton(action("Call",v->launch(new Intent(Intent.ACTION_DIAL,Uri.fromParts("tel",p,null)))));
-   contactButton(action("Message",v->launch(new Intent(Intent.ACTION_SENDTO,Uri.fromParts("smsto",p,null)))));
+   shortcutButton(action("Call",v->launch(new Intent(Intent.ACTION_DIAL,Uri.fromParts("tel",p,null)))));
+   shortcutButton(action("Message",v->launch(new Intent(Intent.ACTION_SENDTO,Uri.fromParts("smsto",p,null)))));
    String d=p.replaceAll("[^0-9]","");String international=d.length()==10&&!p.startsWith("+")?"1"+d:d;
-   TextView wa=action("WhatsApp",v->launch(new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/"+international)).setPackage("com.whatsapp")));wa.setTextColor(0xff61dc93);contactButton(wa);
+   TextView wa=action("WhatsApp",v->launch(new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/"+international)).setPackage("com.whatsapp")));wa.setTextColor(0xff61dc93);shortcutButton(wa);
   }
   actions.setVisibility(selected==null?GONE:VISIBLE);bar.setVisibility(search?VISIBLE:GONE);keys.setVisibility(search?GONE:VISIBLE);root.requestLayout();adapter.notifyDataSetChanged();
  }
@@ -687,7 +743,16 @@ public class Home extends Activity {
     star.setContentDescription((favorite?"Remove favorite ":"Favorite ")+e.name);
     r.addView(star,dp(48),dp(48));
    }
-   r.setOnClickListener(v->open(e));return r;
+   r.setOnClickListener(v->open(e));
+   if(e.app!=null&&!edit)r.setOnLongClickListener(v->{
+    selected=selected==e?null:e;
+    refresh();
+    if(selected!=null)list.post(()->{
+     if(selected==e&&i>=list.getLastVisiblePosition())list.setSelectionFromTop(i,Math.max(0,list.getHeight()-dp(62)));
+    });
+    return true;
+   });
+   return r;
   }
  };
 }

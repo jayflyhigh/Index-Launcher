@@ -1,5 +1,9 @@
 package com.jayflyhigh.indexlauncher;
 final class SearchOrder {
+ static String displayName(String original,String custom){
+  String trimmed=custom.trim();
+  return trimmed.isEmpty()?original:trimmed;
+ }
  static int rank(int mode,int type,String name,String phone,String q,String digits){
   if(type!=mode)return -1;
   if(q.isEmpty()||name.equals(q))return 0;
