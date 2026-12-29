@@ -12,7 +12,7 @@ class PanelCheck {
    assert PanelState.appTap(editing,editing,second,first)==PanelState.AppTap.SELECT;
   }
   assert PanelState.appTap(false,false,second,new String(second))==PanelState.AppTap.DISMISS;
-  assert PanelState.appTap(true,true,second,new String(second))==PanelState.AppTap.SELECT;
+  assert PanelState.appTap(true,true,second,new String(second))==PanelState.AppTap.DISMISS;
   // A removed or renamed shortcut target must not make the next tap change favorites.
   assert PanelState.appTap(true,true,null,first)==PanelState.AppTap.SELECT;
   int hash=GridSpec.HASH;
@@ -28,24 +28,27 @@ class PanelCheck {
   assert !PanelState.matches(hash,0,false,true);
   assert !PanelState.matches(0,0,false,false);
   assert PanelState.matches(0,0,true,false);
-  assert PanelState.tapLetter(hash,hash,false)==-1;
+  PanelState.Choice home=new PanelState.Choice(-1,1);
+  assert home.mode==0;
   for(int letter=0;letter<=hash;letter++){
-   for(int next=0;next<=hash;next++){
-    int result=PanelState.tapLetter(letter,next,true);
-    assert result==next;
-    assert PanelState.matches(result,next,true,false);
+   PanelState.Choice apps=home.tap(letter,false),contacts=apps.tap(letter,false);
+   assert apps.letter==letter&&apps.mode==0&&contacts.letter==letter&&contacts.mode==1;
+   assert apps.preview(letter)==apps&&contacts.preview(letter)==contacts;
+   assert contacts.tap(letter,false).letter==-1&&contacts.tap(letter,false).mode==0;
+   PanelState.Choice editor=contacts;
+   for(int n=0;n<1000;n++){
+    editor=editor.tap(letter,true);
+    assert editor.mode==n%2&&editor.letter==letter;
    }
-   assert PanelState.tapLetter(-1,letter,false)==letter;
-   assert PanelState.tapLetter(letter,letter,false)==-1;
-   for(int other=0;other<=hash;other++)if(other!=letter)assert PanelState.tapLetter(letter,other,false)==other;
-   assert !PanelState.header(false,false,false,letter,true);
-   assert !PanelState.header(false,false,false,letter,false);
-   assert PanelState.header(false,false,true,letter,true);
-   assert PanelState.header(true,false,false,letter,true);
-   assert PanelState.header(false,true,false,letter,true);
+   for(int k=0;k<=hash;k++)if(k!=letter){
+    assert contacts.tap(k,true).mode==0&&contacts.tap(k,false).mode==0;
+    assert contacts.preview(k).letter==k&&contacts.preview(k).mode==0;
+   }
   }
-  assert PanelState.header(false,false,false,-1,false);
-  assert !PanelState.header(false,false,false,-1,true);
+  for(int flags=0;flags<32;flags++){
+   assert PanelState.switchOnTap((flags&1)==0,(flags&2)!=0,(flags&4)!=0,(flags&8)!=0,
+     (flags&16)!=0?500:120,500)==(flags==0);
+  }
   System.out.println("Panel checks passed");
  }
 }

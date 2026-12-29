@@ -12,12 +12,21 @@ final class PanelState {
  enum AppTap { LAUNCH, STAR, SELECT, DISMISS }
  static boolean canStar(boolean edit,boolean locked){return edit&&!locked;}
  static AppTap appTap(boolean edit,boolean locked,String current,String tapped){
-  if(locked)return AppTap.SELECT;
+  if(locked&&current==null)return AppTap.SELECT;
   if(current!=null)return current.equals(tapped)?AppTap.DISMISS:AppTap.SELECT;
   return edit?AppTap.STAR:AppTap.LAUNCH;
  }
- static int tapLetter(int current,int tapped,boolean editing){return !editing&&current==tapped?-1:tapped;}
- static boolean header(boolean search,boolean edit,boolean need,int letter,boolean used){
-  return search || edit || need || (letter<0 && !used);
+ // A preview never advances the cycle. Only a completed tap can do that.
+ static final class Choice {
+  final int letter,mode;
+  Choice(int letter,int mode){this.letter=letter;this.mode=letter<0?0:mode;}
+  Choice preview(int key){return key==letter?this:new Choice(key,0);}
+  Choice tap(int key,boolean editing){
+   if(key!=letter)return preview(key);
+   return new Choice(mode==1&&!editing?-1:key,GridSpec.nextMode(mode));
+  }
+ }
+ static boolean switchOnTap(boolean searching,boolean alias,boolean moved,boolean selecting,long elapsed,int timeout){
+  return searching&&!alias&&!moved&&!selecting&&elapsed<timeout;
  }
 }
