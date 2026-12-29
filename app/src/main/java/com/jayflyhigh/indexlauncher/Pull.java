@@ -1,12 +1,12 @@
 package com.jayflyhigh.indexlauncher;
 final class Pull {
- enum Action { NONE, SHOW, HIDE, SHADE }
+ enum Action { NONE, SHADE }
  private float x,y;
- private boolean tracking,expanded,onPad;
+ private boolean tracking;
  private int direction;
  void reset(){tracking=false;}
- void start(float a,float b,boolean visible,boolean pad){
-  x=a;y=b;tracking=true;expanded=visible;onPad=pad;direction=0;
+ void start(float a,float b,boolean pad){
+  x=a;y=b;tracking=!pad;direction=0;
  }
  Action move(float a,float b,int slop,int distance){
   if(!tracking)return Action.NONE;
@@ -16,7 +16,6 @@ final class Pull {
   if(direction*dy < -slop){reset();return Action.NONE;}
   if(Math.abs(dy)<distance||Math.abs(dy)<=1.5f*dx)return Action.NONE;
   reset();
-  if(dy<0)return expanded?Action.NONE:Action.SHOW;
-  return expanded&&onPad?Action.HIDE:Action.SHADE;
+  return dy>0?Action.SHADE:Action.NONE;
  }
 }
