@@ -558,6 +558,13 @@ public class Home extends Activity {
  class BatteryIcon extends Drawable {
   Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);
   int percent=-1;
+  boolean charging;
+  final Path bolt=new Path();
+  BatteryIcon(){
+   bolt.moveTo(11.8f,2.1f);bolt.lineTo(6.6f,6.6f);bolt.lineTo(9.6f,6.6f);
+   bolt.lineTo(8.2f,9.9f);bolt.lineTo(13.4f,5.4f);bolt.lineTo(10.4f,5.4f);
+   bolt.close();
+  }
   public void draw(Canvas canvas){
    canvas.save();canvas.scale(getBounds().width()/22f,getBounds().height()/12f);
    pen.setColor(Color.WHITE);pen.setStrokeWidth(1.4f);pen.setStyle(Paint.Style.STROKE);
@@ -565,6 +572,12 @@ public class Home extends Activity {
    pen.setStyle(Paint.Style.FILL);canvas.drawRoundRect(20,4,22,8,1,1,pen);
    pen.setColor(percent<=15?0xffffa499:0xff62e79a);
    if(percent>0)canvas.drawRoundRect(3,3,3+14*percent/100f,9,1,1,pen);
+   if(charging){
+    // Outline the bolt so it stays legible across both the fill and empty space.
+    pen.setStyle(Paint.Style.STROKE);pen.setStrokeJoin(Paint.Join.ROUND);
+    pen.setStrokeWidth(1.3f);pen.setColor(0xff101418);canvas.drawPath(bolt,pen);
+    pen.setStyle(Paint.Style.FILL);pen.setColor(0xffffdf58);canvas.drawPath(bolt,pen);
+   }
    canvas.restore();
   }
   public void setAlpha(int a){pen.setAlpha(a);}
@@ -574,9 +587,12 @@ public class Home extends Activity {
  final BroadcastReceiver charge=new BroadcastReceiver(){
   public void onReceive(Context c,Intent i){
    int n=BatteryLevel.percent(i.getIntExtra(BatteryManager.EXTRA_LEVEL,-1),i.getIntExtra(BatteryManager.EXTRA_SCALE,-1));
-   batteryIcon.percent=n;batteryIcon.invalidateSelf();
+   boolean charging=i.getIntExtra(BatteryManager.EXTRA_STATUS,BatteryManager.BATTERY_STATUS_UNKNOWN)
+     ==BatteryManager.BATTERY_STATUS_CHARGING;
+   batteryIcon.percent=n;batteryIcon.charging=charging;batteryIcon.invalidateSelf();
    battery.setText(n<0?"—":n+"%");
-   battery.setContentDescription(n<0?"Battery unavailable":"Battery "+n+" percent");
+   String level=n<0?"Battery unavailable":"Battery "+n+" percent";
+   battery.setContentDescription(charging?level+", charging":level);
   }
  };
  protected void onStart(){
