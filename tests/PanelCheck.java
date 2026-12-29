@@ -35,7 +35,16 @@ class PanelCheck {
    assert apps.letter==letter&&apps.mode==0&&contacts.letter==letter&&contacts.mode==1;
    assert apps.preview(letter)==apps&&contacts.preview(letter)==contacts;
    assert contacts.tap(letter,false).letter==-1&&contacts.tap(letter,false).mode==0;
+   PanelState.Choice pending=home.toggleEditor();
+   assert pending.letter==-1&&pending.mode==1&&home.mode==0;
+   assert pending.toggleEditor().mode==0;
+   assert pending.tap(letter,true).mode==1&&pending.tap(letter,true).letter==letter;
    PanelState.Choice editor=contacts;
+   for(int n=0;n<1000;n++){
+    editor=editor.toggleEditor();
+    assert editor.mode==n%2&&editor.letter==letter;
+   }
+   assert contacts.mode==1&&contacts.letter==letter;
    for(int n=0;n<1000;n++){
     editor=editor.tap(letter,true);
     assert editor.mode==n%2&&editor.letter==letter;

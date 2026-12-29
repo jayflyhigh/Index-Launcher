@@ -19,9 +19,16 @@ final class PanelState {
  // A preview never advances the cycle. Only a completed tap can do that.
  static final class Choice {
   final int letter,mode;
-  Choice(int letter,int mode){this.letter=letter;this.mode=letter<0?0:mode;}
+  Choice(int letter,int mode){this(letter,mode,false);}
+  Choice(int letter,int mode,boolean editing){
+   this.letter=letter;
+   this.mode=letter<0&&!editing?0:mode;
+  }
+  Choice toggleEditor(){return new Choice(letter,GridSpec.nextMode(mode),true);}
   Choice preview(int key){return key==letter?this:new Choice(key,0);}
   Choice tap(int key,boolean editing){
+   // The editor can choose Contacts before its first letter.
+   if(editing&&letter<0)return new Choice(key,mode);
    if(key!=letter)return preview(key);
    return new Choice(mode==1&&!editing?-1:key,GridSpec.nextMode(mode));
   }

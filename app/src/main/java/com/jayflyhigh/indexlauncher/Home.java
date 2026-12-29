@@ -163,7 +163,7 @@ public class Home extends Activity {
  int glideStart=-1;
  PanelState.Choice beforeGlide,origin;
  Entry beforeSelection;
- PanelState.Choice choice(){return new PanelState.Choice(letter,mode);}
+ PanelState.Choice choice(){return new PanelState.Choice(letter,mode,edit);}
  void showChoice(PanelState.Choice next){
   letter=next.letter;mode=next.mode;selected=null;favoritesLocked=false;
   list.keepPlace=false;refresh();list.setSelection(0);
@@ -384,7 +384,13 @@ public class Home extends Activity {
   bar=box(false);bar.setLayoutDirection(LAYOUT_DIRECTION_LTR);
   prompt=text("",17,WHITE);prompt.setPadding(dp(18),0,0,0);
   prompt.setAutoSizeTextTypeUniformWithConfiguration(12,17,1,android.util.TypedValue.COMPLEX_UNIT_SP);
-  prompt.setOnClickListener(v->{if(!edit&&!search&&alias==null)startSearch();});
+  prompt.setOnClickListener(v->{
+   if(search||alias!=null)return;
+   if(edit){
+    tick();
+    showChoice(choice().toggleEditor());
+   }else startSearch();
+  });
   prompt.setOnLongClickListener(v->{
    pull.reset();
    if(!edit&&!search&&alias==null){
@@ -1150,7 +1156,7 @@ public class Home extends Activity {
   header.setVisibility(displayHeader?VISIBLE:GONE);
   if(displayHeader){
    String category=mode==0?"Apps":"Contacts";
-   String title=search?category:letter<0?"Choose a letter":edit?"Edit favorite "+(mode==0?"apps":"contacts"):"";
+   String title=search?category:edit?"Edit favorite "+(mode==0?"apps":"contacts"):letter<0?"Choose a letter":"";
    String sub="";
    if(need)sub="Allow access to choose contacts";
    else if(!ready)sub="Loading…";
