@@ -35,7 +35,8 @@ public class Home extends Activity {
  TextView prompt,clear;
  Key toggle;
  Pad keys;
- View globe,divider,send;
+ View globe,divider;
+ ImageButton send;
  Entry alias;
  EditText field;
  ResultList list;
@@ -373,7 +374,10 @@ public class Home extends Activity {
   globe.setContentDescription("Search the web in browser");
   globe.setFocusable(true);globe.setOnClickListener(v->searchBrowser());
   bg(globe,Color.TRANSPARENT,18);bar.addView(globe,dp(48),dp(48));updateGlobe();
-  send=new Magnifier(Color.BLACK);
+  send=new ImageButton(this);
+  bg(send,Color.TRANSPARENT,26);
+  send.setPadding(dp(10),dp(10),dp(10),dp(10));
+  send.setScaleType(ImageView.ScaleType.FIT_CENTER);
   send.setOnClickListener(v->submitAlias());
   bar.addView(send,dp(52),dp(52));
   divider=new View(this);divider.setBackgroundColor(0x99ffffff);
@@ -861,6 +865,8 @@ public class Home extends Activity {
    field.getTextCursorDrawable().mutate().setTint(foreground);
   toggle.setVisibility(scoped?GONE:VISIBLE);
   divider.setVisibility(scoped?GONE:VISIBLE);
+  if(scoped)bindAppIcon(send,alias);
+  else {send.setTag(null);send.setImageDrawable(null);}
   send.setVisibility(scoped?VISIBLE:GONE);
   send.setContentDescription(hint);
   updateGlobe();
@@ -1146,7 +1152,12 @@ public class Home extends Activity {
  final BaseAdapter adapter=new Rows();
  ImageView appIcon(Entry e){
   ImageView icon=new ImageView(this);
+  bindAppIcon(icon,e);
+  return icon;
+ }
+ void bindAppIcon(ImageView icon,Entry e){
   icon.setTag(e.id);
+  icon.setImageDrawable(null);
   setIcon(icon,icons.get(e.id));
   if(!icons.containsKey(e.id)&&loading.add(e.id)&&!worker.isShutdown())worker.execute(()->{
    Drawable img;
@@ -1157,10 +1168,11 @@ public class Home extends Activity {
     if(isDestroyed())return;
     icons.put(e.id,result);loading.remove(e.id);
     setIcon(list.findViewWithTag(e.id),result);
+    // An earlier alias may finish loading after a switch or Back.
+    if(e.id.equals(send.getTag()))setIcon(send,result);
     if(aliasPage!=null)aliasPage.iconLoaded(e.id,result);
    });
   });
-  return icon;
  }
  void setIcon(ImageView view,Drawable icon){
   if(view==null||icon==null)return;
