@@ -22,6 +22,18 @@ class SearchCheck {
   check(0,"map","map,maps,amap");check(0,"maps","maps");check(0,"mark","");
   check(1,"ma","mark");check(1,"m","mark,amy");check(1,"904","amy,mark");
   check(1,"1234","mark");check(0,"904","");check(1,"zoom","");
+  check(SearchOrder.BOTH,"ma","map,maps,mark,amap");
+  check(SearchOrder.BOTH,"904","amy,mark");
+  check(SearchOrder.BOTH,"","amap,amy,brad,map,maps,mark,zoom");
+  assert SearchOrder.sectionHeight(400,1,12,62,7)==62;
+  assert SearchOrder.sectionHeight(400,12,1,62,7)==338;
+  assert SearchOrder.sectionHeight(400,12,0,62,7)==400;
+  for(int h=0;h<=960;h++)for(int n:new int[]{0,1,3,100})for(int m:new int[]{0,1,3,100}){
+   int apps=SearchOrder.sectionHeight(h,n,m,62,7);
+   int contacts=SearchOrder.sectionHeight(h,m,n,62,7);
+   assert apps+contacts<=h;
+   if(h>=124&&n>0&&m>0)assert apps>=62&&contacts>=62;
+  }
   String renamed=SearchOrder.displayName("Maps","  Travel  ");
   assert renamed.equals("Travel");
   assert PanelState.initial(renamed,"travel")==19;

@@ -1,6 +1,6 @@
 package com.jayflyhigh.indexlauncher;
 import android.app.*;
-import java.io.IOException;
+
 import android.content.*;
 import android.content.pm.*;
 import android.database.*;
@@ -24,15 +24,12 @@ public class Home extends Activity {
  int accent=0xffb8edac,tint=0xff36553e,mode,letter=-1;
  boolean edit,search;
  LinearLayout root,clock,header,actions,bar,settings;
- FrameLayout safe,panel;
- WallpaperView wallpaper;
+ FrameLayout safe;
  LinearLayout results;
- TextView choosePhoto,clearPhoto;
  ScrollView settingsPage;
- static final int PHOTO=312;
- static final ExecutorService photoWorker=Executors.newSingleThreadExecutor();
- int photoToken;
- boolean hasImage;
+ TextView contactTitle,appTitle;
+ ListView contactList;
+ boolean combined(){return search&&!lettersVisible;}
  Pad keys;
  View globe;
  EditText field;
@@ -76,7 +73,7 @@ public class Home extends Activity {
  TextView[] buttons=new TextView[GridSpec.COUNT];
  SharedPreferences prefs;
  ExecutorService worker=Executors.newSingleThreadExecutor();
- ArrayList<Entry> all=new ArrayList<>(),shown=new ArrayList<>();
+ ArrayList<Entry> all=new ArrayList<>(),shown=new ArrayList<>(),contactRows=new ArrayList<>();
  Map<String,Drawable> icons=new HashMap<>();
  Set<String> loading=new HashSet<>();
  Entry selected;
@@ -115,22 +112,10 @@ public class Home extends Activity {
   if(actions.getChildCount()>0)p.leftMargin=dp(10);
   actions.addView(button,p);
  }
- FrameLayout resizeTools;
- float topGap,bottomGap;
- int resizeRoom;
- boolean resizing;
  final Pull pull=new Pull();
  boolean consumedPull,lettersVisible;
  public boolean dispatchTouchEvent(MotionEvent ev){
   int a=ev.getActionMasked();
-  if(resizing){
-   if(a==MotionEvent.ACTION_DOWN){
-    Rect frame=new Rect();
-    panel.getGlobalVisibleRect(frame);
-    if(!frame.contains((int)ev.getRawX(),(int)ev.getRawY()))finishResize();
-   }
-   if(resizing)return super.dispatchTouchEvent(ev);
-  }
   if(a==MotionEvent.ACTION_DOWN){
    consumedPull=false;pull.reset();
    if(!search&&root.getVisibility()==VISIBLE&&ev.getY()>=safe.getPaddingTop()){
@@ -186,9 +171,7 @@ public class Home extends Activity {
     }
    }
   }
-  topGap=prefs.getFloat("wallTop",0);
-  bottomGap=prefs.getFloat("wallBottom",0);
-  safe=new FrameLayout(this);safe.setBackgroundColor(0xff0a0b0d);
+  safe=new FrameLayout(this);
   root=new LinearLayout(this){
    protected void onMeasure(int ws,int hs){
     int w=MeasureSpec.getSize(ws),h=MeasureSpec.getSize(hs);
@@ -197,14 +180,7 @@ public class Home extends Activity {
     GridSpec old=keys.spec;keys.spec=new GridSpec(w,Math.max(0,h-reserve),dp(6),dp(56));
     if(old==null||old.shortcutHeight!=keys.spec.shortcutHeight||old.keyHeight!=keys.spec.keyHeight||old.size!=keys.spec.size||old.gap!=keys.spec.gap)keys.forceLayout();
     clock.setVisibility(!edit&&!search&&h-keys.spec.padHeight(lettersVisible)-keyGap>=dp(220)?VISIBLE:GONE);
-    // Reserve the clock, gap and keys before sizing the wallpaper.
-    boolean showClock=clock.getVisibility()==VISIBLE;
-    resizeRoom=showClock&&wallpaper.getVisibility()==VISIBLE
-      ?PanelState.resizeRoom(h,keys.spec.padHeight(lettersVisible),clock.getLayoutParams().height,keyGap,dp(152)):0;
-    int top=Math.round(resizeRoom*topGap);
-    int bottom=Math.min(resizeRoom-top,Math.round(resizeRoom*bottomGap));
-    setPadding(0,showClock?top:dp(6),0,0);
-    ((LinearLayout.LayoutParams)panel.getLayoutParams()).bottomMargin=bottom;
+    setPadding(0,clock.getVisibility()==VISIBLE?0:dp(6),0,0);
     super.onMeasure(ws,hs);
    }
   };
@@ -237,37 +213,36 @@ public class Home extends Activity {
   battery.setCompoundDrawablesRelative(null,null,batteryIcon,null);
   addClockItem(battery,END,WHITE,14,30);
   root.addView(clock,-1,dp(24));
-  panel=new FrameLayout(this);
-  panel.setBackground(shape(0xff14171c,20));panel.setClipToOutline(true);
-  GradientDrawable border=shape(Color.TRANSPARENT,20);
-  border.setStroke(dp(1),0xff606873);panel.setForeground(border);
-  grow(root,panel);
-  wallpaper=new WallpaperView();
-  wallpaper.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-  panel.addView(wallpaper,-1,-1);
-  results=box(true);results.setGravity(BOTTOM);results.setPadding(dp(9),dp(5),dp(9),dp(9));
-  panel.addView(results,-1,-1);
-  resizeTools=new FrameLayout(this);
-  resizeTools.setVisibility(GONE);
-  resizeTools.setOnClickListener(v->finishResize());
-  resizeTools.setBackgroundColor(0x33000000);
-  panel.addView(resizeTools,-1,-1);
-  addHandle(true);addHandle(false);
-  LinearLayout controls=box(false);
-  controls.addView(action("Reset",v->{topGap=bottomGap=0;root.requestLayout();saveFrame();}),dp(80),dp(48));
-  LinearLayout.LayoutParams done=lp(dp(80),dp(48));done.leftMargin=dp(10);
-  controls.addView(action("Done",v->finishResize()),done);
-  resizeTools.addView(controls,new FrameLayout.LayoutParams(-2,-2,CENTER));
+  results=new LinearLayout(this){
+   @Override protected void onMeasure(int ws,int hs){
+    if(combined()){
+     int available=MeasureSpec.getSize(hs)-getPaddingTop()-getPaddingBottom();
+     if(header.getVisibility()==VISIBLE)available-=header.getLayoutParams().height;
+     if(contactTitle.getVisibility()==VISIBLE)available-=dp(30);
+     if(appTitle.getVisibility()==VISIBLE)available-=dp(30);
+     available=Math.max(0,available);
+     int contacts=SearchOrder.sectionHeight(available,contactRows.size(),shown.size(),dp(62),dp(7));
+     contactList.getLayoutParams().height=contacts;
+     list.getLayoutParams().height=SearchOrder.sectionHeight(available,shown.size(),contactRows.size(),dp(62),dp(7));
+    }else list.getLayoutParams().height=-2;
+    super.onMeasure(ws,hs);
+   }
+  };
+  results.setOrientation(LinearLayout.VERTICAL);results.setGravity(BOTTOM);results.setPadding(0,0,0,dp(4));
+  grow(root,results);
   header=box(false);results.addView(header,-1,dp(62));
-  list=new ResultList();list.setDivider(new ColorDrawable(0));list.setDividerHeight(dp(7));list.setVerticalScrollBarEnabled(false);list.setAdapter(adapter);
-  results.addView(list,-1,-2);
-  list.addOnLayoutChangeListener((v,l,t,r,bottom,ol,ot,or,ob)->{
+  contactTitle=text("Contacts",14,0xffb1caff);results.addView(contactTitle,-1,dp(30));
+  contactList=new ListView(this);contactList.setStackFromBottom(true);
+  setupList(contactList,contactAdapter);
+  appTitle=text("Apps",14,0xffb8edac);results.addView(appTitle,-1,dp(30));
+  list=new ResultList();setupList(list,adapter);
+  for(ListView rows:new ListView[]{list,contactList})rows.addOnLayoutChangeListener((v,l,t,r,bottom,ol,ot,or,ob)->{
    if(search&&selected==null&&bottom-t!=ob-ot)list.post(this::anchorBest);
   });
   actions=box(false);actions.setPadding(dp(4),0,dp(4),0);root.addView(actions,-1,dp(48));
   bar=box(false);bg(bar,TILE,16);field=new EditText(this);field.setSingleLine();field.setTextSize(16);field.setTextColor(WHITE);field.setHintTextColor(0xffd7dbe2);field.setBackground(null);field.setPadding(dp(14),0,0,0);field.setImeOptions(EditorInfo.IME_ACTION_SEARCH|EditorInfo.IME_FLAG_NO_EXTRACT_UI);grow(bar,field);
   field.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int b,int c){}public void onTextChanged(CharSequence s,int a,int b,int c){}public void afterTextChanged(Editable e){query=e.toString().trim();updateGlobe();if(search){list.keepPlace=false;selected=null;refresh();anchorBest();}}});
-  field.setOnEditorActionListener((v,id,e)->{if(!shown.isEmpty())open(shown.get(0));return true;});
+  field.setOnEditorActionListener((v,id,e)->{if(!shown.isEmpty())open(shown.get(0));else if(!contactRows.isEmpty())open(contactRows.get(0));return true;});
   TextView clear=text("×",25,WHITE);clear.setGravity(CENTER);
   clear.setContentDescription("Clear search");
   clear.setOnClickListener(v->{
@@ -318,19 +293,12 @@ public class Home extends Activity {
   OnLongClickListener hold=v->{
    if(search)return false;
    if(edit){pick(letter);return true;}
-   if((v==results||v==header)&&wallpaper.getVisibility()==VISIBLE){
-    if(resizeRoom==0){toast("More screen height is needed to resize");return true;}
-    pull.reset();resizing=true;
-    results.setVisibility(INVISIBLE);resizeTools.setVisibility(VISIBLE);
-    return true;
-   }
    openSettings();return true;
   };
   for(View v:new View[]{root,results,clock,header,keys,safe}){
    v.setOnLongClickListener(hold);
    v.setOnClickListener(t->{
-    if(edit){pick(letter);return;}
-    if(t==results&&!search&&letter<0&&!hasImage)chooseImage();
+    if(edit)pick(letter);
    });
   }
   settings=box(true);settings.setPadding(0,dp(6),0,0);
@@ -345,139 +313,29 @@ public class Home extends Activity {
   settings.addView(status,-1,dp(68));
   TextView caption=text("Wallpaper",17,WHITE);caption.setGravity(START|BOTTOM);
   settings.addView(caption,-1,dp(48));
-  settings.addView(text("Inside the frame above the alphabet",13,MUTED),-1,dp(34));
-  choosePhoto=action("Choose image",v->chooseImage());
-  clearPhoto=action("Remove wallpaper",v->photo(null,true));
-  settings.addView(choosePhoto,-1,dp(52));
-  LinearLayout.LayoutParams clearLp=lp(-1,dp(48));clearLp.topMargin=dp(10);
-  settings.addView(clearPhoto,clearLp);clearPhoto.setVisibility(GONE);
+  LinearLayout.LayoutParams change=lp(-1,dp(52));change.topMargin=dp(12);
+  settings.addView(action("Change home wallpaper",v->PanelImage.choose(this)),change);
   settingsPage=new ScrollView(this);settingsPage.addView(settings,-1,-2);
   settingsPage.setVisibility(GONE);safe.addView(settingsPage,-1,-1);
-  setContentView(safe);refresh();safe.post(this::applyStatus);photo(null,false);
+  setContentView(safe);refresh();safe.post(this::applyStatus);
  }
- void chooseImage(){
-  Intent get=new Intent(Intent.ACTION_GET_CONTENT).setType("image/*");
-  Intent gallery=new Intent(Intent.ACTION_PICK).setDataAndType(
-    android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,"image/*");
-  Intent files=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
-  Intent chooser=Intent.createChooser(get,"Choose wallpaper from");
-  chooser.putExtra(Intent.EXTRA_ALTERNATE_INTENTS,new Intent[]{gallery,new Intent(Intent.ACTION_PICK).setType("image/*"),files});
-  try{startActivityForResult(chooser,PHOTO);}
-  catch(ActivityNotFoundException|SecurityException e){
-   try{startActivityForResult(files,PHOTO);}
-   catch(ActivityNotFoundException|SecurityException unavailable){toast("No image picker available");}
-  }
- }
- protected void onActivityResult(int request,int result,Intent data){
-  super.onActivityResult(request,result,data);
-  if(request!=PHOTO||result!=RESULT_OK)return;
-  Uri uri=data==null?null:data.getData();
-  ClipData clip=data==null?null:data.getClipData();
-  if(uri==null&&clip!=null&&clip.getItemCount()>0)uri=clip.getItemAt(0).getUri();
-  if(uri==null||!ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())){
-   toast("Unable to read image. Try another gallery or Files.");
-   return;
-  }
-  photo(uri,false);
- }
- void photo(Uri uri,boolean remove){
-  int token=++photoToken;
-  if(uri!=null||remove){choosePhoto.setText("Updating…");choosePhoto.setEnabled(false);clearPhoto.setEnabled(false);}
-  photoWorker.execute(()->{
-   Bitmap next=null;boolean failed=false;
-   try{
-    if(remove)PanelImage.remove(this);
-    else next=uri==null?PanelImage.load(this):PanelImage.save(this,uri);
-   }catch(IOException|RuntimeException|OutOfMemoryError ex){failed=true;}
-   Bitmap image=next;boolean error=failed;
-   runOnUiThread(()->{
-    if(isDestroyed()||token!=photoToken)return;
-    if(error)toast("Unable to load wallpaper. Try another image.");
-    else{
-     wallpaper.setImageBitmap(image);hasImage=image!=null;
-     if(uri!=null||remove)closeSettings();
-     updatePanel();
-    }
-    choosePhoto.setEnabled(true);clearPhoto.setEnabled(true);
-    choosePhoto.setText(hasImage?"Change image":"Choose image");
-    clearPhoto.setVisibility(hasImage?VISIBLE:GONE);
-   });
-  });
- }
- // Keep the top of the photo fixed as the frame changes height.
- class WallpaperView extends ImageView {
-  final Matrix transform=new Matrix();
-  WallpaperView(){super(Home.this);setScaleType(ScaleType.MATRIX);}
-  @Override public void setImageBitmap(Bitmap image){
-   super.setImageBitmap(image);
-   fitTop();
-  }
-  @Override protected void onSizeChanged(int w,int h,int oldW,int oldH){
-   super.onSizeChanged(w,h,oldW,oldH);
-   fitTop();
-  }
-  void fitTop(){
-   Drawable image=getDrawable();
-   if(image==null||getWidth()==0||getHeight()==0)return;
-   int w=image.getIntrinsicWidth(),h=image.getIntrinsicHeight();
-   if(w<=0||h<=0)return;
-   float scale=PanelState.coverScale(w,h,getWidth(),getHeight());
-   transform.setScale(scale,scale);
-   transform.postTranslate((getWidth()-w*scale)/2f,0);
-   setImageMatrix(transform);
-  }
- }
- void saveFrame(){
-  prefs.edit().putFloat("wallTop",topGap).putFloat("wallBottom",bottomGap).apply();
- }
- void finishResize(){
-  if(!resizing)return;
-  resizing=false;saveFrame();
-  resizeTools.setVisibility(GONE);results.setVisibility(VISIBLE);
- }
- void addHandle(boolean top){
-  FrameLayout handle=new FrameLayout(this);
-  handle.setContentDescription(top?"Drag top edge":"Drag bottom edge");
-  View grip=new View(this);
-  GradientDrawable pill=shape(WHITE,5);pill.setStroke(dp(2),0xff252930);
-  grip.setBackground(pill);
-  handle.addView(grip,new FrameLayout.LayoutParams(dp(68),dp(9),CENTER));
-  resizeTools.addView(handle,new FrameLayout.LayoutParams(-1,dp(48),top?TOP:BOTTOM));
-  handle.setOnTouchListener(new View.OnTouchListener(){
-   float startY,initial;
-   public boolean onTouch(View v,MotionEvent e){
-    switch(e.getActionMasked()){
-     case MotionEvent.ACTION_DOWN:
-      startY=e.getRawY();initial=top?topGap:bottomGap;break;
-     case MotionEvent.ACTION_MOVE:
-     case MotionEvent.ACTION_UP:
-      float value=PanelState.drag(initial,top?bottomGap:topGap,e.getRawY()-startY,resizeRoom,top);
-      if(top)topGap=value;else bottomGap=value;
-      root.requestLayout();
-      if(e.getActionMasked()==MotionEvent.ACTION_UP)saveFrame();
-      break;
-     case MotionEvent.ACTION_CANCEL:
-      if(top)topGap=initial;else bottomGap=initial;
-      root.requestLayout();break;
-    }
-    return true;
-   }
-  });
+ void setupList(ListView view,BaseAdapter rows){
+  view.setDivider(new ColorDrawable(0));view.setDividerHeight(dp(7));
+  view.setVerticalScrollBarEnabled(false);view.setAdapter(rows);
+  results.addView(view,-1,-2);
  }
  void updatePanel(){
-  boolean showImage=PanelState.wallpaper(hasImage,search,edit,shown.isEmpty());
-  if(!showImage)finishResize();
-  wallpaper.setVisibility(showImage?VISIBLE:GONE);
-  header.setBackground(showImage?shape(0xe6101318,14):null);
-  int inset=showImage?dp(8):0;header.setPadding(inset,0,inset,0);
+  boolean opaque=search||edit||!shown.isEmpty()||settingsPage.getVisibility()==VISIBLE;
+  header.setBackground(!opaque&&header.getVisibility()==VISIBLE?shape(0xbb101318,14):null);
+  safe.setBackgroundColor(opaque?0xff0a0b0d:0x33000000);
  }
  void openSettings(){
   if(edit)pick(letter);
   settingsPage.scrollTo(0,0);
   settingsPage.setVisibility(VISIBLE);
-  root.setVisibility(GONE);
+  root.setVisibility(GONE);updatePanel();
  }
- void closeSettings(){settingsPage.setVisibility(GONE);root.setVisibility(VISIBLE);safe.requestApplyInsets();}
+ void closeSettings(){settingsPage.setVisibility(GONE);root.setVisibility(VISIBLE);updatePanel();safe.requestApplyInsets();}
  void applyStatus(){
   boolean on=prefs.getBoolean("showStatus",true);
   if(Build.VERSION.SDK_INT>=30){
@@ -544,6 +402,7 @@ public class Home extends Activity {
  void permission(){requestPermissions(new String[]{android.Manifest.permission.READ_CONTACTS},1);}
  public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);load();}
  void addClockItem(TextView v,int alignment,int color,int maxSize,int weight){
+  v.setShadowLayer(dp(3),0,dp(1),Color.BLACK);
   v.setSingleLine(true);v.setEllipsize(TextUtils.TruncateAt.END);v.setIncludeFontPadding(false);
   v.setGravity(CENTER_VERTICAL|alignment);v.setTextColor(color);
   v.setAutoSizeTextTypeUniformWithConfiguration(dp(10),Math.max(dp(10)+1,dp(maxSize)),1,android.util.TypedValue.COMPLEX_UNIT_PX);
@@ -603,12 +462,12 @@ public class Home extends Activity {
   });
  }
  void pick(int l){
-  finishResize();
   list.keepPlace=false;letter=l;selected=null;edit=search=false;
   ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(field.getWindowToken(),0);
   field.setText("");field.clearFocus();refresh();list.setSelection(0);
  }
  void anchorBest(){
+  if(combined()&&!list.keepPlace&&!contactRows.isEmpty())contactList.setSelection(contactRows.size()-1);
   if(search&&!list.keepPlace&&!shown.isEmpty())list.setSelection(shown.size()-1);
  }
  void updateGlobe(){
@@ -630,14 +489,14 @@ public class Home extends Activity {
   launch(request);
  }
  void startSearch(){
-  field.setHint(mode==0?"Search apps":"Search contacts or numbers");
+  field.setHint(!lettersVisible?"Search apps or contacts":mode==0?"Search apps":"Search contacts or numbers");
   list.keepPlace=false;edit=false;search=true;selected=null;refresh();anchorBest();focusSearch();
  }
  void focusSearch(){
   field.requestFocus();
   field.post(()->((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(field,InputMethodManager.SHOW_IMPLICIT));
  }
- public void onBackPressed(){if(resizing){finishResize();return;}if(settingsPage.getVisibility()==VISIBLE){closeSettings();return;}if(selected!=null){selected=null;refresh();}else if(edit||search)pick(letter);else if(letter>=0)pick(-1);else if(lettersVisible)setLettersVisible(false);}
+ public void onBackPressed(){if(settingsPage.getVisibility()==VISIBLE){closeSettings();return;}if(selected!=null){selected=null;refresh();}else if(edit||search)pick(letter);else if(letter>=0)pick(-1);else if(lettersVisible)setLettersVisible(false);}
  void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
  void launch(Intent i){try{startActivity(i);}catch(RuntimeException ex){toast("No available app for this action");}}
  void openApp(Entry e){
@@ -719,49 +578,63 @@ public class Home extends Activity {
    if(selected!=null){selected=null;refresh();}
    openApp(e);return;
   }
+  if(combined())list.keepPlace=true;
   selected=selected==e?null:e;refresh();
  }
  void star(Entry e){prefs.edit().putBoolean(e.id,!e.star()).putBoolean("usedFavorites",true).apply();selected=null;refresh();}
  void refresh(){
   accent=mode==0?0xffb8edac:0xffb1caff;tint=mode==0?0xff36553e:0xff354e75;
-  boolean[] dots=new boolean[GridSpec.HASH+1];shown.clear();
-  String q=fold(query),digits=mode==1&&query.matches("[+0-9(). -]+")?query.replaceAll("[^0-9]",""):"";
+  boolean[] dots=new boolean[GridSpec.HASH+1];shown.clear();contactRows.clear();
+  String q=fold(query),digits=(combined()||mode==1)&&query.matches("[+0-9(). -]+")?query.replaceAll("[^0-9]",""):"";
   for(Entry e:all){
-   if(e.type!=mode)continue;
+   if(!combined()&&e.type!=mode)continue;
    boolean favorite=e.star();if(favorite&&e.initial>=0&&e.initial<dots.length)dots[e.initial]=true;
    if(search){
-    e.rank=SearchOrder.rank(mode,e.type,e.norm,e.phoneDigits,q,digits);
-    if(e.rank>=0)shown.add(e);
+    e.rank=SearchOrder.rank(combined()?SearchOrder.BOTH:mode,e.type,e.norm,e.phoneDigits,q,digits);
+    if(e.rank>=0)(combined()&&e.type==1?contactRows:shown).add(e);
    }else if(PanelState.matches(letter,e.initial,edit,favorite))shown.add(e);
   }
-  if(search&&!q.isEmpty())Collections.sort(shown,(a,b)->Integer.compare(a.rank,b.rank));
-  // Reloading packages creates new entries. Drop selections that disappeared.
-  if(selected!=null&&!shown.contains(selected)){
-   String id=selected.id;selected=null;
-   for(Entry item:shown)if(item.id.equals(id)){selected=item;break;}
+  if(search&&!q.isEmpty()){
+   Comparator<Entry> byRank=(a,b)->Integer.compare(a.rank,b.rank);
+   Collections.sort(shown,byRank);Collections.sort(contactRows,byRank);
   }
-  if(shown.isEmpty())list.keepPlace=false;
+  // Reloading packages creates new entries. Drop selections that disappeared.
+  if(selected!=null&&!shown.contains(selected)&&!contactRows.contains(selected)){
+   String id=selected.id;selected=null;
+   for(Entry item:combined()&&id.startsWith("tel:")?contactRows:shown)if(item.id.equals(id)){selected=item;break;}
+  }
+  if(shown.isEmpty()&&contactRows.isEmpty())list.keepPlace=false;
+  boolean contacts=!contactRows.isEmpty();
+  contactTitle.setVisibility(contacts?VISIBLE:GONE);
+  contactList.setVisibility(contacts?VISIBLE:GONE);
+  appTitle.setVisibility(combined()&&!shown.isEmpty()?VISIBLE:GONE);
+  list.setVisibility(combined()&&shown.isEmpty()?GONE:VISIBLE);
   list.restorePending=list.keepPlace;
   list.setStackFromBottom(search);
   for(int i=0;i<GridSpec.COUNT;i++){
    Key k=(Key)buttons[i];k.dot=i<dots.length&&dots[i];
    k.setVisibility(lettersVisible||i==GridSpec.SEARCH?VISIBLE:GONE);
    boolean active=i==GridSpec.TOGGLE;
-   boolean bright=i==GridSpec.SEARCH||i==letter;
+   boolean bright=(lettersVisible&&i==GridSpec.SEARCH)||i==letter;
    bg(k,active?tint:bright?accent:TILE,7);
    k.setTextColor(active?accent:bright?0xff121616:k.dot?WHITE:0xffe8ebf0);
    k.setSelected(i==letter);
    k.setContentDescription(i==GridSpec.TOGGLE?(mode==0?"Apps active. Switch to Contacts":"Contacts active. Switch to Apps"):
-     i==GridSpec.SEARCH?(mode==0?"Search apps":"Search contacts"):(i==GridSpec.HASH?"Numbers and symbols":k.getText())+(k.dot?", has favorites":""));
+     i==GridSpec.SEARCH?(!lettersVisible?"Search apps and contacts":mode==0?"Search apps":"Search contacts"):(i==GridSpec.HASH?"Numbers and symbols":k.getText())+(k.dot?", has favorites":""));
    k.invalidate();
   }
   header.removeAllViews();actions.removeAllViews();
-  boolean need=mode==1&&!allowed();
+  boolean need=(combined()||mode==1)&&!allowed();
   boolean displayHeader=(lettersVisible||search)&&PanelState.header(search,edit,need,letter,prefs.getBoolean("usedFavorites",false));
+  if(combined())displayHeader=need||(!contacts&&shown.isEmpty());
   header.setVisibility(displayHeader?VISIBLE:GONE);
   if(displayHeader){
    String title=need?"Contacts":search?(mode==0?"Apps":"Contacts"):edit?"Choose favorites":"Choose a letter";
    String sub=!ready?"Loading…":need?"Allow access to choose contacts":search?(shown.isEmpty()?"No matches":query.isEmpty()?"All "+(mode==0?"apps":"contacts")+" · "+shown.size():shown.size()+(shown.size()==1?" match":" matches")):edit?(shown.isEmpty()?"No matches for this letter":""):"Tap a letter or hold it to edit favorites";
+   if(combined()){
+    title=need?"Include contacts":ready?"No matches":"Loading…";
+    sub="";
+   }
    LinearLayout titles=box(true);titles.setGravity(CENTER_VERTICAL);
    titles.addView(text(title,17,WHITE),-1,dp(26));
    if(!sub.isEmpty())titles.addView(text(sub,12,MUTED),-1,dp(21));
@@ -777,11 +650,14 @@ public class Home extends Activity {
    String d=p.replaceAll("[^0-9]","");String international=d.length()==10&&!p.startsWith("+")?"1"+d:d;
    TextView wa=action("WhatsApp",v->launch(new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/"+international)).setPackage("com.whatsapp")));wa.setTextColor(0xff61dc93);shortcutButton(wa);
   }
-  actions.setVisibility(selected==null?GONE:VISIBLE);bar.setVisibility(search?VISIBLE:GONE);keys.setVisibility(search?GONE:VISIBLE);root.requestLayout();adapter.notifyDataSetChanged();
+  actions.setVisibility(selected==null?GONE:VISIBLE);bar.setVisibility(search?VISIBLE:GONE);keys.setVisibility(search?GONE:VISIBLE);root.requestLayout();adapter.notifyDataSetChanged();contactAdapter.notifyDataSetChanged();
  }
- BaseAdapter adapter=new BaseAdapter(){
-  public int getCount(){return shown.size();}
-  public Entry getItem(int i){return shown.get(SearchOrder.index(search,shown.size(),i));}
+ final BaseAdapter adapter=new Rows(shown),contactAdapter=new Rows(contactRows);
+ class Rows extends BaseAdapter {
+  final ArrayList<Entry> entries;
+  Rows(ArrayList<Entry> entries){this.entries=entries;}
+  public int getCount(){return entries.size();}
+  public Entry getItem(int i){return entries.get(SearchOrder.index(search,entries.size(),i));}
   public long getItemId(int i){return i;}
   public View getView(int i,View old,ViewGroup parent){
    Entry e=getItem(i);LinearLayout r=box(false);r.setTag(e);r.setPadding(dp(10),dp(6),dp(4),dp(6));r.setLayoutParams(new AbsListView.LayoutParams(-1,dp(62)));bg(r,e==selected?tint:ROW,15);
