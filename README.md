@@ -1,6 +1,6 @@
 # Index Launcher
 
-A native Android home screen for Android 8.0 and later. Version 1.15 uses a seven-column A–Z grid for one-handed access to favorite apps and contacts.
+A native Android home screen for Android 8.0 and later. Version 1.16 uses a seven-column A–Z grid for one-handed access to favorite apps and contacts.
 
 ## Using the launcher
 

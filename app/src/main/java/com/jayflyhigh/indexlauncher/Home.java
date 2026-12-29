@@ -133,18 +133,20 @@ public class Home extends Activity {
     GridSpec old=keys.spec;keys.spec=new GridSpec(w,Math.max(0,h-reserve),dp(6),dp(56));
     if(old==null||old.shortcutHeight!=keys.spec.shortcutHeight||old.keyHeight!=keys.spec.keyHeight||old.size!=keys.spec.size||old.gap!=keys.spec.gap)keys.forceLayout();
     clock.setVisibility(!edit&&!search&&h-keys.spec.height>=dp(262)?VISIBLE:GONE);
+    // The clock row already centers its text below the safe top edge.
+    setPadding(0,clock.getVisibility()==VISIBLE?0:dp(6),0,0);
     super.onMeasure(ws,hs);
    }
   };
   root.setOrientation(LinearLayout.VERTICAL);
   safe.addView(root,-1,-1);
-  safe.setPadding(dp(16),dp(6),dp(16),dp(16));
+  safe.setPadding(dp(16),0,dp(16),dp(16));
   if(Build.VERSION.SDK_INT>=30){
    getWindow().setDecorFitsSystemWindows(false);
    safe.setOnApplyWindowInsetsListener((v,i)->{
     Insets fixed=i.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.mandatorySystemGestures());
     Insets visible=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.ime());
-    v.setPadding(Math.max(fixed.left,visible.left)+dp(16),Math.max(fixed.top,visible.top)+dp(6),
+    v.setPadding(Math.max(fixed.left,visible.left)+dp(16),Math.max(fixed.top,visible.top),
      Math.max(fixed.right,visible.right)+dp(16),Math.max(fixed.bottom,visible.bottom)+dp(16));
     return WindowInsets.CONSUMED;
    });
@@ -232,7 +234,7 @@ public class Home extends Activity {
     if(t==results&&!search&&letter<0&&!hasImage)chooseImage();
    });
   }
-  settings=box(true);
+  settings=box(true);settings.setPadding(0,dp(6),0,0);
   LinearLayout top=box(false);
   TextView title=text("Launcher settings",22,WHITE);grow(top,title);
   top.addView(action("Done",v->closeSettings()),dp(78),dp(44));
