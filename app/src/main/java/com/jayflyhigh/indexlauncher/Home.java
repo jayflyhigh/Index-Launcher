@@ -680,7 +680,13 @@ public class Home extends Activity {
     TextView avatar=text(e.name.isEmpty()?"?":e.name.substring(0,e.name.offsetByCodePoints(0,1)),18,accent);avatar.setGravity(CENTER);avatar.setBackground(shape(tint,22));r.addView(avatar,dp(40),dp(40));
    }
    LinearLayout lines=box(true);lines.setGravity(CENTER_VERTICAL);lines.setPadding(dp(12),0,0,0);lines.addView(text(e.name,16,WHITE),-1,dp(24));if(e.type==1)lines.addView(text(e.num,13,MUTED),-1,dp(20));grow(r,lines);
-   TextView star=action(e.star()?"★":"☆",v->star(e));star.setTextSize(23);star.setTextColor(e.star()?accent:MUTED);star.setBackground(null);star.setContentDescription((e.star()?"Remove favorite ":"Favorite ")+e.name);r.addView(star,dp(48),dp(48));
+   if(edit){
+    boolean favorite=e.star();
+    TextView star=action(favorite?"★":"☆",v->star(e));
+    star.setTextSize(23);star.setTextColor(favorite?accent:MUTED);star.setBackground(null);
+    star.setContentDescription((favorite?"Remove favorite ":"Favorite ")+e.name);
+    r.addView(star,dp(48),dp(48));
+   }
    r.setOnClickListener(v->open(e));return r;
   }
  };

@@ -1,11 +1,11 @@
 # Index Launcher
 
-A native Android home screen for Android 8.0 and later. Version 1.22 uses a seven-column A–Z grid for one-handed access to favorite apps and contacts.
+A native Android home screen for Android 8.0 and later. Version 1.23 uses a seven-column A–Z grid for one-handed access to favorite apps and contacts.
 
 ## Using the launcher
 
 - Choose Index Launcher as the default Home app in Android settings.
-- Tap a letter for favorites. Tap it again to clear the selection. Hold a letter to edit them. Changes save immediately.
+- Tap a letter for favorites. Tap it again to clear the selection. Hold a letter to edit them. Stars appear only while editing. Changes save immediately.
 - **#** works like a letter for names starting with numbers or symbols. Tap for favorites or hold to edit them. Hold the time and date row for Launcher Settings. The last key switches between Apps and Contacts and shows the destination icon. The full-width Search button below the grid searches the active tab.
 - Open search for the full active list. The closest match sits at the bottom. Enter opens it and the globe sends the typed query to Google in your browser.
 - Hold the wallpaper and drag the top or bottom grip. The bottom edge can extend to just above the letters. The clock, date and battery follow the top edge. The image fills the frame with its top edge visible. Changes save automatically. Tap Done or press Back to finish, or Reset to restore full height.
