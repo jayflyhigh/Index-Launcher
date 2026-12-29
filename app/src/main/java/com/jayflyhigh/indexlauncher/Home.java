@@ -76,13 +76,19 @@ public class Home extends Activity {
  ExecutorService worker=Executors.newSingleThreadExecutor();
  ArrayList<Entry> all=new ArrayList<>(),shown=new ArrayList<>();
  Map<String,Drawable> icons=new HashMap<>();
+ final android.util.LruCache<String,Bitmap> photos=new android.util.LruCache<String,Bitmap>(4*1024*1024){
+  protected int sizeOf(String key,Bitmap value){return value.getAllocationByteCount();}
+ };
  Set<String> loading=new HashSet<>();
  Entry selected;
  String query="";
  int generation;
  boolean ready;
  class Entry {
-  String name,original,id,num,norm;
+  String name,original,id,num,norm,thumbnail;
+  long photoId;
+  boolean photoLoading,photoMissing;
+  final Object avatarTag=new Object();
   ComponentName app;
   int type,initial,rank;String phoneDigits;
   Entry(String n,String phone,ComponentName a){
@@ -434,10 +440,15 @@ public class Home extends Activity {
     ComponentName cn=new ComponentName(a.packageName,a.name);
     if(ids.add(cn.flattenToString()))next.add(new Entry(r.loadLabel(pm).toString(),"",cn));
    }
-   if(allowed())try(Cursor c=getContentResolver().query(Phone.CONTENT_URI,new String[]{Phone.DISPLAY_NAME,Phone.NUMBER},null,null,null)){
+   if(allowed())try(Cursor c=getContentResolver().query(Phone.CONTENT_URI,new String[]{Phone.DISPLAY_NAME,Phone.NUMBER,Phone.PHOTO_THUMBNAIL_URI,Phone.PHOTO_ID},null,null,null)){
     while(c!=null&&c.moveToNext()){
      String n=c.getString(0),p=c.getString(1);if(TextUtils.isEmpty(p))continue;
-     if(ids.add(p))next.add(new Entry(TextUtils.isEmpty(n)?p:n,p,null));
+     if(ids.add(p)){
+      Entry contact=new Entry(TextUtils.isEmpty(n)?p:n,p,null);
+      contact.thumbnail=c.getString(2);
+      contact.photoId=c.getLong(3);
+      next.add(contact);
+     }
     }
    }catch(RuntimeException e){runOnUiThread(()->toast("Contacts could not be loaded"));}
    Collections.sort(next,(a,b)->a.norm.compareTo(b.norm));
@@ -635,6 +646,44 @@ public class Home extends Activity {
   }
   actions.setVisibility(selected==null?GONE:VISIBLE);keys.setVisibility(search?GONE:VISIBLE);root.requestLayout();adapter.notifyDataSetChanged();
  }
+ // Keep the initial visible until the contacts provider returns a usable thumbnail.
+ View contactAvatar(Entry e){
+  FrameLayout circle=new FrameLayout(this);
+  circle.setBackground(shape(tint,20));
+  circle.setClipToOutline(true);
+  TextView initial=text(e.name.isEmpty()?"?":e.name.substring(0,e.name.offsetByCodePoints(0,1)),18,accent);
+  initial.setGravity(CENTER);
+  circle.addView(initial,-1,-1);
+  if(TextUtils.isEmpty(e.thumbnail)||e.photoMissing)return circle;
+  ImageView photo=new ImageView(this);
+  photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+  photo.setTag(e.avatarTag);
+  circle.addView(photo,-1,-1);
+  String key=e.thumbnail+"#"+e.photoId;
+  Bitmap cached=photos.get(key);
+  if(cached!=null)photo.setImageBitmap(cached);
+  else if(!e.photoLoading&&!worker.isShutdown()){
+   e.photoLoading=true;
+   worker.execute(()->{
+    Bitmap decoded=null;
+    try(java.io.InputStream in=getContentResolver().openInputStream(Uri.parse(e.thumbnail))){
+     if(in!=null)decoded=BitmapFactory.decodeStream(in);
+    }catch(java.io.IOException|RuntimeException ignored){
+     // A removed photo or revoked permission leaves the initial in place.
+    }
+    Bitmap result=decoded;
+    runOnUiThread(()->{
+     e.photoLoading=false;
+     if(isDestroyed())return;
+     if(result==null){e.photoMissing=true;return;}
+     photos.put(key,result);
+     ImageView visible=list.findViewWithTag(e.avatarTag);
+     if(visible!=null)visible.setImageBitmap(result);
+    });
+   });
+  }
+  return circle;
+ }
  final BaseAdapter adapter=new Rows();
  class Rows extends BaseAdapter {
   public int getCount(){return display.size();}
@@ -653,7 +702,7 @@ public class Home extends Activity {
       if(visibleIcon!=null)visibleIcon.setImageDrawable(result);}});
     });
    }else{
-    TextView avatar=text(e.name.isEmpty()?"?":e.name.substring(0,e.name.offsetByCodePoints(0,1)),18,accent);avatar.setGravity(CENTER);avatar.setBackground(shape(tint,22));r.addView(avatar,dp(40),dp(40));
+    r.addView(contactAvatar(e),dp(40),dp(40));
    }
    LinearLayout lines=box(true);lines.setGravity(CENTER_VERTICAL);lines.setPadding(dp(12),0,dp(5),0);
    TextView name=text(e.name,16,WHITE);
