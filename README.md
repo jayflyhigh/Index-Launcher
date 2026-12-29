@@ -1,6 +1,6 @@
 # Index Launcher
 
-A native Android home screen for Android 8.0 and later. Version 1.39 groups the alphabet, # key and bottom search bar in a single rounded panel. It displays saved contact photos with initials as a fallback. It shows apps and contacts in rounded rectangles and uses a three-row, nine-column A–Z grid for one-handed access to favorite apps and contacts.
+A native Android home screen for Android 8.0 and later. Version 1.40 groups the alphabet, # key and bottom search bar in a single rounded panel. It displays saved contact photos with initials as a fallback. It shows apps and contacts in rounded rectangles and uses a three-row, nine-column A–Z grid for one-handed access to favorite apps and contacts.
 
 ## Using the launcher
 
@@ -14,7 +14,13 @@ A native Android home screen for Android 8.0 and later. Version 1.39 groups the 
 - The home screen uses Android’s wallpaper. Hold an empty area or the clock and tap Change home wallpaper to open the system picker. Search and favorite editing use a solid background.
 - Swipe down on the home screen, including the letters and Search bar, to open notifications. In search, swipe down on the input bar while the results remain scrollable. On devices that need it, the optional accessibility service opens the notification shade.
 
-Allow contact access in Contacts mode to see contacts. Favorites and custom app names stay in local app storage.
+Allow contact access in Contacts mode to see contacts. Favorites and custom app names stay in local app storage unless you export a backup.
+
+## Backup and Restore
+
+Hold the clock and open **Launcher Settings**. Under **Backup and Restore**, tap **Back up** and choose a private location for the `.indexbackup` file. It includes favorite apps and contact phone numbers, custom app names, the active mode, icon position and status bar preference. The file is unencrypted.
+
+To restore, tap **Restore**, select the file, review the counts and confirm. This replaces the existing launcher configuration. A missing app or contact will appear when its matching app component or phone number is available again. Android permissions, wallpaper, installed apps and the address book are separate from the backup.
 
 ## Build
 

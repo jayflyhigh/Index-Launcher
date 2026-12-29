@@ -346,9 +346,103 @@ public class Home extends Activity {
   settings.addView(caption,-1,dp(48));
   LinearLayout.LayoutParams change=lp(-1,dp(52));change.topMargin=dp(12);
   settings.addView(action("Change home wallpaper",v->PanelImage.choose(this)),change);
+  TextView backupTitle=text("Backup and Restore",17,WHITE);
+  backupTitle.setGravity(START|BOTTOM);
+  settings.addView(backupTitle,-1,dp(48));
+  TextView info=text("Save favorites, custom app names and launcher settings. Backups include favorite contacts’ phone numbers and are not encrypted. Keep the file private.",14,MUTED);
+  info.setSingleLine(false);info.setPadding(0,dp(8),0,dp(12));
+  settings.addView(info,-1,-2);
+  LinearLayout files=box(false);
+  grow(files,action("Back up",v->chooseBackup(true)));
+  files.addView(new Space(this),dp(10),1);
+  grow(files,action("Restore",v->chooseBackup(false)));
+  settings.addView(files,-1,dp(52));
   settingsPage=new ScrollView(this);settingsPage.addView(settings,-1,-2);
   settingsPage.setVisibility(GONE);safe.addView(settingsPage,-1,-1);
   setContentView(safe);refresh();safe.post(this::applyStatus);
+ }
+ static final int SAVE_BACKUP=71,OPEN_BACKUP=72;
+ void chooseBackup(boolean save){
+  Intent intent=new Intent(save?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT);
+  intent.addCategory(Intent.CATEGORY_OPENABLE);
+  intent.setType(save?"application/octet-stream":"*/*");
+  if(save)intent.putExtra(Intent.EXTRA_TITLE,"Index-Launcher-"+java.time.LocalDate.now()+".indexbackup");
+  try{startActivityForResult(intent,save?SAVE_BACKUP:OPEN_BACKUP);}
+  catch(ActivityNotFoundException|SecurityException e){toast("Cannot open the file picker");}
+ }
+ @Override protected void onActivityResult(int request,int result,Intent data){
+  super.onActivityResult(request,result,data);
+  if((request!=SAVE_BACKUP&&request!=OPEN_BACKUP)||result!=RESULT_OK)return;
+  Uri uri=data==null?null:data.getData();
+  if(uri==null||!"content".equals(uri.getScheme())){toast("Choose a file in Android’s file picker");return;}
+  boolean save=request==SAVE_BACKUP;
+  AlertDialog progress=busyDialog(save?"Saving backup…":"Checking backup…");
+  worker.execute(()->{
+   try{
+    if(save){
+     byte[] bytes=LauncherBackup.encode(prefs.getAll());
+     try(java.io.OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
+      if(out==null)throw new java.io.IOException();
+      out.write(bytes);
+     }
+     finishFileTask(progress,()->toast("Launcher backup saved"));
+    }else{
+     Map<String,Object> restored;
+     try(java.io.InputStream in=getContentResolver().openInputStream(uri)){
+      if(in==null)throw new java.io.IOException();
+      restored=LauncherBackup.read(in);
+     }
+     finishFileTask(progress,()->confirmRestore(restored));
+    }
+   }catch(java.io.IOException|RuntimeException e){
+    finishFileTask(progress,()->toast(save?"Could not save backup":"Cannot read this backup. Nothing changed."));
+   }
+  });
+ }
+ AlertDialog busyDialog(String message){
+  return new AlertDialog.Builder(this).setMessage(message).setCancelable(false).show();
+ }
+ void finishFileTask(AlertDialog dialog,Runnable complete){
+  runOnUiThread(()->{
+   if(isFinishing()||isDestroyed())return;
+   dialog.dismiss();
+   complete.run();
+  });
+ }
+ void confirmRestore(Map<String,Object> restored){
+  int apps=0,contacts=0,renames=0;
+  for(String key:restored.keySet()){
+   if(key.startsWith("app:"))apps++;
+   if(key.startsWith("tel:"))contacts++;
+   if(key.startsWith("rename:"))renames++;
+  }
+  String summary="Favorite apps  •  "+apps+"\nFavorite contacts  •  "+contacts+"\nRenamed apps  •  "+renames;
+  new AlertDialog.Builder(this).setTitle("Restore Index Launcher?")
+   .setMessage(summary+"\n\nThis replaces your current favorites, app names and launcher settings. Your apps, contacts and wallpaper stay unchanged.")
+   .setNegativeButton("Cancel",null).setPositiveButton("Restore",(dialog,which)->restoreBackup(restored)).show();
+ }
+ void restoreBackup(Map<String,Object> restored){
+  AlertDialog progress=busyDialog("Restoring launcher…");
+  worker.execute(()->{
+   Map<String,?> previous=prefs.getAll();
+   boolean saved=replaceSettings(restored);
+   // SharedPreferences changes memory even when the disk write fails.
+   boolean reverted=saved||replaceSettings(previous);
+   finishFileTask(progress,()->{
+    if(saved){toast("Launcher restored");recreate();}
+    else toast(reverted?"Restore failed. Previous settings kept.":"Restore failed. Check available storage.");
+   });
+  });
+ }
+ boolean replaceSettings(Map<String,?> values){
+  SharedPreferences.Editor edit=prefs.edit().clear();
+  for(Map.Entry<String,?> item:values.entrySet()){
+   String key=item.getKey();Object value=item.getValue();
+   if(value instanceof Boolean)edit.putBoolean(key,(Boolean)value);
+   else if(value instanceof Integer)edit.putInt(key,(Integer)value);
+   else if(value instanceof String)edit.putString(key,(String)value);
+  }
+  return edit.commit();
  }
  RadioButton sideOption(String label){
   RadioButton option=new RadioButton(this);
