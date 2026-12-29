@@ -32,6 +32,15 @@ class SearchCheck {
   check(1,"1234","mark");check(0,"904","");check(1,"zoom","");
   check(GridSpec.nextMode(0),"ma","mark");
   check(GridSpec.nextMode(1),"ma","map,maps,amap");
+  for(String q:new String[]{"yotube","yuotube","youutube","youtibe","youtubee"}){
+   assert SearchOrder.canSuggest(q);
+   assert SearchOrder.suggestionRank("youtube",q)==3:q;
+  }
+  assert SearchOrder.suggestionRank("jamiemorgan","jamiee")==4;
+  assert SearchOrder.suggestionRank("youtube","yutibe")==-1;
+  assert SearchOrder.suggestionRank("maps","mark")==-1;
+  assert !SearchOrder.canSuggest("ma")&&!SearchOrder.canSuggest("9045551234");
+  assert !SearchOrder.canSuggest("ma1k");
   String index="indexlauncher";
   assert SearchOrder.rank(0,0,index,"","index","")==1;
   assert SearchOrder.rank(0,0,index,"","launcher","")==2;

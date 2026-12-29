@@ -16,6 +16,20 @@ class PanelCheck {
   // A removed or renamed shortcut target must not make the next tap change favorites.
   assert PanelState.appTap(true,true,null,first)==PanelState.AppTap.SELECT;
   int hash=GridSpec.HASH;
+  int[] dots=new int[GridSpec.COUNT];
+  for(int key=0;key<=hash;key++){
+   assert dots[key]==0;
+   PanelState.markFavorite(dots,key,1);
+   assert dots[key]==PanelState.CONTACT_DOT;
+   PanelState.markFavorite(dots,key,0);
+   PanelState.markFavorite(dots,key,0);
+   assert dots[key]==3;
+   dots[key]=0;
+   PanelState.markFavorite(dots,key,0);
+   assert dots[key]==PanelState.APP_DOT;
+  }
+  PanelState.markFavorite(dots,-1,0);
+  for(int f=0;f<16;f++)assert PanelState.canAddHere((f&1)!=0,(f&2)!=0,(f&4)!=0,(f&8)!=0)==(f==11);
   for(String name:new String[]{"1Password","+1 555","@home","#work","🎉 Party","½ Price"}){
    assert PanelState.initial(name,name)==hash;
   }
