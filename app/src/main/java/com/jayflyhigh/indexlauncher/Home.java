@@ -209,7 +209,7 @@ public class Home extends Activity {
   for(int i=0;i<GridSpec.COUNT;i++){
 
    final int j=GridSpec.idAt(i);TextView k=buttons[j]=new Key(j);k.setGravity(CENTER);k.setTextSize(17);k.setOnClickListener(v->{
-    if(j<26)pick(j);
+    if(j<26)pick(PanelState.tapLetter(letter,j));
     else if(j==GridSpec.SEARCH)startSearch();
     else if(j==GridSpec.SETTINGS)openSettings();
     else if(j==GridSpec.TOGGLE){

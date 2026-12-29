@@ -2,6 +2,9 @@ package com.jayflyhigh.indexlauncher;
 class PanelCheck {
  public static void main(String[] args){
   for(int letter=0;letter<26;letter++){
+   assert PanelState.tapLetter(-1,letter)==letter;
+   assert PanelState.tapLetter(letter,letter)==-1;
+   for(int other=0;other<26;other++)if(other!=letter)assert PanelState.tapLetter(letter,other)==other;
    assert !PanelState.header(false,false,false,letter,true);
    assert !PanelState.header(false,false,false,letter,false);
    assert PanelState.header(false,false,true,letter,true);
