@@ -8,19 +8,19 @@
 
 <table>
 <tr>
-<td width="25%"><img src="docs/screenshots/favorites-feature.jpg?gallery=walkthrough1" alt="Forget folders. Tap a letter. Green dots show apps and blue dots show contacts."></td>
-<td width="25%"><img src="docs/screenshots/edit-feature.jpg?gallery=walkthrough1" alt="Your letters. Your favorites. Hold the search bar to edit favorites. Choose a letter and tap a star. Tap the bar or the selected letter to switch between Apps and Contacts."></td>
-<td width="25%"><img src="docs/screenshots/glide-feature.jpg?gallery=walkthrough1" alt="Glide up. Open Camera. Slide from C to Camera and release."></td>
-<td width="25%"><img src="docs/screenshots/contacts-feature.jpg?gallery=walkthrough1" alt="Same letter. Your people. Tap M again to find contacts and choose Call, Message or WhatsApp."></td>
+<td width="33%"><img src="docs/screenshots/favorites-feature.jpg?gallery=walkthrough2" alt="Forget folders. Tap a letter. Green dots show apps and blue dots show contacts."></td>
+<td width="33%"><img src="docs/screenshots/edit-feature.jpg?gallery=walkthrough2" alt="Your letters. Your favorites. Hold the search bar to edit favorites. Choose a letter and tap a star. Tap the bar or the selected letter to switch between Apps and Contacts."></td>
+<td width="33%"><img src="docs/screenshots/glide-feature.jpg?gallery=walkthrough2" alt="Glide up. Open Camera. Slide from C to Camera and release."></td>
 </tr>
-</table>
-
-<table>
 <tr>
-<td width="25%"><img src="docs/screenshots/bottom-search-feature.jpg?gallery=walkthrough1" alt="One bar. Three searches. Tap the bottom bar for apps, tap again for contacts, or use the globe to search the web. The × clears your text."></td>
-<td width="25%"><img src="docs/screenshots/typo-feature.jpg?gallery=walkthrough1" alt="Misspelled? Still a match. Typing myaa suggests Maya."></td>
-<td width="25%"><img src="docs/screenshots/alias-setup-feature.jpg?gallery=walkthrough1" alt="Your apps. Your aliases. In Alias Search, choose an app and use its default alias when available, or enter a custom search URL and tap Save."></td>
-<td width="25%"><img src="docs/screenshots/alias-feature.jpg?gallery=walkthrough1" alt="Search inside your apps. Use the magnifier beside YouTube to search from Index."></td>
+<td width="33%"><img src="docs/screenshots/contacts-feature.jpg?gallery=walkthrough2" alt="Same letter. Your people. Tap M again to find contacts and choose Call, Message or WhatsApp."></td>
+<td width="33%"><img src="docs/screenshots/bottom-search-feature.jpg?gallery=walkthrough2" alt="One bar. Three searches. Tap the bottom bar for apps, tap again for contacts, or use the globe to search the web. The × clears your text."></td>
+<td width="33%"><img src="docs/screenshots/typo-feature.jpg?gallery=walkthrough2" alt="Misspelled? Still a match. Typing myaa suggests Maya."></td>
+</tr>
+<tr>
+<td width="33%"><img src="docs/screenshots/alias-setup-feature.jpg?gallery=walkthrough2" alt="Your apps. Your aliases. In Alias Search, choose an app and use its default alias when available, or enter a custom search URL and tap Save."></td>
+<td width="33%"><img src="docs/screenshots/alias-feature.jpg?gallery=walkthrough2" alt="Search inside your apps. Use the magnifier beside YouTube to search from Index."></td>
+<td width="33%"><img src="docs/screenshots/coming-soon-feature.jpg" alt="More Features Coming Soon. Mystery app tiles rise from a glowing gift box."></td>
 </tr>
 </table>
 
