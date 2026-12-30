@@ -4,6 +4,11 @@ import java.util.*;
 class AliasCheck {
  public static void main(String[] args)throws IOException{
   String url="https://www.youtube.com/results?search_query={query}";
+  String app="app:youtube",site="website:youtube";
+  for(String target:new String[]{null,app,site,null}){
+   assert AliasSearch.isTarget(target,new String(app))==app.equals(target);
+   assert AliasSearch.isTarget(target,new String(site))==site.equals(target);
+  }
   int templates=0;
   for(String pkg:AliasSearch.packages()){
    List<String> probes=new ArrayList<>();

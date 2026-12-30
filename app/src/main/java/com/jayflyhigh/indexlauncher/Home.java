@@ -1573,7 +1573,7 @@ public class Home extends Activity {
    }
    if(showLookup(e)){
     LookupButton button=new LookupButton();
-    button.showMode(aliasMode);
+    button.showMode(AliasSearch.isTarget(alias==null?null:alias.id,e.id));
     button.setContentDescription("Lookup in "+e.name);
     button.setOnClickListener(v->startAlias(e));
     r.addView(button,dp(LOOKUP_WIDTH),dp(48));
