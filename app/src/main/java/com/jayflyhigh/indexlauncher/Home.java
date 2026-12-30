@@ -1104,7 +1104,7 @@ public class Home extends Activity {
  }
  void styleSearchBar(){
   boolean scoped=alias!=null,neutral=!edit&&!search&&!scoped&&!aliasMode&&letter<0;
-  String hint=neutral?"Search apps and contacts":edit?"Edit Favorites":scoped?"Search in "+alias.name:aliasMode?"Find an app or website":mode==0?"Search apps":"Search contacts";
+  String hint=neutral?"Start Searching":edit?"Edit Favorites":scoped?"Search in "+alias.name:aliasMode?"Lookup anything":mode==0?"Search apps":"Search contacts";
   prompt.setText(hint);field.setHint(hint);
   boolean typing=search||scoped;
   prompt.setVisibility(typing?GONE:VISIBLE);field.setVisibility(typing?VISIBLE:GONE);
