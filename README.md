@@ -1,14 +1,28 @@
 # Index Launcher
 
-A native Android home screen for Android 8.0 and later. Version 1.65 shows the time, date and battery level in a compact, rounded header with vertical dividers. A white battery outline switches to a white plug whenever external power is connected, including at full charge. The percentage stays visible. It groups the alphabet, # key and bottom search bar in a single rounded panel. It displays saved contact photos with initials as a fallback. It shows apps and contacts in rounded rectangles and uses a three-row, nine-column A–Z grid for one-handed access to favorite apps and contacts.
+**Fast Favorites** for Android 8.0 and up. Tap a letter to see your favorite apps or contacts, or slide from the letter to open a favorite in one gesture.
 
-## Screen previews
+[Download Index Launcher 1.66](https://github.com/jayflyhigh/Index-Launcher/releases/download/v1.66/Index-Launcher-1.66.apk) · [Release notes](https://github.com/jayflyhigh/Index-Launcher/releases/tag/v1.66)
 
-| Home | App shortcuts | Contact shortcuts |
+## What’s new in 1.66
+
+**Press Back once to hide the keyboard.** Your search stays open with the same query, so you can scroll through more results. Press **Back** again to return home. If the keyboard is already closed, one press takes you home. Open shortcuts close first.
+
+| Search for “c” | First Back · Browse results | Second Back · Home |
 | :---: | :---: | :---: |
-| ![Waterfall wallpaper above the three-row alphabet and Apps search bar](docs/screenshots/home.jpg) | ![Favorites under C with Camera shortcuts and the Alias Search icon beside Chrome](docs/screenshots/apps.jpg) | ![Favorites under M with Call, Message and WhatsApp for the selected contact](docs/screenshots/contacts.jpg) |
+| ![Apps matching c above the keyboard](docs/screenshots/typing-166.jpg) | ![The same query with more room for matches](docs/screenshots/results-166.jpg) | ![Waterfall home screen with the alphabet, favorite dots and charcoal search bar](docs/screenshots/home-166.jpg) |
 
-*Illustrated previews of Index Launcher 1.54 with a waterfall wallpaper and sample contacts.*
+*Illustrated previews of version 1.66. App icons, keyboard and wallpaper vary by device.*
+
+## Quick gestures
+
+| To do this | Try this |
+| --- | --- |
+| Switch between Apps and Contacts | Tap the selected letter again. The category stays selected as you move to other letters. |
+| Switch while searching | Tap the active search field, or press Space when it’s empty. |
+| Set favorites | Hold the home search bar or tap an empty letter’s favorites message. Green dots mark apps and blue dots mark contacts. |
+| Open contact details | Hold a contact’s name. |
+| Search inside an app | Tap its magnifier, type a query, then tap the app icon in the bar. Set up links in **Launcher Settings → Alias Search**. |
 
 ## Using the launcher
 
