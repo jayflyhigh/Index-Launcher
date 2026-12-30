@@ -513,7 +513,7 @@ public class Home extends Activity {
   bar.addView(done,dp(52),-1);
   aliasButton=new LookupButton();
   aliasButton.setOnClickListener(v->toggleAliases());
-  bar.addView(aliasButton,dp(104),dp(52));
+  bar.addView(aliasButton,dp(LOOKUP_WIDTH),dp(48));
   controls=box(true);
   controls.setBackground(shape(0xff202329,22));
   controls.setPadding(dp(8),dp(8),dp(8),dp(8));
@@ -1013,56 +1013,50 @@ public class Home extends Activity {
   boolean active=field.length()>0;
   globe.setVisibility(active&&alias==null?VISIBLE:GONE);clear.setVisibility(active?VISIBLE:GONE);
  }
- // Keep the whole height tappable while insetting the visible pill.
- class LookupButton extends LinearLayout {
-  final Paint tiles=new Paint(Paint.ANTI_ALIAS_FLAG);
-  final TextView label;
-  final View grid;
+ // Keep a 48dp touch target around the compact pill.
+ static final int LOOKUP_WIDTH=88;
+ class LookupButton extends View {
+  static final String LABEL="Lookup";
+  final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
+  final Rect bounds=new Rect();
+  float left,baseline;
   LookupButton(){
    super(Home.this);
-   setOrientation(HORIZONTAL);setGravity(CENTER_VERTICAL);
    setFocusable(true);
-   grid=new View(Home.this){
-    protected void onDraw(Canvas c){
-     float unit=getWidth()/8f;
-     for(int x=0;x<2;x++)for(int y=0;y<2;y++){
-      float left=x*5*unit,top=y*5*unit;
-      c.drawRoundRect(left,top,left+3*unit,top+3*unit,unit*.8f,unit*.8f,tiles);
-     }
-    }
-   };
-   addView(grid,dp(16),dp(16));
-   label=text("Lookup",15,WHITE);
-   label.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
-   label.setAutoSizeTextTypeUniformWithConfiguration(10,15,1,android.util.TypedValue.COMPLEX_UNIT_SP);
-   label.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-   label.setPadding(dp(7),0,0,0);grow(this,label);
+   ink.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
    showMode(false);
   }
   void showMode(boolean active){
    if(getBackground()!=null&&isSelected()==active)return;
    setSelected(active);
-   int ink=active?0xff251534:Color.WHITE;
-   tiles.setColor(ink);grid.invalidate();label.setTextColor(ink);
-   Drawable fill=shape(active?PURPLE:0xff24272e,20);
+   ink.setColor(active?0xff251534:Color.WHITE);
+   Drawable fill=shape(active?PURPLE:0xff24272e,18);
    Drawable ripple=new RippleDrawable(android.content.res.ColorStateList.valueOf(active?0x33000000:0x44ffffff),fill,null);
-   setBackground(new InsetDrawable(ripple,0,dp(6),dp(6),dp(6)));
-   setPadding(dp(12),0,dp(14),0);
+   setBackground(new InsetDrawable(ripple,dp(4),dp(7),dp(4),dp(7)));
    setContentDescription(active?"Exit Lookup":"Lookup apps and websites");
+   invalidate();
   }
- }
- class Magnifier extends View {
-  final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
-  Magnifier(int color){
-   super(Home.this);
-   ink.setColor(color);ink.setStyle(Paint.Style.STROKE);
-   ink.setStrokeWidth(dp(2.5f));ink.setStrokeCap(Paint.Cap.ROUND);
-   setFocusable(true);bg(this,Color.TRANSPARENT,24);
+  protected void onSizeChanged(int w,int h,int oldWidth,int oldHeight){
+   super.onSizeChanged(w,h,oldWidth,oldHeight);
+   // Fit the complete word using the actual font, including bold accessibility fonts.
+   int available=Math.max(1,w-2*dp(11)-dp(13)-dp(5));
+   float preferred=android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,13,getResources().getDisplayMetrics());
+   ink.setTextSize(Math.min(preferred,dp(15)));
+   while(ink.getTextSize()>1){
+    ink.getTextBounds(LABEL,0,LABEL.length(),bounds);
+    if(Math.max(ink.measureText(LABEL),bounds.width())<=available)break;
+    ink.setTextSize(ink.getTextSize()-1);
+   }
+   left=(w-dp(13)-dp(5)-bounds.width())/2f;
+   baseline=(h-ink.ascent()-ink.descent())/2f;
   }
-  protected void onDraw(Canvas canvas){
-   float x=getWidth()/2f-dp(2),y=getHeight()/2f-dp(2);
-   canvas.drawCircle(x,y,dp(8),ink);
-   canvas.drawLine(x+dp(6),y+dp(6),x+dp(12),y+dp(12),ink);
+  protected void onDraw(Canvas c){
+   float unit=dp(13)/8f,top=(getHeight()-dp(13))/2f;
+   for(int x=0;x<2;x++)for(int y=0;y<2;y++){
+    float l=left+x*5*unit,t=top+y*5*unit;
+    c.drawRoundRect(l,t,l+3*unit,t+3*unit,unit*.8f,unit*.8f,ink);
+   }
+   c.drawText(LABEL,left+dp(13)+dp(5)-bounds.left,baseline,ink);
   }
  }
  Intent aliasIntent(Entry app,String url){
@@ -1150,11 +1144,11 @@ public class Home extends Activity {
  boolean hasAlias(Entry entry){
   return entry.website!=null||(entry.app!=null&&prefs.contains("alias:"+entry.id));
  }
- boolean showMagnifier(Entry entry){
+ boolean showLookup(Entry entry){
   return aliasMode?hasAlias(entry):AliasSearch.visible(entry.app!=null,letter,edit,search,hasAlias(entry));
  }
  void startAlias(Entry app){
-  if(!shown.contains(app)||!showMagnifier(app))return;
+  if(!shown.contains(app)||!showLookup(app))return;
   boolean entering=alias==null;
   if(entering){
    list.saveAnchor();aliasFilter=field.getText().toString();aliasCursor=field.getSelectionStart();
@@ -1577,11 +1571,12 @@ public class Home extends Activity {
     }else if(shortcuts!=null)star.setOnLongClickListener(shortcuts);
     r.addView(star,dp(48),dp(48));
    }
-   if(showMagnifier(e)){
-    Magnifier button=new Magnifier(Color.WHITE);
-    button.setContentDescription("Search in "+e.name);
+   if(showLookup(e)){
+    LookupButton button=new LookupButton();
+    button.showMode(aliasMode);
+    button.setContentDescription("Lookup in "+e.name);
     button.setOnClickListener(v->startAlias(e));
-    r.addView(button,dp(48),dp(48));
+    r.addView(button,dp(LOOKUP_WIDTH),dp(48));
    }
    r.setOnClickListener(v->open(e));
    return r;
