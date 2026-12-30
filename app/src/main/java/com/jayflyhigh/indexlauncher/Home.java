@@ -172,6 +172,8 @@ public class Home extends Activity {
  }
  // Own the entire pointer stream only when it began on a browsing key.
  // Direct touches on rows still go to ListView and its long-click handlers.
+ final Pull pull=new Pull();
+ boolean consumedPull;
  int glideStart=-1;
  PanelState.Choice beforeGlide,origin;
  Entry beforeSelection;
@@ -239,8 +241,19 @@ public class Home extends Activity {
    row.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
   }
  }
+ // Only a second press on a previously selected letter can start editing.
+ final Runnable holdLetter=()->{
+  if(glideStart<0||!keys.isShown()||!hasWindowFocus()||letter!=glideStart||
+     !PanelState.canHoldToEdit(beforeGlide.letter,glideStart,edit,aliasMode,moved))return;
+  int held=glideStart;
+  glideStart=-1;
+  pull.reset();
+  consumedPull=true; // Don't switch categories on the release that follows the hold.
+  buttons[held].performLongClick();
+ };
  void cancelGlide(){
   if(glideStart<0)return;
+  keys.removeCallbacks(holdLetter);
   glideStart=-1;highlight(null);pull.reset();
   undoPreview();
  }
@@ -251,6 +264,8 @@ public class Home extends Activity {
    glideStart=keyAt(x,y);
    if(glideStart<0)return false;
    beforeGlide=choice();beforeSelection=selected;startX=x;startY=y;moved=false;
+   if(PanelState.canHoldToEdit(beforeGlide.letter,glideStart,edit,aliasMode,moved))
+    keys.postDelayed(holdLetter,ViewConfiguration.getLongPressTimeout());
    if(!edit&&letter!=glideStart)showChoice(beforeGlide.preview(glideStart));
    return true;
   }
@@ -259,8 +274,9 @@ public class Home extends Activity {
    cancelGlide();consumedPull=true;return true;
   }
   int slop=ViewConfiguration.get(this).getScaledTouchSlop();
-  if(Math.hypot(x-startX,y-startY)>slop)moved=true;
   int key=keyAt(x,y);
+  if(!moved&&Math.hypot(x-startX,y-startY)>slop)moved=true;
+  if(moved||key!=glideStart||a==MotionEvent.ACTION_UP)keys.removeCallbacks(holdLetter);
   // Moving upward from the lower rows must not pick intervening letters.
   boolean sameRow=key>=0&&key/GridSpec.COLUMNS==glideStart/GridSpec.COLUMNS;
   if(!edit&&moved&&sameRow&&letter!=key){
@@ -281,8 +297,6 @@ public class Home extends Activity {
   }
   return true;
  }
- final Pull pull=new Pull();
- boolean consumedPull;
  public boolean dispatchTouchEvent(MotionEvent ev){
   int a=ev.getActionMasked();
   if(a==MotionEvent.ACTION_DOWN){
@@ -514,6 +528,11 @@ public class Home extends Activity {
    final int j=i;
    TextView k=buttons[j]=new Key(j);k.setGravity(CENTER);
    k.setOnClickListener(v->tapLetter(j));
+   k.setOnLongClickListener(v->{
+    if(search||alias!=null||!PanelState.canHoldToEdit(letter,j,edit,aliasMode,false))return false;
+    editCurrentFavorites();
+    return true;
+   });
    k.setText(j==GridSpec.HASH?"#":""+(char)(65+j));
    keys.addView(k,new ViewGroup.LayoutParams(-2,-2));
   }
@@ -1339,6 +1358,7 @@ public class Home extends Activity {
    paintSurface(k,i==letter?accent:0xff383c43,8);
    k.setTextColor(i==letter?0xff121616:WHITE);
    k.setSelected(i==letter);
+   k.setLongClickable(PanelState.canHoldToEdit(letter,i,edit,aliasMode,false));
    k.setContentDescription((i==GridSpec.HASH?"Numbers and symbols":k.getText())+
      ((k.dots&PanelState.APP_DOT)!=0?", favorite apps":"")+
      ((k.dots&PanelState.CONTACT_DOT)!=0?", favorite contacts":"")+

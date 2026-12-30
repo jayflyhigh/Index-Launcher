@@ -65,7 +65,7 @@ https://github.com/user-attachments/assets/e45f5323-2f40-4d70-9eda-16c507767264
 | --- | --- |
 | Switch between Apps and Contacts | Tap the selected letter again. The category stays selected as you move to other letters. |
 | Switch while searching | Tap the active search field, or press Space when it’s empty. |
-| Set favorites | Hold the home search bar or tap an empty letter’s favorites message. Green dots mark apps and blue dots mark contacts. |
+| Set favorites | Tap a letter, lift your finger, then hold the same letter to edit its favorites. Tap it again to switch between Apps and Contacts. You can also hold the home search bar or tap an empty letter’s favorites message. Green dots mark apps and blue dots mark contacts. |
 | Open contact details | Hold a contact’s name. |
 | Search inside an app | Tap its magnifier, type a query, then tap the app icon in the bar. Set up links in **Launcher Settings → Alias Search Apps**. |
 
