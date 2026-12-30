@@ -79,7 +79,7 @@ final class WebsiteEditor {
    suggestion=WebsiteAlias.preset(page);
    lookup.setText("Check website again");
    status.setText("Your saved search URL stays in place unless you edit it or choose Use default.");
-   TextView remove=home.action("Remove alias",v->owner.save(existing.id,null));
+   TextView remove=home.action("Remove from Lookup",v->owner.save(existing.id,null));
    home.bg(remove,0xff472830,13);remove.setTextColor(0xffffb8bc);
    details.addView(remove,-1,dp(50));
   }

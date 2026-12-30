@@ -44,23 +44,23 @@ At a glance includes all active notifications Android shares with Index, includi
 
 Swiping a card away or tapping **Dismiss** also dismisses the Android notification. **Clear all** asks for confirmation. Ongoing and non-dismissible notifications stay in place. Index hides preview text for secret alerts and profiles it cannot verify are unlocked. It keeps no notification history and includes no notification content in backups.
 
-## Alias search in 1.68
+## Lookup in 1.73
 
 <table>
 <tr>
 <td width="42%"><img src="docs/screenshots/alias-search-1.68.jpg" alt="Alias Search preview with Wikipedia labeled Website and YouTube labeled App. Purple dots under W and Y mark the available searches."></td>
 <td width="58%">
 <h3>Apps and sites. One search list.</h3>
-<p>Tap the magnifier in the bottom bar to see every saved alias, including ones you haven’t marked as favorites. Each name has an <strong>App</strong> or <strong>Website</strong> label.</p>
-<p><strong>Find an alias</strong> by tapping a letter with a purple dot. Tap it again to see all aliases, or type a name in the bar.</p>
+<p>Tap the four-square <strong>Lookup</strong> button in the bottom bar to see every saved app and website search, including ones you haven’t marked as favorites. Each name has an <strong>App</strong> or <strong>Website</strong> label.</p>
+<p><strong>Find a search</strong> by tapping a letter with a purple dot. Tap it again to see all searches, or type a name in the bar.</p>
 <p><strong>Run a search</strong> by tapping a row or its magnifier. Enter your query, then tap the icon in the bar or press Search on the keyboard.</p>
-<p>To leave the list, tap the bottom magnifier again.</p>
+<p>The Lookup button turns lavender while active. Tap it again to leave the list.</p>
 </td>
 </tr>
 </table>
 
-- **Launcher Settings → Alias Search Apps** manages searches that open inside installed apps. Existing aliases carry over.
-- **Launcher Settings → Alias Search Websites → Add Website** accepts a domain or full website address. Tap **Continue**, review the name and suggested search URL, then save. If there’s no suggestion, enter a search URL such as `https://example.com/search?q={query}`. Use **Upload icon** for a picture from the Android file picker. Select an existing website to edit or remove it.
+- **Launcher Settings → Lookup Apps** manages searches that open inside installed apps. Existing saved searches carry over.
+- **Launcher Settings → Lookup Websites → Add Website** accepts a domain or full website address. Tap **Continue**, review the name and suggested search URL, then save. If there’s no suggestion, enter a search URL such as `https://example.com/search?q={query}`. Use **Upload icon** for a picture from the Android file picker. Select an existing website to edit or remove it.
 - Index uses internet access during website setup to check the site over HTTPS for a search form, OpenSearch description and icon. Known sites also have built-in suggestions. Some sites require a manual URL or image. Website queries open in the browser. The globe still runs a general web search.
 
 ## What’s new in 1.66
@@ -75,7 +75,7 @@ Swiping a card away or tapping **Dismiss** also dismisses the Android notificati
 | Switch while searching | Tap the active search field, or press Space when it’s empty. |
 | Set favorites | Tap a letter, lift your finger, then hold the same letter to edit its favorites. Tap it again to switch between Apps and Contacts. You can also hold the home search bar or tap an empty letter’s favorites message. Green dots mark apps and blue dots mark contacts. |
 | Open contact details | Hold a contact’s name. |
-| Search inside an app | Tap its magnifier, type a query, then tap the app icon in the bar. Set up links in **Launcher Settings → Alias Search Apps**. |
+| Search inside an app | Tap its magnifier, type a query, then tap the app icon in the bar. Set up links in **Launcher Settings → Lookup Apps**. |
 
 ## Using the launcher
 
@@ -87,11 +87,11 @@ Find **Index Launcher** in Apps search or favorite it under **I**. Opening it re
 - Green dots mark favorite apps and blue dots mark favorite contacts. A letter can show both. Tap an empty favorites message to edit that letter in the current category.
 - Tap the time for alarms, the date for your calendar or the battery for power settings. Hold any of the three for Launcher Settings.
 - If a name search of four or more letters has no direct matches, **Did you mean?** shows suggestions for single-letter mistakes and adjacent swaps. Phone numbers stay literal.
-- Tap the charcoal search bar to search apps. From a letter, search starts in the current category. Tap the active field to switch between Apps (green) and Contacts (blue) with the same query. Press Space in an empty search field to switch categories. Spaces work normally inside queries and in Alias Search. Hold text for Android selection and clipboard controls.
+- Tap the charcoal search bar to search apps. From a letter, search starts in the current category. Tap the active field to switch between Apps (green) and Contacts (blue) with the same query. Press Space in an empty search field to switch categories. Spaces work normally inside queries and in Lookup. Hold text for Android selection and clipboard controls.
 - From home, tap a letter for favorite apps. Tap the selected letter to alternate between apps and contacts. Tapping or gliding from a different letter keeps the current category. Tap empty wallpaper, press Back after dismissing shortcuts, or press Home to reset to apps. To open a favorite in one gesture, press a letter and slide up to a row. Release to launch an app or show Call, Message and WhatsApp for a contact. Slide sideways within the starting row to change letters. Moving up across other rows keeps the chosen letter. Release over empty space to cancel. To use long-press shortcuts, lift your finger first and hold the app or contact directly.
 - Hold the home search bar to edit favorites. Tap the bar to switch between apps and contacts before or after choosing a letter. Tapping the selected letter also switches categories. Choosing a different letter keeps the current category. Tap a row or star to save immediately. The checkmark or Back returns to the original letter and category.
 - **#** works like a letter for names starting with numbers or symbols. Tap for favorites or glide up to a favorite. Hold the time and date row to open **Launcher Settings**.
-- In **Launcher Settings → Alias Search Apps**, filter the app list by name and choose an app. Saved aliases appear first. The list refreshes after new installs. For supported apps, the launcher checks suggested links against the installed app and fills in the first match. Review or edit it, then tap **Save**. Existing URLs take priority. Tap **Use default** to restore a suggestion. If there is no match, enter a search URL the app supports. Android can check link handling, but the app decides whether to show search results. For example, try `https://www.youtube.com/results?search_query={query}` for YouTube. Use `{query}` or `%s` for the encoded text. Without a placeholder, the launcher appends it. Select a configured app again to change or remove the URL.
+- In **Launcher Settings → Lookup Apps**, filter the app list by name and choose an app. Saved aliases appear first. The list refreshes after new installs. For supported apps, the launcher checks suggested links against the installed app and fills in the first match. Review or edit it, then tap **Save**. Existing URLs take priority. Tap **Use default** to restore a suggestion. If there is no match, enter a search URL the app supports. Android can check link handling, but the app decides whether to show search results. For example, try `https://www.youtube.com/results?search_query={query}` for YouTube. Use `{query}` or `%s` for the encoded text. Without a placeholder, the launcher appends it. Select a configured app again to change or remove the URL.
 - Tap the white magnifier in Apps search or letter favorites. In Apps search it appears on configured apps even without a favorite star, before and after filtering. The bar turns white and the current results stay visible. Type in **Search in [app name]** and tap the selected app’s icon in the bar or use keyboard Search. Only the chosen app receives the link. If the app cannot handle it, check its URL. After the keyboard closes, Back restores the original Apps filter or letter results.
 - Hold a contact name in search, favorites or Edit Favorites to open their details in your Contacts app.
 - Tap an app to launch it. Hold an app in favorites, Edit Favorites or search to show Rename, Play Store, App Info and Uninstall. While shortcuts are open, tap another app to move all four actions to it. This keeps your place without launching the app or changing its favorite status. In Edit Favorites, stars dim and stay disabled while shortcuts are open. Press Back to resume choosing favorites. In search and regular favorites, tap the selected app again or press Back to dismiss just the shortcuts. Android asks for confirmation before uninstalling.

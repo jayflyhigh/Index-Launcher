@@ -23,7 +23,7 @@ final class AliasSettings extends BaseAdapter {
 
  AliasSettings(Home home,boolean websites){
   this.websites=websites;
-  heading=websites?"Alias Search Websites":"Alias Search Apps";
+  heading=websites?"Lookup Websites":"Lookup Apps";
   this.home=home;
   picker=home.box(true);
   picker.setPadding(0,dp(6),0,0);
@@ -239,7 +239,7 @@ final class AliasSettings extends BaseAdapter {
   body.addView(card,-1,-2);
   body.addView(note("Tap the white magnifier beside "+app.name+" in Apps search or your letter favorites.",home.MUTED),-1,-2);
   if(saved!=null){
-   TextView remove=home.action("Remove alias",v->save(key,null));
+   TextView remove=home.action("Remove from Lookup",v->save(key,null));
    home.bg(remove,0xff472830,13);remove.setTextColor(0xffffb8bc);
    body.addView(remove,-1,dp(50));
   }
