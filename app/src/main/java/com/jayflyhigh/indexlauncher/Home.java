@@ -37,6 +37,7 @@ public class Home extends Activity {
  ScrollView settingsPage;
  AliasSettings aliasPage;
  LauncherSetup setup;
+ Glance glance;
  final ArrayList<Entry> display=new ArrayList<>();
  TextView prompt,clear;
  TextView done;
@@ -307,7 +308,7 @@ public class Home extends Activity {
     boolean onBar=bar.isShown()&&bar.getGlobalVisibleRect(area)&&area.contains(x,y);
     boolean onPad=keys.isShown()&&keys.getGlobalVisibleRect(area)&&area.contains(x,y);
     boolean inList=list.isShown()&&list.getGlobalVisibleRect(area)&&area.contains(x,y);
-    if(onBar||onPad||(!search&&!edit&&!inList))
+    if(onBar||onPad||(!search&&!edit&&!inList&&!hit(glance.panel,x,y)))
      pull.start(ev.getX(),ev.getY(),onBar);
    }
   }
@@ -568,6 +569,8 @@ public class Home extends Activity {
   settings.addView(status,-1,dp(68));
   LinearLayout.LayoutParams accessLayout=lp(-1,dp(52));accessLayout.topMargin=dp(16);
   settings.addView(action("Permissions and setup",v->setup.show(false)),accessLayout);
+  glance=new Glance(this);
+  results.addView(glance.panel,-1,-2);
   LinearLayout.LayoutParams aliasLayout=lp(-1,dp(52));aliasLayout.topMargin=dp(16);
   settings.addView(action("Alias Search Apps",v->{aliasPage=new AliasSettings(this,false);aliasPage.show();}),aliasLayout);
   LinearLayout.LayoutParams webLayout=lp(-1,dp(52));webLayout.topMargin=dp(12);
@@ -701,6 +704,7 @@ public class Home extends Activity {
   return edit.commit();
  }
  void updatePanel(){
+  glance.sync();
   boolean opaque=setup.visible()||search||alias!=null||edit||aliasPage!=null||settingsPage.getVisibility()==VISIBLE;
   header.setBackground(!opaque&&header.getVisibility()==VISIBLE?shape(0xbb101318,14):null);
   safe.setBackgroundColor(opaque?0xff0a0b0d:shown.isEmpty()?0x33000000:0x88000000);
@@ -725,7 +729,7 @@ public class Home extends Activity {
   }
   safe.requestApplyInsets();
  }
- public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus&&setup!=null){applyStatus();setup.refresh();}}
+ public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus&&setup!=null){applyStatus();setup.refresh();glance.sync();}}
  class Pad extends ViewGroup {
   GridSpec spec;
   Pad(){super(Home.this);}
@@ -854,9 +858,9 @@ public class Home extends Activity {
   packages.addDataScheme("package");
   registerReceiver(installed,packages);
  }
- protected void onPause(){cancelGlide();super.onPause();}
+ protected void onPause(){glance.pause();cancelGlide();super.onPause();}
  protected void onStop(){unregisterReceiver(installed);unregisterReceiver(charge);super.onStop();}
- protected void onResume(){super.onResume();setup.refresh();load();}
+ protected void onResume(){super.onResume();setup.refresh();glance.resume();load();}
  protected void onNewIntent(Intent i){
   super.onNewIntent(i);
   if(!i.hasCategory(Intent.CATEGORY_HOME)&&!Intent.ACTION_MAIN.equals(i.getAction()))return;
@@ -1167,6 +1171,7 @@ public class Home extends Activity {
   if(glideStart>=0){cancelGlide();consumedPull=true;return;}
   if(aliasPage!=null){aliasPage.back();return;}
   if(settingsPage.getVisibility()==VISIBLE){closeSettings();return;}
+  if(glance.back())return;
   if(selected!=null||favoritesLocked)dismissShortcuts();
   else if(alias!=null)exitAlias();
   else if(search&&aliasMode){

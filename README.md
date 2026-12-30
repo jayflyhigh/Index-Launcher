@@ -36,6 +36,14 @@ https://github.com/user-attachments/assets/e45f5323-2f40-4d70-9eda-16c507767264
 
 *Illustrated previews of Index Launcher 1.66 and the combined Alias Search view in 1.68. Tap any image for a closer look.*
 
+## At a glance in 1.70
+
+Hold the clock, date or battery, then choose **Launcher Settings → At a glance → Enable**. Allow notification access for **Index Launcher At a glance** in Android. You can revoke access from the same setting.
+
+The two newest dismissible alerts appear above the letters on the home screen. Tap a card to expand it, then choose **Open** if the app provides an action. **View all** shows older alerts. The bell opens Android’s notification shade using the same setup as swipe down. Selecting a letter, editing favorites or searching hides the cards until you return home.
+
+Swiping a card away or tapping **Dismiss** also dismisses the Android notification. **Clear all** asks for confirmation and affects only the alerts listed in At a glance. Index skips ongoing notifications, group summaries, secret notifications and other profiles. It keeps no notification history and includes no notification content in backups.
+
 ## Alias search in 1.68
 
 <table>
