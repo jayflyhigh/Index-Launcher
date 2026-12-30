@@ -15,7 +15,7 @@
 <tr>
 <td><img src="docs/screenshots/alias-feature.jpg" alt="Search inside your apps. Use the magnifier beside YouTube to search from Index."></td>
 <td><img src="docs/screenshots/typo-feature.jpg" alt="Misspelled? Still a match. Typing myaa suggests Maya."></td>
-<td><img src="docs/screenshots/back-feature.jpg" alt="More results. Same search. Back hides the keyboard first, then takes you home."></td>
+<td><img src="docs/screenshots/back-feature.jpg" alt="One bar. Three searches. Tap the bottom bar for apps, tap again for contacts, or use the globe to search the web. The × clears your text."></td>
 </tr>
 </table>
 
