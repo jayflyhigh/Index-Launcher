@@ -8,14 +8,18 @@
 
 <table>
 <tr>
-<td width="33%"><img src="docs/screenshots/favorites-feature.jpg" alt="Forget folders. Tap a letter. Green dots show apps and blue dots show contacts."></td>
-<td width="33%"><img src="docs/screenshots/glide-feature.jpg" alt="Glide up. Open Camera. Slide from C to Camera and release."></td>
-<td width="33%"><img src="docs/screenshots/contacts-feature.jpg" alt="Same letter. Your people. Tap M again to find contacts and choose Call, Message or WhatsApp."></td>
+<td width="33%"><img src="docs/screenshots/favorites-feature.jpg?gallery=7" alt="Forget folders. Tap a letter. Green dots show apps and blue dots show contacts."></td>
+<td width="33%"><img src="docs/screenshots/edit-feature.jpg?gallery=7" alt="Your letters. Your favorites. Hold the search bar to edit favorites. Choose a letter and tap a star. Tap the bar or the selected letter to switch between Apps and Contacts."></td>
+<td width="33%"><img src="docs/screenshots/glide-feature.jpg?gallery=7" alt="Glide up. Open Camera. Slide from C to Camera and release."></td>
 </tr>
+</table>
+
+<table>
 <tr>
-<td><img src="docs/screenshots/alias-feature.jpg" alt="Search inside your apps. Use the magnifier beside YouTube to search from Index."></td>
-<td><img src="docs/screenshots/typo-feature.jpg" alt="Misspelled? Still a match. Typing myaa suggests Maya."></td>
-<td><img src="docs/screenshots/bottom-search-feature.jpg" alt="One bar. Three searches. Tap the bottom bar for apps, tap again for contacts, or use the globe to search the web. The × clears your text."></td>
+<td width="25%"><img src="docs/screenshots/contacts-feature.jpg?gallery=7" alt="Same letter. Your people. Tap M again to find contacts and choose Call, Message or WhatsApp."></td>
+<td width="25%"><img src="docs/screenshots/alias-feature.jpg?gallery=7" alt="Search inside your apps. Use the magnifier beside YouTube to search from Index."></td>
+<td width="25%"><img src="docs/screenshots/typo-feature.jpg?gallery=7" alt="Misspelled? Still a match. Typing myaa suggests Maya."></td>
+<td width="25%"><img src="docs/screenshots/bottom-search-feature.jpg?gallery=7" alt="One bar. Three searches. Tap the bottom bar for apps, tap again for contacts, or use the globe to search the web. The × clears your text."></td>
 </tr>
 </table>
 
