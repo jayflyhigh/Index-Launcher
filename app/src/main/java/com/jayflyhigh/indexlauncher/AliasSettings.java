@@ -23,7 +23,7 @@ final class AliasSettings extends BaseAdapter {
 
  AliasSettings(Home home,boolean websites){
   this.websites=websites;
-  heading=websites?"Alias Search Websites":"Alias Search Apps";
+  heading=websites?"Lookup Websites":"Lookup Apps";
   this.home=home;
   picker=home.box(true);
   picker.setPadding(0,dp(6),0,0);
@@ -32,13 +32,13 @@ final class AliasSettings extends BaseAdapter {
   LinearLayout find=home.box(false);
   find.setBackground(home.shape(home.ROW,26));
   filter=input(websites?"Find a website":"Find an app");
-  Home.Magnifier glass=home.new Magnifier(home.accent);
-  glass.setContentDescription(websites?"Find a website":"Find an app");
-  glass.setOnClickListener(v->{
+  Home.LookupButton lookup=home.new LookupButton();
+  lookup.setContentDescription(websites?"Find a website":"Find an app");
+  lookup.setOnClickListener(v->{
    filter.requestFocus();
    home.getSystemService(InputMethodManager.class).showSoftInput(filter,InputMethodManager.SHOW_IMPLICIT);
   });
-  find.addView(glass,dp(50),dp(50));
+  find.addView(lookup,dp(Home.LOOKUP_WIDTH),dp(48));
   filter.setSingleLine();
   filter.setImeOptions(EditorInfo.IME_ACTION_DONE|EditorInfo.IME_FLAG_NO_EXTRACT_UI);
   home.grow(find,filter);
@@ -237,9 +237,9 @@ final class AliasSettings extends BaseAdapter {
    "Suggested for "+app.name+". Save it as is or edit the URL.";
   card.addView(note(help+" The launcher replaces {query} with your search text.",home.MUTED),-1,-2);
   body.addView(card,-1,-2);
-  body.addView(note("Tap the white magnifier beside "+app.name+" in Apps search or your letter favorites.",home.MUTED),-1,-2);
+  body.addView(note("Tap Lookup beside "+app.name+" in Apps search or your letter favorites.",home.MUTED),-1,-2);
   if(saved!=null){
-   TextView remove=home.action("Remove alias",v->save(key,null));
+   TextView remove=home.action("Remove from Lookup",v->save(key,null));
    home.bg(remove,0xff472830,13);remove.setTextColor(0xffffb8bc);
    body.addView(remove,-1,dp(50));
   }

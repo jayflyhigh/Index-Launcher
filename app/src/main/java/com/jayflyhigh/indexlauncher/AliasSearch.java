@@ -60,6 +60,9 @@ final class AliasSearch {
    if(accepts.test(expand(template,"test")))return template;
   return "";
  }
+ static boolean isTarget(String activeId,String rowId){
+  return activeId!=null&&activeId.equals(rowId);
+ }
  static boolean visible(boolean app,int letter,boolean edit,boolean search,boolean configured){
   return app&&configured&&!edit&&(search||letter>=0);
  }

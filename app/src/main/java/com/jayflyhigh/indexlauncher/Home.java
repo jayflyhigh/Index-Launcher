@@ -25,7 +25,7 @@ public class Home extends Activity {
  int accent=0xffb8edac,tint=0xff36553e,mode,letter=-1;
  boolean edit,search,aliasMode;
  static final int PURPLE=0xffd8acff;
- Magnifier aliasButton;
+ LookupButton aliasButton;
  PanelState.Choice beforeAliases;
  final ExecutorService sites=Executors.newFixedThreadPool(2);
  // Keep the editor locked even if a rename or uninstall removes the selected row.
@@ -37,6 +37,7 @@ public class Home extends Activity {
  ScrollView settingsPage;
  AliasSettings aliasPage;
  LauncherSetup setup;
+ Glance glance;
  final ArrayList<Entry> display=new ArrayList<>();
  TextView prompt,clear;
  TextView done;
@@ -48,7 +49,7 @@ public class Home extends Activity {
  ResultList list;
  class ResultList extends ListView {
   boolean keepPlace;
-  // Keep the original row even if the user scrolls the list behind Alias Search.
+  // Keep the original row even if the user scrolls the list behind Lookup.
   int savedTop,savedIndex;
   String savedId;
   void saveAnchor(){
@@ -172,6 +173,8 @@ public class Home extends Activity {
  }
  // Own the entire pointer stream only when it began on a browsing key.
  // Direct touches on rows still go to ListView and its long-click handlers.
+ final Pull pull=new Pull();
+ boolean consumedPull;
  int glideStart=-1;
  PanelState.Choice beforeGlide,origin;
  Entry beforeSelection;
@@ -239,8 +242,19 @@ public class Home extends Activity {
    row.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
   }
  }
+ // Only a second press on a previously selected letter can start editing.
+ final Runnable holdLetter=()->{
+  if(glideStart<0||!keys.isShown()||!hasWindowFocus()||letter!=glideStart||
+     !PanelState.canHoldToEdit(beforeGlide.letter,glideStart,edit,aliasMode,moved))return;
+  int held=glideStart;
+  glideStart=-1;
+  pull.reset();
+  consumedPull=true; // Don't switch categories on the release that follows the hold.
+  buttons[held].performLongClick();
+ };
  void cancelGlide(){
   if(glideStart<0)return;
+  keys.removeCallbacks(holdLetter);
   glideStart=-1;highlight(null);pull.reset();
   undoPreview();
  }
@@ -251,6 +265,8 @@ public class Home extends Activity {
    glideStart=keyAt(x,y);
    if(glideStart<0)return false;
    beforeGlide=choice();beforeSelection=selected;startX=x;startY=y;moved=false;
+   if(PanelState.canHoldToEdit(beforeGlide.letter,glideStart,edit,aliasMode,moved))
+    keys.postDelayed(holdLetter,ViewConfiguration.getLongPressTimeout());
    if(!edit&&letter!=glideStart)showChoice(beforeGlide.preview(glideStart));
    return true;
   }
@@ -259,8 +275,9 @@ public class Home extends Activity {
    cancelGlide();consumedPull=true;return true;
   }
   int slop=ViewConfiguration.get(this).getScaledTouchSlop();
-  if(Math.hypot(x-startX,y-startY)>slop)moved=true;
   int key=keyAt(x,y);
+  if(!moved&&Math.hypot(x-startX,y-startY)>slop)moved=true;
+  if(moved||key!=glideStart||a==MotionEvent.ACTION_UP)keys.removeCallbacks(holdLetter);
   // Moving upward from the lower rows must not pick intervening letters.
   boolean sameRow=key>=0&&key/GridSpec.COLUMNS==glideStart/GridSpec.COLUMNS;
   if(!edit&&moved&&sameRow&&letter!=key){
@@ -281,8 +298,6 @@ public class Home extends Activity {
   }
   return true;
  }
- final Pull pull=new Pull();
- boolean consumedPull;
  public boolean dispatchTouchEvent(MotionEvent ev){
   int a=ev.getActionMasked();
   if(a==MotionEvent.ACTION_DOWN){
@@ -293,7 +308,7 @@ public class Home extends Activity {
     boolean onBar=bar.isShown()&&bar.getGlobalVisibleRect(area)&&area.contains(x,y);
     boolean onPad=keys.isShown()&&keys.getGlobalVisibleRect(area)&&area.contains(x,y);
     boolean inList=list.isShown()&&list.getGlobalVisibleRect(area)&&area.contains(x,y);
-    if(onBar||onPad||(!search&&!edit&&!inList))
+    if(onBar||onPad||(!search&&!edit&&!inList&&!hit(glance.panel,x,y)))
      pull.start(ev.getX(),ev.getY(),onBar);
    }
   }
@@ -496,9 +511,9 @@ public class Home extends Activity {
   done.setContentDescription("Finish editing favorites");
   done.setOnClickListener(v->{if(edit)returnHome(origin);});
   bar.addView(done,dp(52),-1);
-  aliasButton=new Magnifier(Color.WHITE);
+  aliasButton=new LookupButton();
   aliasButton.setOnClickListener(v->toggleAliases());
-  bar.addView(aliasButton,dp(48),dp(48));
+  bar.addView(aliasButton,dp(LOOKUP_WIDTH),dp(48));
   controls=box(true);
   controls.setBackground(shape(0xff202329,22));
   controls.setPadding(dp(8),dp(8),dp(8),dp(8));
@@ -514,6 +529,11 @@ public class Home extends Activity {
    final int j=i;
    TextView k=buttons[j]=new Key(j);k.setGravity(CENTER);
    k.setOnClickListener(v->tapLetter(j));
+   k.setOnLongClickListener(v->{
+    if(search||alias!=null||!PanelState.canHoldToEdit(letter,j,edit,aliasMode,false))return false;
+    editCurrentFavorites();
+    return true;
+   });
    k.setText(j==GridSpec.HASH?"#":""+(char)(65+j));
    keys.addView(k,new ViewGroup.LayoutParams(-2,-2));
   }
@@ -549,10 +569,12 @@ public class Home extends Activity {
   settings.addView(status,-1,dp(68));
   LinearLayout.LayoutParams accessLayout=lp(-1,dp(52));accessLayout.topMargin=dp(16);
   settings.addView(action("Permissions and setup",v->setup.show(false)),accessLayout);
+  glance=new Glance(this);
+  results.addView(glance.panel,-1,-2);
   LinearLayout.LayoutParams aliasLayout=lp(-1,dp(52));aliasLayout.topMargin=dp(16);
-  settings.addView(action("Alias Search Apps",v->{aliasPage=new AliasSettings(this,false);aliasPage.show();}),aliasLayout);
+  settings.addView(action("Lookup Apps",v->{aliasPage=new AliasSettings(this,false);aliasPage.show();}),aliasLayout);
   LinearLayout.LayoutParams webLayout=lp(-1,dp(52));webLayout.topMargin=dp(12);
-  settings.addView(action("Alias Search Websites",v->{aliasPage=new AliasSettings(this,true);aliasPage.show();}),webLayout);
+  settings.addView(action("Lookup Websites",v->{aliasPage=new AliasSettings(this,true);aliasPage.show();}),webLayout);
   TextView caption=text("Wallpaper",17,WHITE);caption.setGravity(START|BOTTOM);
   settings.addView(caption,-1,dp(48));
   LinearLayout.LayoutParams change=lp(-1,dp(52));change.topMargin=dp(12);
@@ -682,6 +704,7 @@ public class Home extends Activity {
   return edit.commit();
  }
  void updatePanel(){
+  glance.sync();
   boolean opaque=setup.visible()||search||alias!=null||edit||aliasPage!=null||settingsPage.getVisibility()==VISIBLE;
   header.setBackground(!opaque&&header.getVisibility()==VISIBLE?shape(0xbb101318,14):null);
   safe.setBackgroundColor(opaque?0xff0a0b0d:shown.isEmpty()?0x33000000:0x88000000);
@@ -706,7 +729,7 @@ public class Home extends Activity {
   }
   safe.requestApplyInsets();
  }
- public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus&&setup!=null){applyStatus();setup.refresh();}}
+ public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus&&setup!=null){applyStatus();setup.refresh();glance.sync();}}
  class Pad extends ViewGroup {
   GridSpec spec;
   Pad(){super(Home.this);}
@@ -835,9 +858,9 @@ public class Home extends Activity {
   packages.addDataScheme("package");
   registerReceiver(installed,packages);
  }
- protected void onPause(){cancelGlide();super.onPause();}
+ protected void onPause(){glance.pause();cancelGlide();super.onPause();}
  protected void onStop(){unregisterReceiver(installed);unregisterReceiver(charge);super.onStop();}
- protected void onResume(){super.onResume();setup.refresh();load();}
+ protected void onResume(){super.onResume();setup.refresh();glance.resume();load();}
  protected void onNewIntent(Intent i){
   super.onNewIntent(i);
   if(!i.hasCategory(Intent.CATEGORY_HOME)&&!Intent.ACTION_MAIN.equals(i.getAction()))return;
@@ -990,18 +1013,50 @@ public class Home extends Activity {
   boolean active=field.length()>0;
   globe.setVisibility(active&&alias==null?VISIBLE:GONE);clear.setVisibility(active?VISIBLE:GONE);
  }
- class Magnifier extends View {
+ // Keep a 48dp touch target around the compact pill.
+ static final int LOOKUP_WIDTH=88;
+ class LookupButton extends View {
+  static final String LABEL="Lookup";
   final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
-  Magnifier(int color){
+  final Rect bounds=new Rect();
+  float left,baseline;
+  LookupButton(){
    super(Home.this);
-   ink.setColor(color);ink.setStyle(Paint.Style.STROKE);
-   ink.setStrokeWidth(dp(2.5f));ink.setStrokeCap(Paint.Cap.ROUND);
-   setFocusable(true);bg(this,Color.TRANSPARENT,24);
+   setFocusable(true);
+   ink.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+   showMode(false);
   }
-  protected void onDraw(Canvas canvas){
-   float x=getWidth()/2f-dp(2),y=getHeight()/2f-dp(2);
-   canvas.drawCircle(x,y,dp(8),ink);
-   canvas.drawLine(x+dp(6),y+dp(6),x+dp(12),y+dp(12),ink);
+  void showMode(boolean active){
+   if(getBackground()!=null&&isSelected()==active)return;
+   setSelected(active);
+   ink.setColor(active?0xff251534:Color.WHITE);
+   Drawable fill=shape(active?PURPLE:0xff24272e,18);
+   Drawable ripple=new RippleDrawable(android.content.res.ColorStateList.valueOf(active?0x33000000:0x44ffffff),fill,null);
+   setBackground(new InsetDrawable(ripple,dp(4),dp(7),dp(4),dp(7)));
+   setContentDescription(active?"Exit Lookup":"Lookup apps and websites");
+   invalidate();
+  }
+  protected void onSizeChanged(int w,int h,int oldWidth,int oldHeight){
+   super.onSizeChanged(w,h,oldWidth,oldHeight);
+   // Fit the complete word using the actual font, including bold accessibility fonts.
+   int available=Math.max(1,w-2*dp(11)-dp(13)-dp(5));
+   float preferred=android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,13,getResources().getDisplayMetrics());
+   ink.setTextSize(Math.min(preferred,dp(15)));
+   while(ink.getTextSize()>1){
+    ink.getTextBounds(LABEL,0,LABEL.length(),bounds);
+    if(Math.max(ink.measureText(LABEL),bounds.width())<=available)break;
+    ink.setTextSize(ink.getTextSize()-1);
+   }
+   left=(w-dp(13)-dp(5)-bounds.width())/2f;
+   baseline=(h-ink.ascent()-ink.descent())/2f;
+  }
+  protected void onDraw(Canvas c){
+   float unit=dp(13)/8f,top=(getHeight()-dp(13))/2f;
+   for(int x=0;x<2;x++)for(int y=0;y<2;y++){
+    float l=left+x*5*unit,t=top+y*5*unit;
+    c.drawRoundRect(l,t,l+3*unit,t+3*unit,unit*.8f,unit*.8f,ink);
+   }
+   c.drawText(LABEL,left+dp(13)+dp(5)-bounds.left,baseline,ink);
   }
  }
  Intent aliasIntent(Entry app,String url){
@@ -1012,9 +1067,9 @@ public class Home extends Activity {
   String term=field.getText().toString().trim();
   if(alias==null||term.isEmpty()){focusSearch();return;}
   String url=alias.website==null?prefs.getString("alias:"+alias.id,""):alias.website.template;
-  if(!AliasSearch.valid(url)){toast("Check the URL in Alias Search");return;}
+  if(!AliasSearch.valid(url)){toast("Check the URL in Lookup");return;}
   if(alias.website!=null){
-   if(!WebsiteAlias.validSearch(url)){toast("Check the URL in Alias Search Websites");return;}
+   if(!WebsiteAlias.validSearch(url)){toast("Check the URL in Lookup Websites");return;}
    Intent web=new Intent(Intent.ACTION_VIEW,Uri.parse(AliasSearch.expand(url,term))).addCategory(Intent.CATEGORY_BROWSABLE);
    try{startActivity(inBrowser(web));returnHome(new PanelState.Choice(-1,0));}
    catch(ActivityNotFoundException|SecurityException ex){toast("Cannot open this search in a browser");}
@@ -1023,7 +1078,7 @@ public class Home extends Activity {
   Intent intent=aliasIntent(alias,AliasSearch.expand(url,term));
   try{startActivity(intent);returnHome(aliasMode?new PanelState.Choice(-1,0):search?origin:choice());}
   catch(ActivityNotFoundException|SecurityException ex){
-   toast(alias.name+" cannot open this link. Check its URL in Alias Search.");
+   toast(alias.name+" cannot open this link. Check its URL in Lookup.");
   }
  }
  class Surface {
@@ -1049,7 +1104,7 @@ public class Home extends Activity {
  }
  void styleSearchBar(){
   boolean scoped=alias!=null,neutral=!edit&&!search&&!scoped&&!aliasMode&&letter<0;
-  String hint=neutral?"Search apps and contacts":edit?"Edit Favorites":scoped?"Search in "+alias.name:aliasMode?"Find a search alias":mode==0?"Search apps":"Search contacts";
+  String hint=neutral?"Search apps and contacts":edit?"Edit Favorites":scoped?"Search in "+alias.name:aliasMode?"Find an app or website":mode==0?"Search apps":"Search contacts";
   prompt.setText(hint);field.setHint(hint);
   boolean typing=search||scoped;
   prompt.setVisibility(typing?GONE:VISIBLE);field.setVisibility(typing?VISIBLE:GONE);
@@ -1060,8 +1115,7 @@ public class Home extends Activity {
   if(Build.VERSION.SDK_INT>=29&&field.getTextCursorDrawable()!=null)
    field.getTextCursorDrawable().mutate().setTint(foreground);
   aliasButton.setVisibility(edit||scoped?GONE:VISIBLE);
-  aliasButton.setSelected(aliasMode);
-  aliasButton.setContentDescription(aliasMode?"Exit alias search":"Search apps and websites by alias");
+  aliasButton.showMode(aliasMode);
   done.setVisibility(edit?VISIBLE:GONE);
   if(scoped)bindAppIcon(send,alias);
   else {send.setTag(null);send.setImageDrawable(null);}
@@ -1090,11 +1144,11 @@ public class Home extends Activity {
  boolean hasAlias(Entry entry){
   return entry.website!=null||(entry.app!=null&&prefs.contains("alias:"+entry.id));
  }
- boolean showMagnifier(Entry entry){
+ boolean showLookup(Entry entry){
   return aliasMode?hasAlias(entry):AliasSearch.visible(entry.app!=null,letter,edit,search,hasAlias(entry));
  }
  void startAlias(Entry app){
-  if(!shown.contains(app)||!showMagnifier(app))return;
+  if(!shown.contains(app)||!showLookup(app))return;
   boolean entering=alias==null;
   if(entering){
    list.saveAnchor();aliasFilter=field.getText().toString();aliasCursor=field.getSelectionStart();
@@ -1148,6 +1202,7 @@ public class Home extends Activity {
   if(glideStart>=0){cancelGlide();consumedPull=true;return;}
   if(aliasPage!=null){aliasPage.back();return;}
   if(settingsPage.getVisibility()==VISIBLE){closeSettings();return;}
+  if(glance.back())return;
   if(selected!=null||favoritesLocked)dismissShortcuts();
   else if(alias!=null)exitAlias();
   else if(search&&aliasMode){
@@ -1339,10 +1394,11 @@ public class Home extends Activity {
    paintSurface(k,i==letter?accent:0xff383c43,8);
    k.setTextColor(i==letter?0xff121616:WHITE);
    k.setSelected(i==letter);
+   k.setLongClickable(PanelState.canHoldToEdit(letter,i,edit,aliasMode,false));
    k.setContentDescription((i==GridSpec.HASH?"Numbers and symbols":k.getText())+
      ((k.dots&PanelState.APP_DOT)!=0?", favorite apps":"")+
      ((k.dots&PanelState.CONTACT_DOT)!=0?", favorite contacts":"")+
-     ((k.dots&PanelState.ALIAS_DOT)!=0?", search aliases":""));
+     ((k.dots&PanelState.ALIAS_DOT)!=0?", Lookup available":""));
    k.invalidate();
   }
   styleSearchBar();
@@ -1373,8 +1429,8 @@ public class Home extends Activity {
    if(suggested)sub="Did you mean?  ·  "+shown.size()+(shown.size()==1?" suggestion":" suggestions");
    if(favoritesLocked)sub="Press Back to choose favorites again";
    if(aliasMode){
-    title="Search aliases";
-    sub=!ready?"Loading…":shown.isEmpty()?(search&&!q.isEmpty()?"No matches":letter>=0&&!search?"No aliases for this letter":"Add an alias in Launcher Settings"):
+    title="Lookup";
+    sub=!ready?"Loading…":shown.isEmpty()?(search&&!q.isEmpty()?"No matches":letter>=0&&!search?"No searches for this letter":"Set up Lookup in Launcher Settings"):
      shown.size()+(shown.size()==1?" search option":" search options");
    }
    LinearLayout titles=box(true);titles.setGravity(CENTER_VERTICAL);
@@ -1515,11 +1571,12 @@ public class Home extends Activity {
     }else if(shortcuts!=null)star.setOnLongClickListener(shortcuts);
     r.addView(star,dp(48),dp(48));
    }
-   if(showMagnifier(e)){
-    Magnifier button=new Magnifier(Color.WHITE);
-    button.setContentDescription("Search in "+e.name);
+   if(showLookup(e)){
+    LookupButton button=new LookupButton();
+    button.showMode(AliasSearch.isTarget(alias==null?null:alias.id,e.id));
+    button.setContentDescription("Lookup in "+e.name);
     button.setOnClickListener(v->startAlias(e));
-    r.addView(button,dp(48),dp(48));
+    r.addView(button,dp(LOOKUP_WIDTH),dp(48));
    }
    r.setOnClickListener(v->open(e));
    return r;

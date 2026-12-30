@@ -18,6 +18,9 @@ final class PanelState {
  static void markFavorite(int[] dots,int initial,int type){
   if(initial>=0&&initial<dots.length)dots[initial]|=type==0?APP_DOT:CONTACT_DOT;
  }
+ static boolean canHoldToEdit(int selected,int pressed,boolean editing,boolean aliases,boolean moved){
+  return pressed>=0&&selected==pressed&&!editing&&!aliases&&!moved;
+ }
  static boolean canAddHere(boolean browsing,boolean ready,boolean permissionNeeded,boolean empty){
   return browsing&&ready&&!permissionNeeded&&empty;
  }

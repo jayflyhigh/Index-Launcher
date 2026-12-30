@@ -47,6 +47,12 @@ class PanelCheck {
   for(int letter=0;letter<=hash;letter++){
    PanelState.Choice apps=home.tap(letter),contacts=apps.tap(letter);
    assert apps.letter==letter&&apps.mode==0&&contacts.letter==letter&&contacts.mode==1;
+   assert !PanelState.canHoldToEdit(home.letter,letter,false,false,false);
+   assert PanelState.canHoldToEdit(apps.letter,letter,false,false,false);
+   assert !PanelState.canHoldToEdit(apps.letter,letter,true,false,false);
+   assert !PanelState.canHoldToEdit(apps.letter,letter,false,true,false);
+   assert !PanelState.canHoldToEdit(apps.letter,letter,false,false,true);
+   assert !PanelState.canHoldToEdit(apps.letter,(letter+1)%GridSpec.COUNT,false,false,false);
    assert apps.preview(letter)==apps&&contacts.preview(letter)==contacts;
    assert contacts.tap(letter).letter==letter&&contacts.tap(letter).mode==0;
    PanelState.Choice pending=home.toggleEditor();
