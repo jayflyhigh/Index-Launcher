@@ -6,7 +6,7 @@
 
 ## Fast Favorites in action
 
-https://github.com/user-attachments/assets/323f509a-575b-4d2b-97f7-f4b221dd9158
+https://github.com/user-attachments/assets/e45f5323-2f40-4d70-9eda-16c507767264
 
 <table>
 <tr>
