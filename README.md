@@ -36,11 +36,13 @@ https://github.com/user-attachments/assets/e45f5323-2f40-4d70-9eda-16c507767264
 
 *Illustrated previews of Index Launcher 1.66 and the combined Alias Search view in 1.68. Tap any image for a closer look.*
 
-## At a glance in 1.72
+## At a glance in 1.79
 
 Hold the clock, date or battery, then choose **Launcher Settings → At a glance → Enable**. Allow notification access for **Index Launcher At a glance** in Android. You can revoke access from the same setting.
 
-At a glance includes all active notifications Android shares with Index, including music, navigation, persistent system alerts, group summaries and permitted profile notifications. The two newest appear above the letters on the home screen. The entire section disappears when there are no alerts to show. Tap a card to expand it, then choose **Open** if the app provides an action. **View all** shows older alerts. The bell opens Android’s notification shade using the same setup as swipe down. Selecting a letter, editing favorites or searching hides the cards until you return home.
+At a glance stacks individual notifications above the letters with the newest on top. The count excludes group summaries. If an app combines messages into a single notification, they share a card. The stack disappears when empty.
+
+Swipe up on the stack or tap **Expand** to scroll through the full list. Tap **Collapse** or swipe down on the heading to return to the stack. Tap a card to see its details and available actions. Back closes details first, then collapses the list. The bell opens Android’s notification shade using the same setup as swipe down. Selecting a letter, editing favorites or searching hides the cards until you return home.
 
 Swiping a card away or tapping **Dismiss** also dismisses the Android notification. **Clear all** asks for confirmation. Ongoing and non-dismissible notifications stay in place. Index hides preview text for secret alerts and profiles it cannot verify are unlocked. It keeps no notification history and includes no notification content in backups.
 
