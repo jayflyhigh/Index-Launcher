@@ -48,6 +48,11 @@ final class AliasSearch {
   for(String pkg:new String[]{"com.android.chrome","com.chrome.beta","com.chrome.dev","org.mozilla.firefox","org.mozilla.fenix","com.sec.android.app.sbrowser","com.opera.browser","com.opera.mini.native"})
    add(pkg,"https://www.google.com/search?q={query}");
  }
+ static String forHost(String host){
+  for(String[] candidates:links.values())for(String url:candidates)
+   if(url.startsWith("https://")&&WebsiteAlias.host(expand(url,"test")).equals(host))return url;
+  return "";
+ }
  static Set<String> packages(){return Collections.unmodifiableSet(links.keySet());}
  static String suggest(String pkg,java.util.function.Predicate<String> accepts){
   String[] candidates=links.get(pkg);
