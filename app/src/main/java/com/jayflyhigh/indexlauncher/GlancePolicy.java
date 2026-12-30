@@ -1,8 +1,11 @@
 package com.jayflyhigh.indexlauncher;
 
 final class GlancePolicy {
- static boolean include(boolean clearable,boolean ongoing,boolean summary,boolean secret){
-  return clearable&&!ongoing&&!summary&&!secret;
+ static boolean canDismiss(boolean clearable,boolean ongoing){
+  return clearable&&!ongoing;
+ }
+ static boolean showContent(boolean secret,boolean unlocked){
+  return !secret&&unlocked;
  }
  static boolean atHome(int letter,boolean editing,boolean searching,boolean aliases,boolean scoped){
   return letter<0&&!editing&&!searching&&!aliases&&!scoped;
