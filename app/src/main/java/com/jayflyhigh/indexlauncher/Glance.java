@@ -205,7 +205,20 @@ final class Glance extends BaseAdapter {
    }).create());
  }
  private void open(PendingIntent intent){
-  try{intent.send();}catch(PendingIntent.CanceledException|SecurityException e){h.toast("Notification no longer available");schedule();}
+  // Only the user's Open tap on a focused launcher may contribute launch privileges.
+  if(!h.hasWindowFocus()||h.isFinishing()||h.isDestroyed())return;
+  try{
+   if(android.os.Build.VERSION.SDK_INT>=34&&intent.isActivity()){
+    ActivityOptions options=ActivityOptions.makeBasic();
+    // API 36 MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE (compile SDK 35).
+    final int allowIfVisible=4;
+    options.setPendingIntentBackgroundActivityStartMode(android.os.Build.VERSION.SDK_INT>=36
+      ?allowIfVisible:ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+    intent.send(h,0,null,null,null,null,options.toBundle());
+   }else intent.send();
+  }catch(PendingIntent.CanceledException|SecurityException e){
+   h.toast("Notification no longer available");schedule();
+  }
  }
  private final class AppInfo {
   String label;
