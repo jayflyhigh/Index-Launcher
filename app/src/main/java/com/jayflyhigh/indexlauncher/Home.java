@@ -1486,7 +1486,7 @@ public class Home extends Activity {
    if(e.type!=1){name.setSingleLine(false);name.setMaxLines(2);name.setEllipsize(TextUtils.TruncateAt.END);}
    if(aliasMode)name.setSingleLine(true);
    lines.addView(name,-1,dp(!aliasMode&&e.type==0?48:26));
-   if(aliasMode)lines.addView(text(e.website==null?"App":WebsiteAlias.host(e.website.page),13,MUTED),-1,dp(22));
+   if(aliasMode)lines.addView(text(e.website==null?"App":"Website",13,MUTED),-1,dp(22));
    if(e.type==1){
     TextView number=text(e.formatted,13,MUTED);
     number.setAutoSizeTextTypeUniformWithConfiguration(dp(10),dp(13),1,android.util.TypedValue.COMPLEX_UNIT_PX);
