@@ -28,7 +28,8 @@ public class Home extends Activity {
  boolean favoritesLocked;
  LinearLayout root,clock,header,actions,bar,settings,controls;
  FrameLayout safe;
- LinearLayout results;
+ LinearLayout results,emptyFavorites;
+ TextView emptyTitle,emptyHint;
  ScrollView settingsPage;
  AliasSettings aliasPage;
  LauncherSetup setup;
@@ -366,6 +367,20 @@ public class Home extends Activity {
   results.setOrientation(LinearLayout.VERTICAL);results.setGravity(BOTTOM);results.setPadding(0,0,0,dp(4));
   grow(root,results);
   header=box(false);results.addView(header,-1,dp(62));
+  // Keep the full tap target, rounded surface and text in the same measured view.
+  emptyFavorites=box(true);
+  emptyFavorites.setGravity(CENTER);
+  emptyFavorites.setMinimumHeight(dp(62));
+  bg(emptyFavorites,0xbb101318,14);
+  emptyFavorites.setPadding(dp(16),dp(10),dp(16),dp(10));
+  emptyTitle=emptyLine("",17);
+  emptyHint=emptyLine("Tap here to add favorites",13);
+  emptyFavorites.addView(emptyTitle,-1,-2);
+  LinearLayout.LayoutParams hintLayout=lp(-1,-2);
+  hintLayout.topMargin=dp(2);
+  emptyFavorites.addView(emptyHint,hintLayout);
+  emptyFavorites.setVisibility(GONE);
+  results.addView(emptyFavorites,-1,-2);
   list=new ResultList();
   list.setDivider(new ColorDrawable(0));list.setDividerHeight(dp(7));
   list.setPadding(0,0,0,0);list.setAdapter(adapter);
@@ -997,6 +1012,12 @@ public class Home extends Activity {
   field.setText(aliasFilter);field.setSelection(Math.max(0,Math.min(aliasCursor,field.length())));
   alias=null;
  }
+ TextView emptyLine(String label,int size){
+  TextView line=new TextView(this);
+  line.setText(label);line.setTextSize(size);line.setTextColor(WHITE);
+  line.setGravity(CENTER);line.setIncludeFontPadding(true);
+  return line;
+ }
  void editCurrentFavorites(){
   origin=choice();edit=true;showChoice(origin);
  }
@@ -1204,7 +1225,17 @@ public class Home extends Activity {
   header.removeAllViews();actions.removeAllViews();
   boolean need=mode==1&&!contactsVisible;
   boolean browsing=!search&&!edit&&letter>=0;
-  boolean displayHeader=alias==null&&(browsing ? need||!ready||shown.isEmpty() : search||edit||!prefs.getBoolean("usedFavorites",false));
+  boolean addHere=alias==null&&PanelState.canAddHere(browsing,ready,need,shown.isEmpty());
+  emptyFavorites.setVisibility(addHere?VISIBLE:GONE);
+  if(addHere){
+   emptyTitle.setText(mode==0?"No favorite apps":"No favorite contacts");
+   emptyHint.setTextColor(accent);
+   final int key=letter,categoryAtTap=mode;
+   emptyFavorites.setOnClickListener(v->{
+    if(v.isShown()&&!edit&&!search&&alias==null&&letter==key&&mode==categoryAtTap&&shown.isEmpty())editCurrentFavorites();
+   });
+  }
+  boolean displayHeader=alias==null&&(browsing ? need||!ready : search||edit||!prefs.getBoolean("usedFavorites",false));
   header.setVisibility(displayHeader?VISIBLE:GONE);
   if(displayHeader){
    String category=mode==0?"Apps":"Contacts";
@@ -1214,20 +1245,12 @@ public class Home extends Activity {
    else if(!ready)sub="Loading…";
    else if(search)sub=shown.isEmpty()?"No matches":query.isEmpty()?"All "+(mode==0?"apps":"contacts")+" · "+shown.size():shown.size()+(shown.size()==1?" match":" matches");
    else if(letter<0)sub=edit?"Tap a letter to get started":"Hold the search bar to edit favorites";
-   else if(shown.isEmpty())sub=edit?"No matches for this letter":mode==0?"No favorite apps":"No favorite contacts";
+   else if(edit&&shown.isEmpty())sub="No matches for this letter";
    if(suggested)sub="Did you mean?  ·  "+shown.size()+(shown.size()==1?" suggestion":" suggestions");
-   boolean addHere=PanelState.canAddHere(browsing,ready,need,shown.isEmpty());
-   if(addHere){title=sub;sub="Tap here to add favorites";}
    if(favoritesLocked)sub="Press Back to choose favorites again";
    LinearLayout titles=box(true);titles.setGravity(CENTER_VERTICAL);
    if(!title.isEmpty())titles.addView(text(title,17,WHITE),-1,dp(26));
-   if(!sub.isEmpty())titles.addView(text(sub,12,addHere?accent:MUTED),-1,dp(21));
-   if(addHere){
-    final int key=letter,categoryAtTap=mode;
-    titles.setOnClickListener(v->{
-     if(!edit&&!search&&alias==null&&letter==key&&mode==categoryAtTap&&shown.isEmpty())editCurrentFavorites();
-    });
-   }
+   if(!sub.isEmpty())titles.addView(text(sub,12,MUTED),-1,dp(21));
    grow(header,titles);
    if(need)header.addView(action("Allow",v->setup.requestContacts()),dp(70),dp(42));
   }
