@@ -6,6 +6,8 @@
 
 ## Fast Favorites in action
 
+https://github.com/user-attachments/assets/323f509a-575b-4d2b-97f7-f4b221dd9158
+
 <table>
 <tr>
 <td width="33%"><img src="docs/screenshots/01-of-13-favorites.jpg" alt="Forget folders. Tap a letter. Green dots show apps and blue dots show contacts."></td>
