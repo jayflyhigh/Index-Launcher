@@ -17,7 +17,7 @@ final class Glance extends BaseAdapter {
  private static final int MINT=0xff92f5be;
  private final Home h;
  final LinearLayout panel;
- private final TextView count,more,setting,empty;
+ private final TextView count,more,setting;
  private final ListView cards;
  private final ArrayList<StatusBarNotification> items=new ArrayList<>();
  private final LruCache<String,AppInfo> appInfo=new LruCache<>(32);
@@ -66,8 +66,6 @@ final class Glance extends BaseAdapter {
   bell.setOnClickListener(v->h.openShade());
   lp=h.lp(dp(44),dp(44));lp.leftMargin=dp(6);row.addView(bell,lp);
   panel.addView(row,-1,dp(54));
-  empty=h.text("All caught up",15,h.WHITE);empty.setGravity(Gravity.CENTER);
-  empty.setBackground(h.shape(0xf41b2224,20));panel.addView(empty,-1,dp(60));
   cards=new ListView(h);
   cards.setDivider(new ColorDrawable(Color.TRANSPARENT));cards.setDividerHeight(dp(7));
   cards.setSelector(new ColorDrawable(Color.TRANSPARENT));cards.setAdapter(this);
@@ -115,7 +113,8 @@ final class Glance extends BaseAdapter {
   panel.removeCallbacks(update);pending=false;
   all=false;expanded=animateKey=null;
   panel.setVisibility(GONE);
-  if(!items.isEmpty()){items.clear();notifyDataSetInvalidated();}
+  items.clear();
+  if(cards.getCount()!=0)notifyDataSetInvalidated();
  }
  void sync(){
   if(!active||!access||h.root.getVisibility()!=VISIBLE||
@@ -148,17 +147,19 @@ final class Glance extends BaseAdapter {
    if(GlancePolicy.include(s.isClearable(),s.isOngoing(),(n.flags&Notification.FLAG_GROUP_SUMMARY)!=0,
         n.visibility==Notification.VISIBILITY_SECRET))items.add(s);
   }
+  if(getCount()==0){
+   hide();
+   if(!h.prefs.getBoolean("usedFavorites",false))h.header.setVisibility(VISIBLE);
+   return;
+  }
   items.sort((a,b)->Long.compare(b.getPostTime(),a.getPostTime()));
-  if(!items.isEmpty())panel.postDelayed(refreshTime,60000);
+  panel.postDelayed(refreshTime,60000);
   if(items.size()<=2)all=false;
-  String first=items.isEmpty()?null:items.get(0).getKey();
+  String first=items.get(0).getKey();
   animateKey=incoming&&!Objects.equals(first,previous)?first:null;
   boolean found=false;
   for(int i=0;i<getCount();i++)if(getItem(i).getKey().equals(expanded))found=true;
   if(!found)expanded=null;
-  empty.setText(snapshot==null?"Connecting to notifications…":"All caught up");
-  empty.setVisibility(items.isEmpty()?VISIBLE:GONE);
-  cards.setVisibility(items.isEmpty()?GONE:VISIBLE);
   count.setText(String.valueOf(items.size()));
   more.setVisibility(items.size()>2?VISIBLE:GONE);more.setText(all?"Show less":"View all");
   panel.setVisibility(VISIBLE);h.header.setVisibility(GONE);
