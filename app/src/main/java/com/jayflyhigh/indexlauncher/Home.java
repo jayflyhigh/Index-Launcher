@@ -911,7 +911,9 @@ public class Home extends Activity {
    return super.dispatchKeyEvent(event);
   }
   @Override public boolean onKeyPreIme(int key,KeyEvent event){
-   if(key!=KeyEvent.KEYCODE_BACK||hasSelection())return super.onKeyPreIme(key,event);
+   // Let the IME consume Back while visible. Once hidden, Back reaches the activity.
+   if(key!=KeyEvent.KEYCODE_BACK||hasSelection()||(search&&selected==null&&!favoritesLocked))
+    return super.onKeyPreIme(key,event);
    if(event.getAction()==KeyEvent.ACTION_UP&&!event.isCanceled())Home.this.onBackPressed();
    return true;
   }
@@ -1083,7 +1085,8 @@ public class Home extends Activity {
   if(settingsPage.getVisibility()==VISIBLE){closeSettings();return;}
   if(selected!=null||favoritesLocked)dismissShortcuts();
   else if(alias!=null)exitAlias();
-  else if(edit||search)returnHome(origin);
+  else if(search)returnHome(new PanelState.Choice(-1,0));
+  else if(edit)returnHome(origin);
   else if(letter>=0)returnHome(new PanelState.Choice(-1,0));
  }
  void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}

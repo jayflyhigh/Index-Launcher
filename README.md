@@ -16,7 +16,7 @@ On first launch after installation or upgrading from a version before 1.61, choo
 
 Find **Index Launcher** in Apps search or favorite it under **I**. Opening it returns you to the neutral home screen.
 
-- Choose Index Launcher as the default Home app. Home resets the launcher. Back dismisses shortcuts first, then returns to the previous screen.
+- Choose Index Launcher as the default Home app. Home resets the launcher. Back dismisses open shortcuts first. In search, press Back to hide the keyboard and keep your query and results visible. With the keyboard hidden, press Back to return home.
 - Green dots mark favorite apps and blue dots mark favorite contacts. A letter can show both. Tap an empty favorites message to edit that letter in the current category.
 - Tap the time for alarms, the date for your calendar or the battery for power settings. Hold any of the three for Launcher Settings.
 - If a name search of four or more letters has no direct matches, **Did you mean?** shows suggestions for single-letter mistakes and adjacent swaps. Phone numbers stay literal.
