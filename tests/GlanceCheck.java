@@ -9,7 +9,15 @@ class GlanceCheck {
    assert !GlancePolicy.atHome(0,a,b,c,d);
    assert !GlancePolicy.atHome(GridSpec.HASH,a,b,c,d);
    assert GlancePolicy.count(i,true)==i;
-   assert GlancePolicy.count(i,false)==(i<2?i:2);
+   assert GlancePolicy.count(i,false)==(i==0?0:1);
+   assert GlancePolicy.layers(i,true)==0;
+   assert GlancePolicy.layers(i,false)==(i<2?0:i==2?1:2);
+   assert GlancePolicy.toggleStack(false,false,i,3,-50,36)==(i>1);
+   assert GlancePolicy.toggleStack(true,true,i,3,50,36)==(i>1);
+   assert !GlancePolicy.toggleStack(true,false,i,3,50,36);
+   assert !GlancePolicy.toggleStack(false,false,i,90,-50,36);
+   assert !GlancePolicy.toggleStack(false,false,i,0,-20,36);
+   assert !GlancePolicy.toggleStack(false,true,i,0,50,36);
   }
   assert GlancePolicy.dismiss(100,400)&&GlancePolicy.dismiss(-101,400);
   assert !GlancePolicy.dismiss(99,400)&&!GlancePolicy.dismiss(-30,400);

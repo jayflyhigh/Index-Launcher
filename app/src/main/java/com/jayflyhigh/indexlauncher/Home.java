@@ -1114,7 +1114,7 @@ public class Home extends Activity {
   clear.setTextColor(foreground);
   if(Build.VERSION.SDK_INT>=29&&field.getTextCursorDrawable()!=null)
    field.getTextCursorDrawable().mutate().setTint(foreground);
-  aliasButton.setVisibility(edit||scoped?GONE:VISIBLE);
+  aliasButton.setVisibility(edit||typing?GONE:VISIBLE);
   aliasButton.showMode(aliasMode);
   done.setVisibility(edit?VISIBLE:GONE);
   if(scoped)bindAppIcon(send,alias);

@@ -35,7 +35,7 @@ final class Glance extends BaseAdapter {
  }
  Glance(Home home){
   h=home;
-  panel=h.box(true);panel.setVisibility(GONE);
+  panel=new StackPanel();panel.setVisibility(GONE);
   LinearLayout row=h.box(false);
   TextView title=h.text("At a glance",19,h.WHITE);
   title.setTypeface(Typeface.DEFAULT_BOLD);title.setShadowLayer(dp(5),0,1,Color.BLACK);
@@ -45,7 +45,7 @@ final class Glance extends BaseAdapter {
   count=h.text("",13,MINT);count.setGravity(Gravity.CENTER);
   count.setBackground(h.shape(0xf529433a,16));count.setPadding(dp(9),0,dp(9),0);
   row.addView(count,-2,dp(28));
-  more=button("View all",v->{all=!all;expanded=null;render(false);cardsToTop();});
+  more=button("↑ Expand",v->toggleList());
   LinearLayout.LayoutParams lp=h.lp(-2,dp(40));lp.leftMargin=dp(6);
   row.addView(more,lp);
   ImageButton bell=new ImageButton(h){
@@ -74,8 +74,68 @@ final class Glance extends BaseAdapter {
   panel.addView(cards,-1,-2);
   setting=h.action("At a glance",v->manage());
   lp=h.lp(-1,dp(52));lp.topMargin=dp(14);h.settings.addView(setting,lp);
-  TextView note=h.text("Show all available notifications above the letters, including ongoing alerts. Android notification access lets Index read notifications. Swiping a card away also dismisses it in Android. Turn access off to disable previews.",14,h.MUTED);
+  TextView note=h.text("Stack individual notifications above the letters, including ongoing alerts. Android notification access lets Index read notifications. Swiping a card away also dismisses it in Android. Turn access off to disable previews.",14,h.MUTED);
   note.setSingleLine(false);note.setPadding(dp(4),dp(9),dp(4),0);h.settings.addView(note,-1,-2);
+ }
+ // The results container is bottom aligned, so adding rows grows the list upward.
+ private final class StackPanel extends LinearLayout {
+  private float startX,startY;
+  private boolean tracking,header,consumed;
+  private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+  StackPanel(){
+   super(h);
+   setOrientation(VERTICAL);
+   setClickable(true);
+  }
+  @Override protected void dispatchDraw(Canvas canvas){
+   int layers=GlancePolicy.layers(items.size(),all);
+   for(int i=layers;i>0;i--){
+    int inset=dp(12*i),top=cards.getTop()-dp(7*i);
+    paint.setColor(i==2?0xff35413e:0xff53605c);
+    canvas.drawRoundRect(inset,top,getWidth()-inset,top+dp(38),dp(18),dp(18),paint);
+   }
+   super.dispatchDraw(canvas);
+  }
+  @Override public boolean dispatchTouchEvent(MotionEvent event){
+   int action=event.getActionMasked();
+   if(action==MotionEvent.ACTION_DOWN){
+    consumed=false;
+    header=event.getY()<cards.getTop();
+    tracking=items.size()>1&&(header||(!all&&expanded==null));
+    startX=event.getX();startY=event.getY();
+   }
+   if(consumed)return true;
+   if(event.getPointerCount()!=1||action==MotionEvent.ACTION_CANCEL)tracking=false;
+   if(tracking&&(action==MotionEvent.ACTION_MOVE||action==MotionEvent.ACTION_UP)){
+    float dx=event.getX()-startX,dy=event.getY()-startY;
+    if(Math.abs(dx)>ViewConfiguration.get(h).getScaledTouchSlop()&&Math.abs(dx)>Math.abs(dy))tracking=false;
+    if(tracking&&GlancePolicy.toggleStack(all,header,items.size(),dx,dy,dp(36))){
+     consumed=true;tracking=false;
+     MotionEvent cancel=MotionEvent.obtain(event);
+     cancel.setAction(MotionEvent.ACTION_CANCEL);
+     super.dispatchTouchEvent(cancel);cancel.recycle();
+     toggleList();return true;
+    }
+   }
+   return super.dispatchTouchEvent(event);
+  }
+ }
+ private void toggleList(){
+  if(items.size()<2)return;
+  all=!all;expanded=null;
+  updateStack();
+  cardsToTop();
+ }
+ private void updateStack(){
+  count.setText(String.valueOf(items.size()));
+  more.setVisibility(items.size()>1?VISIBLE:GONE);
+  more.setText(all?"↓ Collapse":"↑ Expand");
+  more.setContentDescription(all?"Collapse notifications":"Expand notifications");
+  LinearLayout.LayoutParams lp=(LinearLayout.LayoutParams)cards.getLayoutParams();
+  int offset=dp(7*GlancePolicy.layers(items.size(),all));
+  if(lp.topMargin!=offset){lp.topMargin=offset;cards.setLayoutParams(lp);}
+  notifyDataSetChanged();
+  panel.invalidate();
  }
  private void cardsToTop(){cards.setSelection(0);}
  private ComponentName component(){return new ComponentName(h,GlanceService.class);}
@@ -127,10 +187,9 @@ final class Glance extends BaseAdapter {
  }
  boolean back(){
   if(panel.getVisibility()!=VISIBLE)return false;
-  if(expanded!=null)expanded=null;
-  else if(all){all=false;cardsToTop();}
-  else return false;
-  render(false);return true;
+  if(expanded!=null){expanded=null;notifyDataSetChanged();return true;}
+  if(!all)return false;
+  toggleList();return true;
  }
  private void render(boolean incoming){
   if(!active||!access||h.root.getVisibility()!=VISIBLE||
@@ -145,7 +204,7 @@ final class Glance extends BaseAdapter {
   dismissible=0;
   // Android decides which profiles and notifications the listener may see.
   if(snapshot!=null)for(StatusBarNotification item:snapshot){
-   if(item==null)continue;
+   if(item==null||summary(item))continue;
    items.add(item);
    if(canDismiss(item))dismissible++;
   }
@@ -156,16 +215,14 @@ final class Glance extends BaseAdapter {
   }
   items.sort((a,b)->Long.compare(b.getPostTime(),a.getPostTime()));
   panel.postDelayed(refreshTime,60000);
-  if(items.size()<=2)all=false;
+  if(items.size()<=1)all=false;
   String first=items.get(0).getKey();
   animateKey=incoming&&!Objects.equals(first,previous)?first:null;
   boolean found=false;
   for(int i=0;i<getCount();i++)if(getItem(i).getKey().equals(expanded))found=true;
   if(!found)expanded=null;
-  count.setText(String.valueOf(items.size()));
-  more.setVisibility(items.size()>2?VISIBLE:GONE);more.setText(all?"Show less":"View all");
   panel.setVisibility(VISIBLE);h.header.setVisibility(GONE);
-  notifyDataSetChanged();
+  updateStack();
   if(animateKey!=null&&!all)cardsToTop();
  }
  @Override public int getCount(){return GlancePolicy.count(items.size(),all);}
@@ -176,8 +233,11 @@ final class Glance extends BaseAdapter {
   CharSequence value=n.extras.getCharSequence(field);
   return value==null?"":value.subSequence(0,Math.min(value.length(),1500)).toString().trim();
  }
+ private boolean summary(StatusBarNotification item){
+  return (item.getNotification().flags&Notification.FLAG_GROUP_SUMMARY)!=0;
+ }
  private boolean canDismiss(StatusBarNotification item){
-  return GlancePolicy.canDismiss(item.isClearable(),item.isOngoing());
+  return !summary(item)&&GlancePolicy.canDismiss(item.isClearable(),item.isOngoing());
  }
  private boolean unlocked(StatusBarNotification item){
   if(item.getUser().equals(android.os.Process.myUserHandle()))return true;
@@ -205,7 +265,20 @@ final class Glance extends BaseAdapter {
    }).create());
  }
  private void open(PendingIntent intent){
-  try{intent.send();}catch(PendingIntent.CanceledException|SecurityException e){h.toast("Notification no longer available");schedule();}
+  // Only the user's Open tap on a focused launcher may contribute launch privileges.
+  if(!h.hasWindowFocus()||h.isFinishing()||h.isDestroyed())return;
+  try{
+   if(android.os.Build.VERSION.SDK_INT>=34&&intent.isActivity()){
+    ActivityOptions options=ActivityOptions.makeBasic();
+    // API 36 MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE (compile SDK 35).
+    final int allowIfVisible=4;
+    options.setPendingIntentBackgroundActivityStartMode(android.os.Build.VERSION.SDK_INT>=36
+      ?allowIfVisible:ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+    intent.send(h,0,null,null,null,null,options.toBundle());
+   }else intent.send();
+  }catch(PendingIntent.CanceledException|SecurityException e){
+   h.toast("Notification no longer available");schedule();
+  }
  }
  private final class AppInfo {
   String label;
@@ -227,7 +300,6 @@ final class Glance extends BaseAdapter {
   Notification n=item.getNotification();
   boolean full=key.equals(expanded);
   boolean show=GlancePolicy.showContent(n.visibility==Notification.VISIBILITY_SECRET,unlocked(item));
-  boolean summary=(n.flags&Notification.FLAG_GROUP_SUMMARY)!=0;
   LinearLayout card=h.box(true);h.bg(card,0xf41b2224,20);
   card.setLayoutParams(new AbsListView.LayoutParams(-1,-2));
   LinearLayout row=h.box(false);row.setPadding(dp(14),dp(12),dp(14),dp(12));
@@ -240,7 +312,7 @@ final class Glance extends BaseAdapter {
   row.addView(icon,dp(42),dp(42));row.addView(new Space(h),dp(12),1);
   LinearLayout copy=h.box(true);
   LinearLayout meta=h.box(false);
-  String kind=summary?"  ·  Group":item.isOngoing()?"  ·  Ongoing":!canDismiss(item)?"  ·  Persistent":"";
+  String kind=item.isOngoing()?"  ·  Ongoing":!canDismiss(item)?"  ·  Persistent":"";
   TextView label=h.text(app+kind,12,h.MUTED);h.grow(meta,label);
   long minutes=Math.max(0,System.currentTimeMillis()-item.getPostTime())/60000;
   String elapsed=minutes==0?"now":minutes<60?minutes+"m":minutes<1440?(minutes/60)+"h":(minutes/1440)+"d";
@@ -259,7 +331,7 @@ final class Glance extends BaseAdapter {
    }
    if(msg.isEmpty())msg=content(n,Notification.EXTRA_SUB_TEXT);
    if(msg.isEmpty())msg=content(n,Notification.EXTRA_SUMMARY_TEXT);
-   if(title.isEmpty()&&msg.isEmpty())title=summary?"Grouped notifications":"Notification";
+   if(title.isEmpty()&&msg.isEmpty())title="Notification";
   }
   TextView name=h.text(title.isEmpty()?app:title,16,h.WHITE);name.setTypeface(Typeface.DEFAULT_BOLD);
   if(full){name.setSingleLine(false);name.setMaxLines(3);}
@@ -275,7 +347,7 @@ final class Glance extends BaseAdapter {
    LinearLayout actions=h.box(false);
    if(n.contentIntent!=null)h.grow(actions,button("Open",v->open(n.contentIntent)));
    if(canDismiss(item))h.grow(actions,button("Dismiss",v->dismiss(key)));
-   if(dismissible>1)h.grow(actions,button("Clear all",v->clear()));
+   if(all&&dismissible>1)h.grow(actions,button("Clear all",v->clear()));
    if(actions.getChildCount()>0)card.addView(actions,-1,dp(46));
   }
   card.setOnClickListener(v->{expanded=full?null:key;notifyDataSetChanged();cards.post(()->cards.smoothScrollToPosition(pos));});
