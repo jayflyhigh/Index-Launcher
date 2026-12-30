@@ -1,6 +1,6 @@
 # Index Launcher
 
-A native Android home screen for Android 8.0 and later. Version 1.62 shows the time, date and battery level in a compact, rounded header with vertical dividers. A white battery outline switches to a white plug whenever external power is connected, including at full charge. The percentage stays visible. It groups the alphabet, # key and bottom search bar in a single rounded panel. It displays saved contact photos with initials as a fallback. It shows apps and contacts in rounded rectangles and uses a three-row, nine-column A–Z grid for one-handed access to favorite apps and contacts.
+A native Android home screen for Android 8.0 and later. Version 1.65 shows the time, date and battery level in a compact, rounded header with vertical dividers. A white battery outline switches to a white plug whenever external power is connected, including at full charge. The percentage stays visible. It groups the alphabet, # key and bottom search bar in a single rounded panel. It displays saved contact photos with initials as a fallback. It shows apps and contacts in rounded rectangles and uses a three-row, nine-column A–Z grid for one-handed access to favorite apps and contacts.
 
 ## Screen previews
 
@@ -17,7 +17,10 @@ On first launch after installation or upgrading from a version before 1.61, choo
 Find **Index Launcher** in Apps search or favorite it under **I**. Opening it returns you to the neutral home screen.
 
 - Choose Index Launcher as the default Home app. Home resets the launcher. Back dismisses shortcuts first, then returns to the previous screen.
-- Tap the charcoal search bar to search apps. From a letter, search starts in the current category. Tap the active field to switch between Apps (green) and Contacts (blue) with the same query. Hold text for Android selection and clipboard controls.
+- Green dots mark favorite apps and blue dots mark favorite contacts. A letter can show both. Tap an empty favorites message to edit that letter in the current category.
+- Tap the time for alarms, the date for your calendar or the battery for power settings. Hold any of the three for Launcher Settings.
+- If a name search of four or more letters has no direct matches, **Did you mean?** shows suggestions for single-letter mistakes and adjacent swaps. Phone numbers stay literal.
+- Tap the charcoal search bar to search apps. From a letter, search starts in the current category. Tap the active field to switch between Apps (green) and Contacts (blue) with the same query. Press Space in an empty search field to switch categories. Spaces work normally inside queries and in Alias Search. Hold text for Android selection and clipboard controls.
 - From home, tap a letter for favorite apps. Tap the selected letter to alternate between apps and contacts. Tapping or gliding from a different letter keeps the current category. Tap empty wallpaper, press Back after dismissing shortcuts, or press Home to reset to apps. To open a favorite in one gesture, press a letter and slide up to a row. Release to launch an app or show Call, Message and WhatsApp for a contact. Slide sideways within the starting row to change letters. Moving up across other rows keeps the chosen letter. Release over empty space to cancel. To use long-press shortcuts, lift your finger first and hold the app or contact directly.
 - Hold the home search bar to edit favorites. Tap the bar to switch between apps and contacts before or after choosing a letter. Tapping the selected letter also switches categories. Choosing a different letter keeps the current category. Tap a row or star to save immediately. The checkmark or Back returns to the original letter and category.
 - **#** works like a letter for names starting with numbers or symbols. Tap for favorites or glide up to a favorite. Hold the time and date row to open **Launcher Settings**.

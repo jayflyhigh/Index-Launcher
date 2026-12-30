@@ -9,6 +9,13 @@ final class PanelState {
  static boolean matches(int key,int initial,boolean edit,boolean favorite){
   return key>=0&&key==initial&&(edit||favorite);
  }
+ static final int APP_DOT=1,CONTACT_DOT=2;
+ static void markFavorite(int[] dots,int initial,int type){
+  if(initial>=0&&initial<dots.length)dots[initial]|=type==0?APP_DOT:CONTACT_DOT;
+ }
+ static boolean canAddHere(boolean browsing,boolean ready,boolean permissionNeeded,boolean empty){
+  return browsing&&ready&&!permissionNeeded&&empty;
+ }
  enum AppTap { LAUNCH, STAR, SELECT, DISMISS }
  static boolean canStar(boolean edit,boolean locked){return edit&&!locked;}
  static AppTap appTap(boolean edit,boolean locked,String current,String tapped){
@@ -30,6 +37,9 @@ final class PanelState {
   Choice tap(int key){
    return key==letter?new Choice(key,GridSpec.nextMode(mode)):preview(key);
   }
+ }
+ static boolean switchOnSpace(boolean searching,boolean alias,int length,CharSequence input){
+  return searching&&!alias&&length==0&&input!=null&&input.length()==1&&input.charAt(0)==' ';
  }
  static boolean switchOnTap(boolean searching,boolean alias,boolean moved,boolean selecting,long elapsed,int timeout){
   return searching&&!alias&&!moved&&!selecting&&elapsed<timeout;

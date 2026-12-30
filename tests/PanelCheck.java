@@ -16,6 +16,20 @@ class PanelCheck {
   // A removed or renamed shortcut target must not make the next tap change favorites.
   assert PanelState.appTap(true,true,null,first)==PanelState.AppTap.SELECT;
   int hash=GridSpec.HASH;
+  int[] dots=new int[GridSpec.COUNT];
+  for(int key=0;key<=hash;key++){
+   assert dots[key]==0;
+   PanelState.markFavorite(dots,key,1);
+   assert dots[key]==PanelState.CONTACT_DOT;
+   PanelState.markFavorite(dots,key,0);
+   PanelState.markFavorite(dots,key,0);
+   assert dots[key]==3;
+   dots[key]=0;
+   PanelState.markFavorite(dots,key,0);
+   assert dots[key]==PanelState.APP_DOT;
+  }
+  PanelState.markFavorite(dots,-1,0);
+  for(int f=0;f<16;f++)assert PanelState.canAddHere((f&1)!=0,(f&2)!=0,(f&4)!=0,(f&8)!=0)==(f==11);
   for(String name:new String[]{"1Password","+1 555","@home","#work","🎉 Party","½ Price"}){
    assert PanelState.initial(name,name)==hash;
   }
@@ -62,6 +76,13 @@ class PanelCheck {
    assert PanelState.switchOnTap((flags&1)==0,(flags&2)!=0,(flags&4)!=0,(flags&8)!=0,
      (flags&16)!=0?500:120,500)==(flags==0);
   }
+  assert PanelState.switchOnSpace(true,false,0," ");
+  assert !PanelState.switchOnSpace(false,false,0," ");
+  assert !PanelState.switchOnSpace(true,true,0," ");
+  assert !PanelState.switchOnSpace(true,false,1," ");
+  assert !PanelState.switchOnSpace(true,false,6," ");
+  for(String input:new String[]{"","  "," Google Maps","Google Maps","a","\t","\n","\u00a0"})
+   assert !PanelState.switchOnSpace(true,false,0,input);
   System.out.println("Panel checks passed");
  }
 }

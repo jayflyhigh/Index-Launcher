@@ -28,7 +28,8 @@ public class Home extends Activity {
  boolean favoritesLocked;
  LinearLayout root,clock,header,actions,bar,settings,controls;
  FrameLayout safe;
- LinearLayout results;
+ LinearLayout results,emptyFavorites;
+ TextView emptyTitle,emptyHint;
  ScrollView settingsPage;
  AliasSettings aliasPage;
  LauncherSetup setup;
@@ -366,6 +367,20 @@ public class Home extends Activity {
   results.setOrientation(LinearLayout.VERTICAL);results.setGravity(BOTTOM);results.setPadding(0,0,0,dp(4));
   grow(root,results);
   header=box(false);results.addView(header,-1,dp(62));
+  // Keep the full tap target, rounded surface and text in the same measured view.
+  emptyFavorites=box(true);
+  emptyFavorites.setGravity(CENTER);
+  emptyFavorites.setMinimumHeight(dp(62));
+  bg(emptyFavorites,0xbb101318,14);
+  emptyFavorites.setPadding(dp(16),dp(10),dp(16),dp(10));
+  emptyTitle=emptyLine("",17);
+  emptyHint=emptyLine("Tap here to add favorites",13);
+  emptyFavorites.addView(emptyTitle,-1,-2);
+  LinearLayout.LayoutParams hintLayout=lp(-1,-2);
+  hintLayout.topMargin=dp(2);
+  emptyFavorites.addView(emptyHint,hintLayout);
+  emptyFavorites.setVisibility(GONE);
+  results.addView(emptyFavorites,-1,-2);
   list=new ResultList();
   list.setDivider(new ColorDrawable(0));list.setDividerHeight(dp(7));
   list.setPadding(0,0,0,0);list.setAdapter(adapter);
@@ -393,7 +408,7 @@ public class Home extends Activity {
   prompt.setOnLongClickListener(v->{
    pull.reset();
    if(!edit&&!search&&alias==null){
-    origin=choice();edit=true;showChoice(origin);
+    editCurrentFavorites();
    }
    return true;
   });
@@ -474,11 +489,17 @@ public class Home extends Activity {
    keys.addView(k,new ViewGroup.LayoutParams(-2,-2));
   }
   controls.addView(bar,lp(-1,dp(52)));
+  time.setOnClickListener(v->launch(new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)));
+  date.setOnClickListener(v->clockShortcut(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN,Intent.CATEGORY_APP_CALENDAR),
+     new Intent(Intent.ACTION_VIEW,ContentUris.withAppendedId(android.provider.CalendarContract.CONTENT_URI.buildUpon().appendPath("time").build(),System.currentTimeMillis()))));
+  battery.setOnClickListener(v->clockShortcut(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY),
+     new Intent(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS)));
   OnLongClickListener hold=v->{
    if(search||alias!=null)return false;
    if(edit)return true;
    openSettings();return true;
   };
+  for(View item:new View[]{time,date,battery})item.setOnLongClickListener(hold);
   for(View v:new View[]{root,results,clock,header,keys,safe}){
    v.setOnLongClickListener(hold);
    v.setOnClickListener(t->{
@@ -673,11 +694,19 @@ public class Home extends Activity {
   }
  }
  class Key extends TextView {
-  int pos;boolean dot;Paint p=new Paint(1);
+  int pos,dots;Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
   Key(int i){super(Home.this);pos=i;}
   protected void onDraw(Canvas c){
-   super.onDraw(c);float a=getWidth()/2f;p.setColor(getCurrentTextColor());p.setStyle(Paint.Style.FILL);
-   if(dot){p.setColor(pos==letter?0xff142017:accent);c.drawCircle(a,getHeight()*.87f,Math.min(a,getHeight()/2f)*.1f,p);}
+   super.onDraw(c);
+   if(dots==0)return;
+   float x=getWidth()/2f,y=getHeight()*.87f,r=Math.min(getWidth(),getHeight())*.052f;
+   float gap=dots==(PanelState.APP_DOT|PanelState.CONTACT_DOT)?r*1.8f:0;
+   if((dots&PanelState.APP_DOT)!=0)drawDot(c,x-gap,y,r,0xff91edba);
+   if((dots&PanelState.CONTACT_DOT)!=0)drawDot(c,x+gap,y,r,0xff72deff);
+  }
+  void drawDot(Canvas c,float x,float y,float r,int color){
+   if(pos==letter){p.setColor(0xff172229);c.drawCircle(x,y,r*1.5f,p);}
+   p.setColor(color);c.drawCircle(x,y,r,p);
   }
  }
  boolean allowed(){return checkSelfPermission(android.Manifest.permission.READ_CONTACTS)==0;}
@@ -688,6 +717,10 @@ public class Home extends Activity {
  @Override protected void onSaveInstanceState(Bundle out){
   super.onSaveInstanceState(out);
   out.putBoolean("setupVisible",setup.visible());
+ }
+ void clockShortcut(Intent primary,Intent fallback){
+  try{startActivity(primary);}
+  catch(ActivityNotFoundException|SecurityException unavailable){launch(fallback);}
  }
  void addClockDivider(){
   View line=new View(this);
@@ -837,6 +870,46 @@ public class Home extends Activity {
   int cursor;
   boolean moved,selecting;
   SearchField(){super(Home.this);}
+  void switchCategory(){
+   mode=GridSpec.nextMode(mode);selected=null;list.keepPlace=false;
+   tick();refresh();anchorBest();
+  }
+  boolean acceptsSpace(CharSequence text){
+   return hasFocus()&&isShown()&&PanelState.switchOnSpace(search,alias!=null,length(),text);
+  }
+  // Intercept keyboard commits before the editor changes. Normal paste and
+  // programmatic text restoration do not go through this shortcut.
+  class SpaceConnection extends InputConnectionWrapper {
+   SpaceConnection(InputConnection target){super(target,false);}
+   boolean consumeSpace(CharSequence text){
+    if(!acceptsSpace(text))return false;
+    switchCategory();return true;
+   }
+   @Override public boolean commitText(CharSequence text,int cursorPosition){
+    return consumeSpace(text)||super.commitText(text,cursorPosition);
+   }
+  }
+  @android.annotation.TargetApi(33)
+  class ModernSpaceConnection extends SpaceConnection {
+   ModernSpaceConnection(InputConnection target){super(target);}
+   @Override public boolean commitText(CharSequence text,int cursorPosition,android.view.inputmethod.TextAttribute attributes){
+    return consumeSpace(text)||super.commitText(text,cursorPosition,attributes);
+   }
+  }
+  @Override public InputConnection onCreateInputConnection(EditorInfo info){
+   InputConnection target=super.onCreateInputConnection(info);
+   if(target==null)return null;
+   return Build.VERSION.SDK_INT>=33?new ModernSpaceConnection(target):new SpaceConnection(target);
+  }
+  // Hardware keyboards and some IMEs send key events instead of commitText.
+  @Override public boolean dispatchKeyEvent(KeyEvent event){
+   if(event.getKeyCode()==KeyEvent.KEYCODE_SPACE&&event.hasNoModifiers()&&
+      event.getAction()==KeyEvent.ACTION_DOWN&&acceptsSpace(" ")){
+    if(event.getRepeatCount()==0)switchCategory();
+    return true;
+   }
+   return super.dispatchKeyEvent(event);
+  }
   @Override public boolean onKeyPreIme(int key,KeyEvent event){
    if(key!=KeyEvent.KEYCODE_BACK||hasSelection())return super.onKeyPreIme(key,event);
    if(event.getAction()==KeyEvent.ACTION_UP&&!event.isCanceled())Home.this.onBackPressed();
@@ -857,8 +930,7 @@ public class Home extends Activity {
    if(action==MotionEvent.ACTION_UP&&PanelState.switchOnTap(search,alias!=null,moved,selecting||hasSelection(),
       event.getEventTime()-event.getDownTime(),ViewConfiguration.getLongPressTimeout())){
     if(cursor>=0&&cursor<=length())setSelection(cursor);
-    mode=GridSpec.nextMode(mode);selected=null;list.keepPlace=false;
-    tick();refresh();anchorBest();
+    switchCategory();
    }
    return result;
   }
@@ -978,6 +1050,15 @@ public class Home extends Activity {
   // Suppress the normal filter watcher until the original text is back.
   field.setText(aliasFilter);field.setSelection(Math.max(0,Math.min(aliasCursor,field.length())));
   alias=null;
+ }
+ TextView emptyLine(String label,int size){
+  TextView line=new TextView(this);
+  line.setText(label);line.setTextSize(size);line.setTextColor(WHITE);
+  line.setGravity(CENTER);line.setIncludeFontPadding(true);
+  return line;
+ }
+ void editCurrentFavorites(){
+  origin=choice();edit=true;showChoice(origin);
  }
  void startSearch(){
   origin=choice();
@@ -1117,12 +1198,14 @@ public class Home extends Activity {
  }
  void refresh(){
   accent=mode==0?0xff91edba:0xff72deff;tint=mode==0?0xff20543d:0xff264f78;
-  boolean[] dots=new boolean[GridSpec.HASH+1];shown.clear();
+  int[] dots=new int[GridSpec.COUNT];shown.clear();
   String q=fold(query),digits=mode==1&&query.matches("[+0-9(). -]+")?query.replaceAll("[^0-9]",""):"";
-  boolean contactsVisible=mode==1&&allowed();
+  boolean contactsVisible=allowed();
   for(Entry e:all){
-   if(e.type!=mode||mode==1&&!contactsVisible)continue;
-   boolean favorite=!search&&e.star();if(favorite&&e.initial>=0&&e.initial<dots.length)dots[e.initial]=true;
+   if(e.type==1&&!contactsVisible)continue;
+   boolean favorite=!search&&e.star();
+   if(favorite)PanelState.markFavorite(dots,e.initial,e.type);
+   if(e.type!=mode)continue;
    if(search){
     e.rank=SearchOrder.rank(mode,e.type,e.norm,e.phoneDigits,q,digits);
     if(e.type==1&&!digits.isEmpty()&&e.id.startsWith("tel:+")){
@@ -1131,6 +1214,14 @@ public class Home extends Activity {
     }
     if(e.rank>=0)shown.add(e);
    }else if(PanelState.matches(letter,e.initial,edit,favorite))shown.add(e);
+  }
+  boolean suggested=false;
+  if(search&&shown.isEmpty()&&(mode==0||contactsVisible)&&SearchOrder.canSuggest(q)){
+   for(Entry e:all)if(e.type==mode){
+    e.rank=SearchOrder.suggestionRank(e.norm,q);
+    if(e.rank>=0)shown.add(e);
+   }
+   suggested=!shown.isEmpty();
   }
   if(search&&!q.isEmpty()){
    Comparator<Entry> byRank=(a,b)->Integer.compare(a.rank,b.rank);
@@ -1160,18 +1251,30 @@ public class Home extends Activity {
   list.setScrollBarStyle(View.SCROLLBARS_INSIDE_INSET);
   list.setStackFromBottom(search);
   if(!search&&alias==null)for(int i=0;i<GridSpec.COUNT;i++){
-   Key k=(Key)buttons[i];k.dot=i<dots.length&&dots[i];
+   Key k=(Key)buttons[i];k.dots=dots[i];
    paintSurface(k,i==letter?accent:0xff383c43,8);
    k.setTextColor(i==letter?0xff121616:WHITE);
    k.setSelected(i==letter);
-   k.setContentDescription((i==GridSpec.HASH?"Numbers and symbols":k.getText())+(k.dot?", has favorites":""));
+   k.setContentDescription((i==GridSpec.HASH?"Numbers and symbols":k.getText())+
+     ((k.dots&PanelState.APP_DOT)!=0?", favorite apps":"")+
+     ((k.dots&PanelState.CONTACT_DOT)!=0?", favorite contacts":""));
    k.invalidate();
   }
   styleSearchBar();
   header.removeAllViews();actions.removeAllViews();
   boolean need=mode==1&&!contactsVisible;
   boolean browsing=!search&&!edit&&letter>=0;
-  boolean displayHeader=alias==null&&(browsing ? need||!ready||shown.isEmpty() : search||edit||!prefs.getBoolean("usedFavorites",false));
+  boolean addHere=alias==null&&PanelState.canAddHere(browsing,ready,need,shown.isEmpty());
+  emptyFavorites.setVisibility(addHere?VISIBLE:GONE);
+  if(addHere){
+   emptyTitle.setText(mode==0?"No favorite apps":"No favorite contacts");
+   emptyHint.setTextColor(accent);
+   final int key=letter,categoryAtTap=mode;
+   emptyFavorites.setOnClickListener(v->{
+    if(v.isShown()&&!edit&&!search&&alias==null&&letter==key&&mode==categoryAtTap&&shown.isEmpty())editCurrentFavorites();
+   });
+  }
+  boolean displayHeader=alias==null&&(browsing ? need||!ready : search||edit||!prefs.getBoolean("usedFavorites",false));
   header.setVisibility(displayHeader?VISIBLE:GONE);
   if(displayHeader){
    String category=mode==0?"Apps":"Contacts";
@@ -1181,7 +1284,8 @@ public class Home extends Activity {
    else if(!ready)sub="Loading…";
    else if(search)sub=shown.isEmpty()?"No matches":query.isEmpty()?"All "+(mode==0?"apps":"contacts")+" · "+shown.size():shown.size()+(shown.size()==1?" match":" matches");
    else if(letter<0)sub=edit?"Tap a letter to get started":"Hold the search bar to edit favorites";
-   else if(shown.isEmpty())sub=edit?"No matches for this letter":mode==0?"No favorite apps":"No favorite contacts";
+   else if(edit&&shown.isEmpty())sub="No matches for this letter";
+   if(suggested)sub="Did you mean?  ·  "+shown.size()+(shown.size()==1?" suggestion":" suggestions");
    if(favoritesLocked)sub="Press Back to choose favorites again";
    LinearLayout titles=box(true);titles.setGravity(CENTER_VERTICAL);
    if(!title.isEmpty())titles.addView(text(title,17,WHITE),-1,dp(26));
