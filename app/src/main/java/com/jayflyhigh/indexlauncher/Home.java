@@ -870,6 +870,46 @@ public class Home extends Activity {
   int cursor;
   boolean moved,selecting;
   SearchField(){super(Home.this);}
+  void switchCategory(){
+   mode=GridSpec.nextMode(mode);selected=null;list.keepPlace=false;
+   tick();refresh();anchorBest();
+  }
+  boolean acceptsSpace(CharSequence text){
+   return hasFocus()&&isShown()&&PanelState.switchOnSpace(search,alias!=null,length(),text);
+  }
+  // Intercept keyboard commits before the editor changes. Normal paste and
+  // programmatic text restoration do not go through this shortcut.
+  class SpaceConnection extends InputConnectionWrapper {
+   SpaceConnection(InputConnection target){super(target,false);}
+   boolean consumeSpace(CharSequence text){
+    if(!acceptsSpace(text))return false;
+    switchCategory();return true;
+   }
+   @Override public boolean commitText(CharSequence text,int cursorPosition){
+    return consumeSpace(text)||super.commitText(text,cursorPosition);
+   }
+  }
+  @android.annotation.TargetApi(33)
+  class ModernSpaceConnection extends SpaceConnection {
+   ModernSpaceConnection(InputConnection target){super(target);}
+   @Override public boolean commitText(CharSequence text,int cursorPosition,android.view.inputmethod.TextAttribute attributes){
+    return consumeSpace(text)||super.commitText(text,cursorPosition,attributes);
+   }
+  }
+  @Override public InputConnection onCreateInputConnection(EditorInfo info){
+   InputConnection target=super.onCreateInputConnection(info);
+   if(target==null)return null;
+   return Build.VERSION.SDK_INT>=33?new ModernSpaceConnection(target):new SpaceConnection(target);
+  }
+  // Hardware keyboards and some IMEs send key events instead of commitText.
+  @Override public boolean dispatchKeyEvent(KeyEvent event){
+   if(event.getKeyCode()==KeyEvent.KEYCODE_SPACE&&event.hasNoModifiers()&&
+      event.getAction()==KeyEvent.ACTION_DOWN&&acceptsSpace(" ")){
+    if(event.getRepeatCount()==0)switchCategory();
+    return true;
+   }
+   return super.dispatchKeyEvent(event);
+  }
   @Override public boolean onKeyPreIme(int key,KeyEvent event){
    if(key!=KeyEvent.KEYCODE_BACK||hasSelection())return super.onKeyPreIme(key,event);
    if(event.getAction()==KeyEvent.ACTION_UP&&!event.isCanceled())Home.this.onBackPressed();
@@ -890,8 +930,7 @@ public class Home extends Activity {
    if(action==MotionEvent.ACTION_UP&&PanelState.switchOnTap(search,alias!=null,moved,selecting||hasSelection(),
       event.getEventTime()-event.getDownTime(),ViewConfiguration.getLongPressTimeout())){
     if(cursor>=0&&cursor<=length())setSelection(cursor);
-    mode=GridSpec.nextMode(mode);selected=null;list.keepPlace=false;
-    tick();refresh();anchorBest();
+    switchCategory();
    }
    return result;
   }

@@ -38,6 +38,9 @@ final class PanelState {
    return key==letter?new Choice(key,GridSpec.nextMode(mode)):preview(key);
   }
  }
+ static boolean switchOnSpace(boolean searching,boolean alias,int length,CharSequence input){
+  return searching&&!alias&&length==0&&input!=null&&input.length()==1&&input.charAt(0)==' ';
+ }
  static boolean switchOnTap(boolean searching,boolean alias,boolean moved,boolean selecting,long elapsed,int timeout){
   return searching&&!alias&&!moved&&!selecting&&elapsed<timeout;
  }

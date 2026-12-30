@@ -76,6 +76,13 @@ class PanelCheck {
    assert PanelState.switchOnTap((flags&1)==0,(flags&2)!=0,(flags&4)!=0,(flags&8)!=0,
      (flags&16)!=0?500:120,500)==(flags==0);
   }
+  assert PanelState.switchOnSpace(true,false,0," ");
+  assert !PanelState.switchOnSpace(false,false,0," ");
+  assert !PanelState.switchOnSpace(true,true,0," ");
+  assert !PanelState.switchOnSpace(true,false,1," ");
+  assert !PanelState.switchOnSpace(true,false,6," ");
+  for(String input:new String[]{"","  "," Google Maps","Google Maps","a","\t","\n","\u00a0"})
+   assert !PanelState.switchOnSpace(true,false,0,input);
   System.out.println("Panel checks passed");
  }
 }
