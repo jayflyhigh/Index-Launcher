@@ -9,7 +9,10 @@ import java.util.*;
 import static android.view.View.*;
 
 final class AliasSettings extends BaseAdapter {
- private final Home home;
+ final Home home;
+ final boolean websites;
+ WebsiteEditor websiteEditor;
+ final String heading;
  private final ArrayList<Home.Entry> apps=new ArrayList<>();
  private final Map<String,String> defaults=new HashMap<>();
  private final EditText filter;
@@ -18,17 +21,19 @@ final class AliasSettings extends BaseAdapter {
  private final TextView count;
  private LinearLayout editor;
 
- AliasSettings(Home home){
+ AliasSettings(Home home,boolean websites){
+  this.websites=websites;
+  heading=websites?"Alias Search Websites":"Alias Search Apps";
   this.home=home;
   picker=home.box(true);
   picker.setPadding(0,dp(6),0,0);
   picker.setFocusableInTouchMode(true);
-  picker.addView(title("Alias Search","Done",v->close()),-1,dp(72));
+  picker.addView(title(heading,"Done",v->close()),-1,dp(72));
   LinearLayout find=home.box(false);
   find.setBackground(home.shape(home.ROW,26));
-  filter=input("Find an app");
+  filter=input(websites?"Find a website":"Find an app");
   Home.Magnifier glass=home.new Magnifier(home.accent);
-  glass.setContentDescription("Find an app");
+  glass.setContentDescription(websites?"Find a website":"Find an app");
   glass.setOnClickListener(v->{
    filter.requestFocus();
    home.getSystemService(InputMethodManager.class).showSoftInput(filter,InputMethodManager.SHOW_IMPLICIT);
@@ -43,6 +48,10 @@ final class AliasSettings extends BaseAdapter {
   clear.setOnClickListener(v->filter.setText(""));
   find.addView(clear,dp(48),-1);
   picker.addView(find,-1,dp(52));
+  if(websites){
+   LinearLayout.LayoutParams add=home.lp(-1,dp(50));add.topMargin=dp(12);
+   picker.addView(home.action("+ Add Website",v->edit(null)),add);
+  }
   count=home.text("",14,home.MUTED);
   count.setPadding(dp(4),0,0,0);
   picker.addView(count,-1,dp(44));
@@ -70,7 +79,7 @@ final class AliasSettings extends BaseAdapter {
   top.addView(home.action(action,click),dp(80),dp(44));
   return top;
  }
- private EditText input(String hint){
+ EditText input(String hint){
   EditText field=new EditText(home);
   field.setTextSize(16);field.setBackground(null);field.setPadding(0,0,0,0);
   field.setTextColor(home.WHITE);field.setHintTextColor(home.MUTED);
@@ -89,7 +98,7 @@ final class AliasSettings extends BaseAdapter {
  void back(){
   if(editor==null){close();return;}
   hideKeyboard();
-  home.safe.removeView(editor);editor=null;
+  home.safe.removeView(editor);editor=null;websiteEditor=null;
   picker.setVisibility(VISIBLE);picker.requestFocus();
  }
  void close(){
@@ -113,6 +122,12 @@ final class AliasSettings extends BaseAdapter {
   int generation=appGeneration;
   String q=home.fold(filter.getText().toString());
   apps.clear();
+  if(websites){
+   for(Home.Entry e:home.all)if(e.website!=null&&(e.norm.contains(q)||home.fold(e.website.page).contains(q)))apps.add(e);
+   count.setText(!home.ready?"Loading websites…":apps.isEmpty()?(q.isEmpty()?"Add a website to get started":"No matching websites"):
+    apps.size()+(apps.size()==1?" saved website":" saved websites"));
+   notifyDataSetChanged();return;
+  }
   int saved=0;
   for(Home.Entry e:home.all){
    if(e.app==null||!(e.norm.contains(q)||home.fold(e.original).contains(q)))continue;
@@ -152,8 +167,8 @@ final class AliasSettings extends BaseAdapter {
   LinearLayout text=home.box(true);text.setGravity(Gravity.CENTER_VERTICAL);
   text.setPadding(dp(12),0,dp(8),0);
   text.addView(home.text(app.name,17,home.WHITE),-1,dp(25));
-  String saved=home.prefs.getString("alias:"+app.id,null);
-  String pkg=app.app.getPackageName();
+  String saved=websites?app.website.template:home.prefs.getString("alias:"+app.id,null);
+  String pkg=websites?app.website.page:app.app.getPackageName();
   String link=defaults.get(pkg);
   String subtitle=detail?pkg:saved!=null?"Saved  ·  "+saved:
    !TextUtils.isEmpty(link)?"Default available":link==null&&defaults.containsKey(pkg)?"Checking…":"Custom URL";
@@ -167,7 +182,7 @@ final class AliasSettings extends BaseAdapter {
   row.setLayoutParams(new AbsListView.LayoutParams(-1,dp(70)));
   return row;
  }
- private TextView note(String value,int color){
+ TextView note(String value,int color){
   TextView t=home.text(value,14,color);
   t.setSingleLine(false);t.setEllipsize(null);t.setLineSpacing(dp(3),1);
   t.setPadding(0,dp(10),0,dp(10));
@@ -185,7 +200,11 @@ final class AliasSettings extends BaseAdapter {
   editor=home.box(true);
   editor.setFocusableInTouchMode(true);
   editor.setPadding(0,dp(6),0,0);
-  editor.addView(title("Alias Search","Cancel",v->back()),-1,dp(72));
+  editor.addView(title(heading,"Cancel",v->back()),-1,dp(72));
+  if(websites){
+   websiteEditor=new WebsiteEditor(this,app,editor);
+   home.safe.addView(editor,-1,-1);editor.requestFocus();return;
+  }
   ScrollView scroll=new ScrollView(home);
   LinearLayout body=home.box(true);
   body.addView(appRow(app,true),-1,dp(72));
@@ -236,8 +255,14 @@ final class AliasSettings extends BaseAdapter {
   home.safe.addView(editor,-1,-1);
   editor.requestFocus();
  }
- private void save(String key,String value){
+ void save(String key,String value){
   home.prefs.edit().putString(key,value).apply();
+  if(websites){
+   home.all.removeIf(e->e.id.equals(key));
+   if(value!=null)home.all.add(home.new Entry(key,WebsiteAlias.decode(value)));
+   home.all.sort(Comparator.comparing(e->e.norm));
+   home.load();
+  }
   back();reload();home.refresh();
  }
 }

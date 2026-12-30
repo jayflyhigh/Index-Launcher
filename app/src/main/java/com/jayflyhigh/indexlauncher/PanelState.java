@@ -9,7 +9,12 @@ final class PanelState {
  static boolean matches(int key,int initial,boolean edit,boolean favorite){
   return key>=0&&key==initial&&(edit||favorite);
  }
- static final int APP_DOT=1,CONTACT_DOT=2;
+ static final int APP_DOT=1,CONTACT_DOT=2,ALIAS_DOT=4;
+ static boolean aliasMatches(int[] dots,int initial,int letter){
+  int key=initial>=0&&initial<dots.length?initial:GridSpec.HASH;
+  dots[key]|=ALIAS_DOT;
+  return letter<0||letter==key;
+ }
  static void markFavorite(int[] dots,int initial,int type){
   if(initial>=0&&initial<dots.length)dots[initial]|=type==0?APP_DOT:CONTACT_DOT;
  }

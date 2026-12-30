@@ -1,5 +1,6 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.jayflyhigh.indexlauncher" android:versionCode="67" android:versionName="1.66">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.jayflyhigh.indexlauncher" android:versionCode="68" android:versionName="1.67">
 <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+<uses-permission android:name="android.permission.INTERNET"/>
 <uses-permission android:name="android.permission.READ_CONTACTS"/>
 <uses-permission android:name="android.permission.EXPAND_STATUS_BAR"/>
 <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES"/>
