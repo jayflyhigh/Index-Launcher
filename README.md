@@ -10,30 +10,31 @@ https://github.com/user-attachments/assets/323f509a-575b-4d2b-97f7-f4b221dd9158
 
 <table>
 <tr>
-<td width="33%"><img src="docs/screenshots/01-of-13-favorites.jpg" alt="Forget folders. Tap a letter. Green dots show apps and blue dots show contacts."></td>
-<td width="33%"><img src="docs/screenshots/02-of-13-notifications.jpg" alt="Swipe down. See your alerts. Swipe down on the letters or search bar to open notifications."></td>
-<td width="33%"><img src="docs/screenshots/03-of-13-edit.jpg" alt="Your letters. Your favorites. Hold the search bar to edit favorites. Choose a letter and tap a star. Tap the bar or the selected letter to switch between Apps and Contacts."></td>
+<td width="33%"><img src="docs/screenshots/01-of-14-favorites.jpg" alt="Forget folders. Tap a letter. Green dots show apps and blue dots show contacts."></td>
+<td width="33%"><img src="docs/screenshots/02-of-14-notifications.jpg" alt="Swipe down. See your alerts. Swipe down on the letters or search bar to open notifications."></td>
+<td width="33%"><img src="docs/screenshots/03-of-14-edit.jpg" alt="Your letters. Your favorites. Hold the search bar to edit favorites. Choose a letter and tap a star. Tap the bar or the selected letter to switch between Apps and Contacts."></td>
 </tr>
 <tr>
-<td width="33%"><img src="docs/screenshots/04-of-13-glide.jpg" alt="Glide up. Open Camera. Slide from C to Camera and release."></td>
-<td width="33%"><img src="docs/screenshots/05-of-13-app-shortcuts.jpg" alt="One hold. Four actions. Hold an app for Rename, Play Store, App Info and Uninstall. Tap another app to move the shortcuts to it."></td>
-<td width="33%"><img src="docs/screenshots/06-of-13-rename.jpg" alt="Your apps. Your names. Hold Camera, tap Rename and save it as Lens. Index moves the favorite from C to L."></td>
+<td width="33%"><img src="docs/screenshots/04-of-14-glide.jpg" alt="Glide up. Open Camera. Slide from C to Camera and release."></td>
+<td width="33%"><img src="docs/screenshots/05-of-14-app-shortcuts.jpg" alt="One hold. Four actions. Hold an app for Rename, Play Store, App Info and Uninstall. Tap another app to move the shortcuts to it."></td>
+<td width="33%"><img src="docs/screenshots/06-of-14-rename.jpg" alt="Your apps. Your names. Hold Camera, tap Rename and save it as Lens. Index moves the favorite from C to L."></td>
 </tr>
 <tr>
-<td width="33%"><img src="docs/screenshots/07-of-13-contacts.jpg" alt="Same letter. Your people. Tap M again to switch to contacts. Browse other letters without leaving Contacts."></td>
-<td width="33%"><img src="docs/screenshots/08-of-13-contact-shortcuts.jpg" alt="One tap. Three options. Tap a contact for Call, Message and WhatsApp shortcuts. Hold the name to open contact details."></td>
-<td width="33%"><img src="docs/screenshots/09-of-13-bottom-search.jpg" alt="One bar. Three searches. Tap the bottom bar for apps, tap again for contacts, or use the globe to search the web. The × clears your text."></td>
+<td width="33%"><img src="docs/screenshots/07-of-14-contacts.jpg" alt="Same letter. Your people. Tap M again to switch to contacts. Browse other letters without leaving Contacts."></td>
+<td width="33%"><img src="docs/screenshots/08-of-14-contact-shortcuts.jpg" alt="One tap. Three options. Tap a contact for Call, Message and WhatsApp shortcuts. Hold the name to open contact details."></td>
+<td width="33%"><img src="docs/screenshots/09-of-14-bottom-search.jpg" alt="One bar. Three searches. Tap the bottom bar for apps, tap again for contacts, or use the globe to search the web. The × clears your text."></td>
 </tr>
 <tr>
-<td width="33%"><img src="docs/screenshots/10-of-13-typo.jpg" alt="Misspelled? Still a match. Typing myaa suggests Maya."></td>
-<td width="33%"><img src="docs/screenshots/11-of-13-alias-setup.jpg" alt="Your apps. Your aliases. In Alias Search, choose an app and use its default alias when available, or enter a custom search URL and tap Save."></td>
-<td width="33%"><img src="docs/screenshots/12-of-13-alias.jpg" alt="Search inside your apps. Use the magnifier beside YouTube to search from Index."></td>
+<td width="33%"><img src="docs/screenshots/10-of-14-typo.jpg" alt="Misspelled? Still a match. Typing myaa suggests Maya."></td>
+<td width="33%"><img src="docs/screenshots/11-of-14-alias-setup.jpg" alt="Your apps. Your aliases. In Alias Search, choose an app and use its default alias when available, or enter a custom search URL and tap Save."></td>
+<td width="33%"><img src="docs/screenshots/12-of-14-alias-search.jpg" alt="Apps and sites. One search list. Tap the bottom magnifier to see saved app and website aliases. Purple dots mark letters with aliases."></td>
 </tr>
 </table>
 
-<p align="center"><img width="32%" src="docs/screenshots/13-of-13-coming-soon.jpg" alt="More Features Coming Soon. Mystery app tiles rise from a glowing gift box."></p>
+<p align="center"><img width="32%" src="docs/screenshots/13-of-14-alias.jpg" alt="Search inside your apps. Use the magnifier beside YouTube to search from Index.">
+<img width="32%" src="docs/screenshots/14-of-14-coming-soon.jpg" alt="More Features Coming Soon. Mystery app tiles rise from a glowing gift box."></p>
 
-*Illustrated previews of Index Launcher 1.66. Tap any image for a closer look.*
+*Illustrated previews of Index Launcher 1.66 and the combined Alias Search view in 1.68. Tap any image for a closer look.*
 
 ## Alias search in 1.68
 
