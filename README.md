@@ -35,9 +35,20 @@ https://github.com/user-attachments/assets/323f509a-575b-4d2b-97f7-f4b221dd9158
 
 *Illustrated previews of Index Launcher 1.66. Tap any image for a closer look.*
 
-## Alias search in 1.67
+## Alias search in 1.68
 
-Tap the magnifier at the right of the bottom bar to see saved app and website searches together. Purple dots show which letters have aliases. Tap a letter to filter, tap it again to see all, or tap the field to find an alias by name. No favorites are required. Tap a row or its magnifier, enter your query, and press the icon in the bar or keyboard Search. Tap the bar’s magnifier again when browsing aliases to leave this mode.
+<table>
+<tr>
+<td width="42%"><img src="docs/screenshots/alias-search-1.68.jpg" alt="Alias Search preview with Wikipedia labeled Website and YouTube labeled App. Purple dots under W and Y mark the available searches."></td>
+<td width="58%">
+<h3>Apps and sites. One search list.</h3>
+<p>Tap the magnifier in the bottom bar to see every saved alias, including ones you haven’t marked as favorites. Each name has an <strong>App</strong> or <strong>Website</strong> label.</p>
+<p><strong>Find an alias</strong> by tapping a letter with a purple dot. Tap it again to see all aliases, or type a name in the bar.</p>
+<p><strong>Run a search</strong> by tapping a row or its magnifier. Enter your query, then tap the icon in the bar or press Search on the keyboard.</p>
+<p>To leave the list, tap the bottom magnifier again.</p>
+</td>
+</tr>
+</table>
 
 - **Launcher Settings → Alias Search Apps** manages searches that open inside installed apps. Existing aliases carry over.
 - **Launcher Settings → Alias Search Websites → Add Website** accepts a domain or full website address. Tap **Continue**, review the name and suggested search URL, then save. If there’s no suggestion, enter a search URL such as `https://example.com/search?q={query}`. Use **Upload icon** for a picture from the Android file picker. Select an existing website to edit or remove it.
