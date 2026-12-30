@@ -4,15 +4,26 @@
 
 [Download Index Launcher 1.66](https://github.com/jayflyhigh/Index-Launcher/releases/download/v1.66/Index-Launcher-1.66.apk) · [Release notes](https://github.com/jayflyhigh/Index-Launcher/releases/tag/v1.66)
 
+## Fast Favorites in action
+
+<table>
+<tr>
+<td width="33%"><img src="docs/screenshots/favorites-feature.jpg" alt="Forget folders. Tap a letter. Green dots show apps and blue dots show contacts."></td>
+<td width="33%"><img src="docs/screenshots/glide-feature.jpg" alt="Glide up. Open Camera. Slide from C to Camera and release."></td>
+<td width="33%"><img src="docs/screenshots/contacts-feature.jpg" alt="Same letter. Your people. Tap M again to find contacts and choose Call, Message or WhatsApp."></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/alias-feature.jpg" alt="Search inside your apps. Use the magnifier beside YouTube to search from Index."></td>
+<td><img src="docs/screenshots/typo-feature.jpg" alt="Misspelled? Still a match. Typing myaa suggests Maya."></td>
+<td><img src="docs/screenshots/back-feature.jpg" alt="More results. Same search. Back hides the keyboard first, then takes you home."></td>
+</tr>
+</table>
+
+*Illustrated previews of Index Launcher 1.66. Tap any image for a closer look.*
+
 ## What’s new in 1.66
 
 **Press Back once to hide the keyboard.** Your search stays open with the same query, so you can scroll through more results. Press **Back** again to return home. If the keyboard is already closed, one press takes you home. Open shortcuts close first.
-
-| Search for “c” | First Back · Browse results | Second Back · Home |
-| :---: | :---: | :---: |
-| ![Apps matching c above the keyboard](docs/screenshots/typing-166.jpg) | ![The same query with more room for matches](docs/screenshots/results-166.jpg) | ![Waterfall home screen with the alphabet, favorite dots and charcoal search bar](docs/screenshots/home-166.jpg) |
-
-*Illustrated previews of version 1.66. App icons, keyboard and wallpaper vary by device.*
 
 ## Quick gestures
 
