@@ -10,7 +10,9 @@ Index Launcher organizes your favorite apps and contacts by letter, so you can g
 
 ## Watch the Index Launcher brand film
 
-<p align="center"><a href="docs/launch-film/Index-Launcher-Brand-Launch-Film.mp4"><img src="docs/launch-film/launch-film-cover.jpg" width="300" alt="Watch the narrated Index Launcher launch film"></a><br><strong><a href="docs/launch-film/Index-Launcher-Brand-Launch-Film.mp4">Watch the full 58-second brand launch film</a></strong></p>
+https://github.com/user-attachments/assets/f86092a5-97ff-465a-bf10-195ba46b40e7
+
+[Download the full 58-second MP4](https://github.com/jayflyhigh/Index-Launcher/raw/refs/heads/main/docs/launch-film/Index-Launcher-Brand-Launch-Film.mp4)
 
 ## Key features
 
