@@ -1,40 +1,46 @@
 # Index Launcher
 
-**Fast Favorites** for Android 8.0 and up. Tap a letter to see your favorite apps or contacts, or slide from the letter to open a favorite in one gesture.
+**Fast Favorites** for Android 8.0 and up. No folders. Less searching. More doing.
+
+Index Launcher organizes your favorite apps and contacts by letter, so you can get to what you want in just a tap or a glide.
 
 [Download Index Launcher 1.66](https://github.com/jayflyhigh/Index-Launcher/releases/download/v1.66/Index-Launcher-1.66.apk) · [Release notes](https://github.com/jayflyhigh/Index-Launcher/releases/tag/v1.66)
 
-## Fast Favorites in action
+> The screenshots and features below illustrate the current project (1.79). The latest published GitHub APK is 1.66; later features require a newer build.
 
-https://github.com/user-attachments/assets/e45f5323-2f40-4d70-9eda-16c507767264
+## Key features
+
+1. **🔤 A–Z Favorites** — Tap a letter for favorite apps, tap the same letter again for favorite contacts, or hold the selected letter to edit. Green and blue dots show where favorites are saved.
+2. **🔍 Smart Search** — Search apps and contacts from the bottom bar. Tap the active bar to switch modes or press Space when the search is empty. The closest result appears at the bottom, typo suggestions help find names, and the globe searches the web.
+3. **🔗 Lookup** — Search within supported apps and websites from a single list. Save your own search URLs, tap a Lookup shortcut, type your query, and submit using the selected app or website icon.
+4. **📲 Quick App Actions** — Hold an app for Rename, Play Store, App Info and Uninstall. Tap another app to move the action strip without losing your place.
+5. **👥 Quick Contact Actions** — Tap a contact to reveal Call, Message and WhatsApp shortcuts. Hold a contact name to open its details in Android.
+6. **⭐ Edit Empty Favorites** — Tap an empty favorites message to edit that letter. Select the entries you want and save with a tap or star.
+7. **⬆️ Glide to Launch** — Press a letter, slide up to a favorite, then release to open the app or show contact actions.
+8. **🔔 At a glance** — An optional home-screen notification stack shows individual notifications. Expand or collapse the list, view details, and dismiss notifications individually.
+9. **💾 Backup & Restore** — Export your favorites, custom app names, app and website search aliases and compatible launcher settings to a local backup file, then restore them when needed.
+
+## Fast Favorites in action
 
 <table>
 <tr>
-<td width="33%"><img src="docs/screenshots/01-of-14-favorites.jpg" alt="Forget folders. Tap a letter. Green dots show apps and blue dots show contacts."></td>
-<td width="33%"><img src="docs/screenshots/02-of-14-notifications.jpg" alt="Swipe down. See your alerts. Swipe down on the letters or search bar to open notifications."></td>
-<td width="33%"><img src="docs/screenshots/03-of-14-edit.jpg" alt="Your letters. Your favorites. Hold the search bar to edit favorites. Choose a letter and tap a star. Tap the bar or the selected letter to switch between Apps and Contacts."></td>
+<td width="33%"><a href="docs/screenshots/01-az-favorites.jpg"><img width="100%" src="docs/screenshots/01-az-favorites.jpg" alt="A–Z Favorites promotional preview"></a></td>
+<td width="33%"><a href="docs/screenshots/02-smart-search.jpg"><img width="100%" src="docs/screenshots/02-smart-search.jpg" alt="Smart Search promotional preview"></a></td>
+<td width="33%"><a href="docs/screenshots/03-lookup.jpg"><img width="100%" src="docs/screenshots/03-lookup.jpg" alt="Lookup promotional preview"></a></td>
 </tr>
 <tr>
-<td width="33%"><img src="docs/screenshots/04-of-14-glide.jpg" alt="Glide up. Open Camera. Slide from C to Camera and release."></td>
-<td width="33%"><img src="docs/screenshots/05-of-14-app-shortcuts.jpg" alt="One hold. Four actions. Hold an app for Rename, Play Store, App Info and Uninstall. Tap another app to move the shortcuts to it."></td>
-<td width="33%"><img src="docs/screenshots/06-of-14-rename.jpg" alt="Your apps. Your names. Hold Camera, tap Rename and save it as Lens. Index moves the favorite from C to L."></td>
+<td width="33%"><a href="docs/screenshots/04-quick-app-actions.jpg"><img width="100%" src="docs/screenshots/04-quick-app-actions.jpg" alt="Quick App Actions promotional preview"></a></td>
+<td width="33%"><a href="docs/screenshots/05-quick-contact-actions.jpg"><img width="100%" src="docs/screenshots/05-quick-contact-actions.jpg" alt="Quick Contact Actions promotional preview"></a></td>
+<td width="33%"><a href="docs/screenshots/06-edit-empty-favorites.jpg"><img width="100%" src="docs/screenshots/06-edit-empty-favorites.jpg" alt="Edit Empty Favorites promotional preview"></a></td>
 </tr>
 <tr>
-<td width="33%"><img src="docs/screenshots/07-of-14-contacts.jpg" alt="Same letter. Your people. Tap M again to switch to contacts. Browse other letters without leaving Contacts."></td>
-<td width="33%"><img src="docs/screenshots/08-of-14-contact-shortcuts.jpg" alt="One tap. Three options. Tap a contact for Call, Message and WhatsApp shortcuts. Hold the name to open contact details."></td>
-<td width="33%"><img src="docs/screenshots/09-of-14-bottom-search.jpg" alt="One bar. Three searches. Tap the bottom bar for apps, tap again for contacts, or use the globe to search the web. The × clears your text."></td>
-</tr>
-<tr>
-<td width="33%"><img src="docs/screenshots/10-of-14-typo.jpg" alt="Misspelled? Still a match. Typing myaa suggests Maya."></td>
-<td width="33%"><img src="docs/screenshots/11-of-14-alias-setup.jpg" alt="Your apps. Your aliases. In Alias Search, choose an app and use its default alias when available, or enter a custom search URL and tap Save."></td>
-<td width="33%"><img src="docs/screenshots/12-of-14-alias-search.jpg" alt="Apps and sites. One search list. Tap the bottom magnifier to see saved app and website aliases. Purple dots mark letters with aliases."></td>
+<td width="33%"><a href="docs/screenshots/07-glide-to-launch.jpg"><img width="100%" src="docs/screenshots/07-glide-to-launch.jpg" alt="Glide to Launch promotional preview"></a></td>
+<td width="33%"><a href="docs/screenshots/08-at-a-glance.jpg"><img width="100%" src="docs/screenshots/08-at-a-glance.jpg" alt="At a glance promotional preview"></a></td>
+<td width="33%"><a href="docs/screenshots/09-backup-restore.jpg"><img width="100%" src="docs/screenshots/09-backup-restore.jpg" alt="Backup & Restore promotional preview"></a></td>
 </tr>
 </table>
 
-<p align="center"><img width="32%" src="docs/screenshots/13-of-14-alias.jpg" alt="Search inside your apps. Use the magnifier beside YouTube to search from Index.">
-<img width="32%" src="docs/screenshots/14-of-14-coming-soon.jpg" alt="More Features Coming Soon. Mystery app tiles rise from a glowing gift box."></p>
-
-*Illustrated previews of Index Launcher 1.66 and the combined Alias Search view in 1.68. Tap any image for a closer look.*
+*Green-and-blue promotional illustrations of the features described above, not literal device captures. Select a preview to open it.*
 
 ## At a glance in 1.79
 
@@ -48,18 +54,12 @@ Swiping a card away or tapping **Dismiss** also dismisses the Android notificati
 
 ## Lookup in 1.74
 
-<table>
-<tr>
-<td width="42%"><img src="docs/screenshots/alias-search-1.68.jpg" alt="Alias Search preview with Wikipedia labeled Website and YouTube labeled App. Purple dots under W and Y mark the available searches."></td>
-<td width="58%">
-<h3>Apps and sites. One search list.</h3>
-<p>Tap the four-square <strong>Lookup</strong> button in the bottom bar to see every saved app and website search, including ones you haven’t marked as favorites. Each name has an <strong>App</strong> or <strong>Website</strong> label.</p>
-<p><strong>Find a search</strong> by tapping a letter with a purple dot. Tap it again to see all searches, or type a name in the bar.</p>
-<p><strong>Run a search</strong> by tapping a row or its <strong>Lookup</strong> button. Enter your query, then tap the icon in the bar or press Search on the keyboard.</p>
-<p>The Lookup button turns lavender while active. Tap it again to leave the list.</p>
-</td>
-</tr>
-</table>
+**Apps and sites. One search list.** Tap the four-square **Lookup** button in the home search bar to see every saved app and website search, including ones you haven’t marked as favorites. Each name has an **App** or **Website** label.
+
+- **Find a search:** Tap a letter with a purple dot. Tap it again to see all searches, or type a name in the bar.
+- **Run a search:** Tap a row or its **Lookup** button. Enter your query, then tap the icon in the bar or press Search on the keyboard.
+- The Lookup button turns lavender while active. Tap it again to leave the list. The home Lookup button is hidden during regular app or contact search.
+
 
 - **Launcher Settings → Lookup Apps** manages searches that open inside installed apps. Existing saved searches carry over.
 - **Launcher Settings → Lookup Websites → Add Website** accepts a domain or full website address. Tap **Continue**, review the name and suggested search URL, then save. If there’s no suggestion, enter a search URL such as `https://example.com/search?q={query}`. Use **Upload icon** for a picture from the Android file picker. Select an existing website to edit or remove it.
