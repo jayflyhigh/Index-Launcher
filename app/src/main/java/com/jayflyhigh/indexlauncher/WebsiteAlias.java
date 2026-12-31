@@ -54,6 +54,10 @@ final class WebsiteAlias {
   String first=h.split("\\.")[0];
   return first.isEmpty()?h:first.substring(0,1).toUpperCase(Locale.ROOT)+first.substring(1);
  }
+ static String iconQuery(String name){
+  String trimmed=name.trim();
+  return trimmed.isEmpty()?"":trimmed+" icon";
+ }
  static String preset(String page){
   String host=host(page);
   if(host.equals("google.com")){

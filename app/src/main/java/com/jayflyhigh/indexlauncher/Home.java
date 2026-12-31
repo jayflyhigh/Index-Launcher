@@ -1124,7 +1124,9 @@ public class Home extends Activity {
   updateGlobe();
  }
  void searchBrowser(){
-  String term=field.getText().toString().trim();
+  searchBrowser(field.getText().toString().trim());
+ }
+ void searchBrowser(String term){
   if(term.isEmpty())return;
   Uri url=Uri.parse("https://www.google.com/search").buildUpon().appendQueryParameter("q",term).build();
   Intent request=new Intent(Intent.ACTION_VIEW,url).addCategory(Intent.CATEGORY_BROWSABLE);

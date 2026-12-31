@@ -18,7 +18,7 @@ final class WebsiteEditor {
  private final Home.Entry existing;
  private final LinearLayout body,details;
  private final EditText address,name,url;
- private final TextView status,lookup,reset,save,upload,refreshIcon;
+ private final TextView status,lookup,reset,save,upload,searchIcon;
  private final ImageView image;
  private String page="",suggestion="",icon="";
  private int revision,iconRevision;
@@ -62,9 +62,9 @@ final class WebsiteEditor {
   });
   LinearLayout iconButtons=home.box(true);
   iconButtons.addView(upload,-1,dp(52));
-  refreshIcon=home.action("Find HD icon",v->find(true));
+  searchIcon=home.action("Search for icon",v->searchForIcon());
   LinearLayout.LayoutParams refreshParams=home.lp(-1,dp(52));refreshParams.topMargin=dp(6);
-  iconButtons.addView(refreshIcon,refreshParams);
+  iconButtons.addView(searchIcon,refreshParams);
   iconLine.addView(iconButtons,new LinearLayout.LayoutParams(0,-2,1));
   details.addView(iconLine,-1,-2);
   details.addView(home.text("Website name",17,home.WHITE),-1,dp(46));
@@ -96,7 +96,7 @@ final class WebsiteEditor {
    public void beforeTextChanged(CharSequence s,int a,int b,int c){}
    public void onTextChanged(CharSequence s,int a,int b,int c){}
    public void afterTextChanged(Editable s){
-    revision++;lookup.setEnabled(true);refreshIcon.setEnabled(true);visible(false);lookup.setText("Continue");
+    revision++;lookup.setEnabled(true);visible(false);lookup.setText("Continue");
     status.setText("Continue to check this website.");
    }
   });
@@ -106,8 +106,13 @@ final class WebsiteEditor {
  }
  private void urlDefault(){url.setText(suggestion);url.setSelection(url.length());}
  private boolean active(){return !home.isDestroyed()&&home.aliasPage==owner&&owner.websiteEditor==this;}
- private void find(){find(false);}
- private void find(boolean replaceManual){
+ private void searchForIcon(){
+  String query=WebsiteAlias.iconQuery(name.getText().toString());
+  if(query.isEmpty()){name.requestFocus();name.setError("Enter a website name");return;}
+  home.getSystemService(InputMethodManager.class).hideSoftInputFromWindow(name.getWindowToken(),0);
+  home.searchBrowser(query);
+ }
+ private void find(){
   String next=WebsiteAlias.normalize(address.getText().toString());
   if(next.isEmpty()){address.setError("Enter a website address, for example reddit.com");return;}
   home.getSystemService(InputMethodManager.class).hideSoftInputFromWindow(address.getWindowToken(),0);
@@ -124,33 +129,33 @@ final class WebsiteEditor {
   status.setText("Checking for a search URL and icon… You can also enter your own.");
   int token=++revision,iconToken=iconRevision;
   final int initialQuality=WebsiteLookup.quality(icon);
-  final boolean canReplace=!manualIcon||replaceManual;
+  final boolean canReplace=!manualIcon;
   refreshKey=null;refreshRecord=null;
   if(existing!=null&&existing.website.page.equals(next)&&canReplace){
    String record=home.prefs.getString(existing.id,null);
    WebsiteAlias stored=record==null?null:WebsiteAlias.decode(record);
-   if(stored!=null&&stored.page.equals(next)&&(replaceManual||!stored.manualIcon)){
+   if(stored!=null&&stored.page.equals(next)&&!stored.manualIcon){
     refreshKey=existing.id;refreshRecord=record;
    }
   }
-  lookup.setEnabled(false);refreshIcon.setEnabled(false);
+  lookup.setEnabled(false);
   home.sites.execute(()->{
    WebsiteLookup result=new WebsiteLookup();result.lookup(next);
    String firstIcon=result.icon,template=result.template;
    int bestQuality=Math.max(initialQuality,WebsiteLookup.quality(firstIcon));
    boolean searching=canReplace&&WebsiteIconCandidate.needsFallback(bestQuality)&&
     !WebsiteIconCandidate.fallbackDomain(next).isEmpty();
-   home.runOnUiThread(()->applyLookup(token,iconToken,replaceManual,template,firstIcon,searching,false));
+   home.runOnUiThread(()->applyLookup(token,iconToken,template,firstIcon,searching,false));
    if(searching){
     String better=new WebsiteLookup().fallback(next,bestQuality);
-    home.runOnUiThread(()->applyLookup(token,iconToken,replaceManual,template,better,false,true));
+    home.runOnUiThread(()->applyLookup(token,iconToken,template,better,false,true));
    }
   });
  }
- private void applyLookup(int token,int iconToken,boolean replaceManual,String template,String found,
+ private void applyLookup(int token,int iconToken,String template,String found,
                           boolean searching,boolean finalFallback){
   if(token!=revision||home.isDestroyed())return;
-  boolean mayApply=iconToken==iconRevision&&(!manualIcon||replaceManual);
+  boolean mayApply=iconToken==iconRevision&&!manualIcon;
   int newQuality=mayApply?WebsiteLookup.quality(found):0;
   // Both stages can complete after Save or after leaving an existing editor.
   // Only update the icon of the exact, unchanged record; never recreate a
@@ -159,7 +164,7 @@ final class WebsiteEditor {
   String expected=savedKey!=null?savedRecord:refreshRecord;
   if(newQuality>0&&key!=null&&expected!=null&&expected.equals(home.prefs.getString(key,null))){
    WebsiteAlias previous=WebsiteAlias.decode(expected);
-   if(previous!=null&&(!previous.manualIcon||replaceManual)&&
+   if(previous!=null&&!previous.manualIcon&&
       newQuality>WebsiteLookup.quality(previous.icon)){
     String updated=new WebsiteAlias(previous.page,previous.name,previous.template,found).encode();
     home.prefs.edit().putString(key,updated).apply();
@@ -169,7 +174,7 @@ final class WebsiteEditor {
    }
   }
   if(savedKey!=null||!active())return;
-  lookup.setEnabled(!searching);refreshIcon.setEnabled(!searching);
+  lookup.setEnabled(!searching);
   suggestion=template;
   reset.setVisibility(suggestion.isEmpty()?GONE:VISIBLE);
   if(url.length()==0&&!suggestion.isEmpty())urlDefault();
@@ -181,7 +186,7 @@ final class WebsiteEditor {
   String message=suggestion.isEmpty()?"No default found. Enter the search URL.":"Default available. Review or edit the search URL.";
   if(searching)message+=" Searching for a sharper icon in the background…";
   else if(icon.isEmpty())message+=" No icon found. You can upload one.";
-  else if(finalFallback||replaceManual)message+=improved?" Sharper icon applied.":" Best available icon kept.";
+  else if(finalFallback)message+=improved?" Sharper icon applied.":" Best available icon kept.";
   status.setText(message);
  }
  void picked(Uri uri){

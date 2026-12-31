@@ -13,6 +13,9 @@ class WebsiteCheck {
   assert WebsiteAlias.preset("https://reddit.com").equals("https://www.reddit.com/search/?q={query}");
   assert WebsiteAlias.preset("https://www.youtube.com").contains("search_query=");
   assert WebsiteAlias.preset(page).isEmpty();
+  assert WebsiteAlias.iconQuery(" IMDb ").equals("IMDb icon");
+  assert WebsiteAlias.iconQuery("A & B").equals("A & B icon");
+  assert WebsiteAlias.iconQuery("  ").isEmpty();
   String form="<form action='find' METHOD=get><input type='hidden' name='lang' value='en'>"+
     "<input type='hidden' name='secret' value='xyz'><input type=search name=terms></form>";
   String link=WebsiteAlias.form(page,form);
