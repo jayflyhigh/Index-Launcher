@@ -9,6 +9,14 @@ class AliasCheck {
    assert AliasSearch.isTarget(target,new String(app))==app.equals(target);
    assert AliasSearch.isTarget(target,new String(site))==site.equals(target);
   }
+  assert AliasSearch.rowAccessory(true,true,null,app)==AliasSearch.RowAccessory.NONE;
+  assert AliasSearch.rowAccessory(true,true,app,app)==AliasSearch.RowAccessory.DOT;
+  assert AliasSearch.rowAccessory(true,true,app,site)==AliasSearch.RowAccessory.NONE;
+  assert AliasSearch.rowAccessory(true,true,site,site)==AliasSearch.RowAccessory.DOT;
+  assert AliasSearch.rowAccessory(true,false,app,app)==AliasSearch.RowAccessory.NONE;
+  assert AliasSearch.rowAccessory(false,true,app,app)==AliasSearch.RowAccessory.BUTTON;
+  assert AliasSearch.rowAccessory(false,true,null,app)==AliasSearch.RowAccessory.BUTTON;
+  assert AliasSearch.rowAccessory(false,false,app,app)==AliasSearch.RowAccessory.NONE;
   int templates=0;
   for(String pkg:AliasSearch.packages()){
    List<String> probes=new ArrayList<>();

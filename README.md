@@ -65,8 +65,8 @@ Swiping a card away or tapping **Dismiss** also dismisses the Android notificati
 **Apps and sites. One search list.** Tap the four-square **Lookup** button in the home search bar to see every saved app and website search, including ones you haven’t marked as favorites. Each name has an **App** or **Website** label.
 
 - **Find a search:** Tap a letter with a purple dot. Tap it again to see all searches, or type a name in the bar.
-- **Run a search:** Tap a row or its **Lookup** button. Enter your query, then tap the icon in the bar or press Search on the keyboard.
-- The Lookup button turns lavender while active. Tap it again to leave the list. The home Lookup button is hidden during regular app or contact search.
+- **Run a search:** Tap a row to select it. A purple dot appears on the right of the selected result only. Enter your query, then tap the icon in the bar or press Search on the keyboard.
+- The home Lookup button turns lavender while active. Tap it again to leave the list. The home Lookup button is hidden during regular app or contact search.
 
 
 - **Launcher Settings → Lookup Apps** manages searches that open inside installed apps. Existing saved searches carry over.

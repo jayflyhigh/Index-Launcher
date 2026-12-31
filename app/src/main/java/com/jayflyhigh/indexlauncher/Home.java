@@ -1572,7 +1572,18 @@ public class Home extends Activity {
     }else if(shortcuts!=null)star.setOnLongClickListener(shortcuts);
     r.addView(star,dp(48),dp(48));
    }
-   if(showLookup(e)){
+   AliasSearch.RowAccessory accessory=AliasSearch.rowAccessory(aliasMode,showLookup(e),alias==null?null:alias.id,e.id);
+   if(aliasMode){
+    boolean active=accessory==AliasSearch.RowAccessory.DOT;
+    r.setSelected(active);
+    View dot=new View(Home.this);
+    dot.setBackground(shape(PURPLE,8));
+    dot.setVisibility(active?VISIBLE:INVISIBLE);
+    dot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+    LinearLayout.LayoutParams marker=lp(dp(8),dp(8));
+    marker.leftMargin=dp(8);marker.rightMargin=dp(12);
+    r.addView(dot,marker);
+   }else if(accessory==AliasSearch.RowAccessory.BUTTON){
     LookupButton button=new LookupButton();
     button.showMode(AliasSearch.isTarget(alias==null?null:alias.id,e.id));
     button.setContentDescription("Lookup in "+e.name);
