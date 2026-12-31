@@ -7,7 +7,19 @@ final class PanelState {
   return key>=0&&key<26?key:-1;
  }
  static boolean matches(int key,int initial,boolean edit,boolean favorite){
-  return key>=0&&key==initial&&(edit||favorite);
+  // With no letter chosen, the editor includes every item in the current category.
+  if(key<0)return edit;
+  return key==initial&&(edit||favorite);
+ }
+ // Lookup cards keep their original neutral styling, including scoped Lookup.
+ static int resultOutline(int type,boolean lookup){
+  return lookup?0:type==0?0xff91edba:type==1?0xff72deff:0;
+ }
+ static boolean canAddLookup(boolean lookup,boolean searching,boolean scoped,boolean ready,int letter,boolean empty){
+  return lookup&&!searching&&!scoped&&ready&&letter>=0&&empty;
+ }
+ static boolean lookupHeader(boolean searching,int letter,boolean empty){
+  return searching||(letter<0&&empty);
  }
  static final int APP_DOT=1,CONTACT_DOT=2,ALIAS_DOT=4;
  // Center the app indicator above the glyph, contact and Lookup below.

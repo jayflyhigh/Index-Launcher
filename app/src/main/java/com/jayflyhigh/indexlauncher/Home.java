@@ -32,7 +32,7 @@ public class Home extends Activity {
  boolean favoritesLocked;
  LinearLayout root,clock,header,actions,bar,settings,controls;
  FrameLayout safe;
- LinearLayout results,emptyFavorites;
+ LinearLayout results,emptyFavorites,emptyLookup;
  TextView emptyTitle,emptyHint;
  ScrollView settingsPage;
  AliasSettings aliasPage;
@@ -422,6 +422,15 @@ public class Home extends Activity {
   emptyFavorites.addView(emptyHint,hintLayout);
   emptyFavorites.setVisibility(GONE);
   results.addView(emptyFavorites,-1,-2);
+  emptyLookup=box(false);
+  emptyLookup.setVisibility(GONE);
+  TextView addLookupApp=lookupAddButton("Add App",false);
+  TextView addLookupWebsite=lookupAddButton("Add Website",true);
+  emptyLookup.addView(addLookupApp,new LinearLayout.LayoutParams(0,dp(52),1));
+  LinearLayout.LayoutParams websiteButton= new LinearLayout.LayoutParams(0,dp(52),1);
+  websiteButton.leftMargin=dp(8);
+  emptyLookup.addView(addLookupWebsite,websiteButton);
+  results.addView(emptyLookup,-1,-2);
   list=new ResultList();
   list.setDivider(new ColorDrawable(0));list.setDividerHeight(dp(7));
   list.setPadding(0,0,0,0);list.setAdapter(adapter);
@@ -429,7 +438,7 @@ public class Home extends Activity {
   list.setOnScrollListener(new AbsListView.OnScrollListener(){
    public void onScroll(AbsListView v,int first,int visible,int count){}
    public void onScrollStateChanged(AbsListView v,int state){
-    if(search&&state==SCROLL_STATE_TOUCH_SCROLL)list.keepPlace=true;
+    if((search||edit)&&state==SCROLL_STATE_TOUCH_SCROLL)list.keepPlace=true;
    }
   });
   list.addOnLayoutChangeListener((v,l,t,r,bottom,ol,ot,or,ob)->{
@@ -475,8 +484,7 @@ public class Home extends Activity {
   }});
   field.setOnEditorActionListener((v,id,e)->{
    if(e!=null&&(e.getAction()!=KeyEvent.ACTION_DOWN||e.getRepeatCount()!=0))return true;
-   if(alias!=null)submitAlias();
-   else if(search&&!shown.isEmpty()){selected=null;open(shown.get(0));}
+   submitSearch();
    return true;
   });
   clear=text("×",25,WHITE);clear.setGravity(CENTER);
@@ -572,9 +580,9 @@ public class Home extends Activity {
   glance=new Glance(this);
   results.addView(glance.panel,-1,-2);
   LinearLayout.LayoutParams aliasLayout=lp(-1,dp(52));aliasLayout.topMargin=dp(16);
-  settings.addView(action("Lookup Apps",v->{aliasPage=new AliasSettings(this,false);aliasPage.show();}),aliasLayout);
+  settings.addView(action("Lookup Apps",v->openLookupSettings(false)),aliasLayout);
   LinearLayout.LayoutParams webLayout=lp(-1,dp(52));webLayout.topMargin=dp(12);
-  settings.addView(action("Lookup Websites",v->{aliasPage=new AliasSettings(this,true);aliasPage.show();}),webLayout);
+  settings.addView(action("Lookup Websites",v->openLookupSettings(true)),webLayout);
   TextView caption=text("Wallpaper",17,WHITE);caption.setGravity(START|BOTTOM);
   settings.addView(caption,-1,dp(48));
   LinearLayout.LayoutParams change=lp(-1,dp(52));change.topMargin=dp(12);
@@ -708,6 +716,26 @@ public class Home extends Activity {
   boolean opaque=setup.visible()||search||alias!=null||edit||aliasPage!=null||settingsPage.getVisibility()==VISIBLE;
   header.setBackground(!opaque&&header.getVisibility()==VISIBLE?shape(0xbb101318,14):null);
   safe.setBackgroundColor(opaque?0xff0a0b0d:shown.isEmpty()?0x33000000:0x88000000);
+ }
+ TextView lookupAddButton(String label,boolean website){
+  TextView button=text(label,15,WHITE);
+  button.setGravity(CENTER);
+  button.setSingleLine(false);button.setMaxLines(2);
+  button.setAutoSizeTextTypeUniformWithConfiguration(10,15,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+  button.setPadding(dp(6),0,dp(6),0);bg(button,0xff583780,14);
+  button.setOnClickListener(v->{
+   if(!PanelState.canAddLookup(aliasMode,search,alias!=null,ready,letter,shown.isEmpty())||aliasPage!=null)return;
+   openLookupSettings(website);
+  });
+  return button;
+ }
+ void openLookupSettings(boolean websites){
+  if(aliasPage!=null)return;
+  // Remember the actual entry point instead of opening Launcher Settings
+  // behind a Lookup shortcut. The current letter/mode remains unchanged.
+  boolean returnToLookup=settingsPage.getVisibility()!=VISIBLE;
+  aliasPage=new AliasSettings(this,websites,returnToLookup);
+  aliasPage.show();
  }
  void openSettings(){
   settingsPage.scrollTo(0,0);
@@ -1122,6 +1150,14 @@ public class Home extends Activity {
   send.setContentDescription(hint);
   updateGlobe();
  }
+ boolean canSearchWebOnEnter(){
+  return search&&alias==null&&ready&&shown.isEmpty()&&!query.isEmpty();
+ }
+ void submitSearch(){
+  if(alias!=null)submitAlias();
+  else if(search&&!shown.isEmpty()){selected=null;open(shown.get(0));}
+  else if(canSearchWebOnEnter())searchBrowser(query);
+ }
  void searchBrowser(){
   searchBrowser(field.getText().toString().trim());
  }
@@ -1383,11 +1419,14 @@ public class Home extends Activity {
   display.addAll(shown);
   if(search)Collections.reverse(display);
   LinearLayout.LayoutParams viewport=(LinearLayout.LayoutParams)list.getLayoutParams();
-  viewport.height=search?0:ViewGroup.LayoutParams.WRAP_CONTENT;
-  viewport.weight=search?1:0;
+  // The unfiltered editor can contain hundreds of rows. Give it a bounded,
+  // scrollable viewport above the letters rather than sizing it to its contents.
+  boolean fillViewport=search||(edit&&letter<0);
+  viewport.height=fillViewport?0:ViewGroup.LayoutParams.WRAP_CONTENT;
+  viewport.weight=fillViewport?1:0;
   list.setVisibility(display.isEmpty()?GONE:VISIBLE);
   list.restorePending=list.keepPlace;
-  list.setVerticalScrollBarEnabled(search||aliasMode);
+  list.setVerticalScrollBarEnabled(search||edit||aliasMode);
   list.setScrollBarStyle(View.SCROLLBARS_INSIDE_INSET);
   list.setStackFromBottom(search);
   if(!search&&alias==null)for(int i=0;i<GridSpec.COUNT;i++){
@@ -1408,6 +1447,7 @@ public class Home extends Activity {
   boolean browsing=!search&&!edit&&letter>=0;
   boolean addHere=!aliasMode&&alias==null&&PanelState.canAddHere(browsing,ready,need,shown.isEmpty());
   emptyFavorites.setVisibility(addHere?VISIBLE:GONE);
+  emptyLookup.setVisibility(PanelState.canAddLookup(aliasMode,search,alias!=null,ready,letter,shown.isEmpty())?VISIBLE:GONE);
   if(addHere){
    emptyTitle.setText(mode==0?"No favorite apps":"No favorite contacts");
    emptyHint.setTextColor(accent);
@@ -1416,7 +1456,7 @@ public class Home extends Activity {
     if(v.isShown()&&!edit&&!search&&alias==null&&letter==key&&mode==categoryAtTap&&shown.isEmpty())editCurrentFavorites();
    });
   }
-  boolean displayHeader=alias==null&&(aliasMode?search||shown.isEmpty():browsing ? need||!ready : search||edit||!prefs.getBoolean("usedFavorites",false));
+  boolean displayHeader=alias==null&&(aliasMode?PanelState.lookupHeader(search,letter,shown.isEmpty()):browsing ? need||!ready : search||edit||!prefs.getBoolean("usedFavorites",false));
   header.setVisibility(displayHeader?VISIBLE:GONE);
   if(displayHeader){
    String category=mode==0?"Apps":"Contacts";
@@ -1424,14 +1464,14 @@ public class Home extends Activity {
    String sub="";
    if(need)sub="Allow access to choose contacts";
    else if(!ready)sub="Loading…";
-   else if(search)sub=shown.isEmpty()?"No matches":query.isEmpty()?"All "+(mode==0?"apps":"contacts")+" · "+shown.size():shown.size()+(shown.size()==1?" match":" matches");
-   else if(letter<0)sub=edit?"Tap a letter to get started":"Hold the search bar to edit favorites";
+   else if(search)sub=shown.isEmpty()?(canSearchWebOnEnter()?"No matches · Enter to search web":"No matches"):query.isEmpty()?"All "+(mode==0?"apps":"contacts")+" · "+shown.size():shown.size()+(shown.size()==1?" match":" matches");
+   else if(letter<0)sub=edit?(shown.isEmpty()?"No "+(mode==0?"apps":"contacts"):"All "+(mode==0?"apps":"contacts")+" · "+shown.size()):"Hold the search bar to edit favorites";
    else if(edit&&shown.isEmpty())sub="No matches for this letter";
    if(suggested)sub="Did you mean?  ·  "+shown.size()+(shown.size()==1?" suggestion":" suggestions");
    if(favoritesLocked)sub="Press Back to choose favorites again";
    if(aliasMode){
     title="Lookup";
-    sub=!ready?"Loading…":shown.isEmpty()?(search&&!q.isEmpty()?"No matches":letter>=0&&!search?"No searches for this letter":"Set up Lookup in Launcher Settings"):
+    sub=!ready?"Loading…":shown.isEmpty()?(search&&!query.isEmpty()?(canSearchWebOnEnter()?"No matches · Enter to search web":"No matches"):"Set up Lookup in Launcher Settings"):
      shown.size()+(shown.size()==1?" search option":" search options");
    }
    LinearLayout titles=box(true);titles.setGravity(CENTER_VERTICAL);
@@ -1531,7 +1571,14 @@ public class Home extends Activity {
   public long getItemId(int i){return i;}
   public View getView(int i,View old,ViewGroup parent){
    Entry e=display.get(i);LinearLayout r=box(false);r.setTag(e);r.setPadding(dp(10),dp(6),dp(4),dp(6));r.setLayoutParams(new AbsListView.LayoutParams(-1,dp(62)));
-   bg(r,e==selected?tint:ROW,16);
+   int fill=e==selected?tint:ROW;
+   int outline=PanelState.resultOutline(e.type,aliasMode||alias!=null);
+   if(outline==0)bg(r,fill,16);
+   else{
+    GradientDrawable card=shape(fill,16);
+    card.setStroke(dp(1.5f),outline);
+    r.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x44ffffff),card,null));
+   }
    if(e.type!=1){
     r.addView(appIcon(e),dp(40),dp(40));
    }else{

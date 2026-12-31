@@ -27,7 +27,6 @@ final class Glance extends BaseAdapter {
  private final Runnable changed=this::schedule;
  private boolean active,all,access;
  private String expanded,animateKey;
- private int dismissible;
  private int dp(int n){return h.dp(n);}
  private TextView button(String label,OnClickListener click){
   TextView b=h.action(label,click);b.setTextColor(MINT);b.setTextSize(13);
@@ -74,7 +73,7 @@ final class Glance extends BaseAdapter {
   panel.addView(cards,-1,-2);
   setting=h.action("At a glance",v->manage());
   lp=h.lp(-1,dp(52));lp.topMargin=dp(14);h.settings.addView(setting,lp);
-  TextView note=h.text("Stack individual notifications above the letters, including ongoing alerts. Android notification access lets Index read notifications. Swiping a card away also dismisses it in Android. Turn access off to disable previews.",14,h.MUTED);
+  TextView note=h.text("Stack individual notifications above the letters, including ongoing alerts. Android notification access lets Index read notifications. Dismiss any card from Index. Android may keep protected alerts in the system notification shade. Turn access off to disable previews.",14,h.MUTED);
   note.setSingleLine(false);note.setPadding(dp(4),dp(9),dp(4),0);h.settings.addView(note,-1,-2);
  }
  // The results container is bottom aligned, so adding rows grows the list upward.
@@ -201,12 +200,10 @@ final class Glance extends BaseAdapter {
   StatusBarNotification[] snapshot=GlanceService.current();
   String previous=items.isEmpty()?null:items.get(0).getKey();
   items.clear();
-  dismissible=0;
   // Android decides which profiles and notifications the listener may see.
   if(snapshot!=null)for(StatusBarNotification item:snapshot){
    if(item==null||summary(item))continue;
    items.add(item);
-   if(canDismiss(item))dismissible++;
   }
   if(getCount()==0){
    hide();
@@ -236,16 +233,13 @@ final class Glance extends BaseAdapter {
  private boolean summary(StatusBarNotification item){
   return (item.getNotification().flags&Notification.FLAG_GROUP_SUMMARY)!=0;
  }
- private boolean canDismiss(StatusBarNotification item){
-  return !summary(item)&&GlancePolicy.canDismiss(item.isClearable(),item.isOngoing());
- }
  private boolean unlocked(StatusBarNotification item){
   if(item.getUser().equals(android.os.Process.myUserHandle()))return true;
   try{return h.getSystemService(android.os.UserManager.class).isUserUnlocked(item.getUser());}
   catch(SecurityException|IllegalArgumentException unavailable){return false;}
  }
  private void dismiss(String key){
-  for(StatusBarNotification item:items)if(key.equals(item.getKey())&&canDismiss(item)){
+  for(StatusBarNotification item:items)if(key.equals(item.getKey())){
    if(!GlanceService.dismiss(key))h.toast("Notification no longer available");
    break;
   }
@@ -253,14 +247,14 @@ final class Glance extends BaseAdapter {
  }
  private void clear(){
   Set<String> keys=new HashSet<>();
-  for(StatusBarNotification item:items)if(canDismiss(item))keys.add(item.getKey());
+  for(StatusBarNotification item:items)keys.add(item.getKey());
   if(keys.isEmpty())return;
-  h.showDialogWindow(new AlertDialog.Builder(h).setTitle("Clear dismissible notifications?")
-   .setMessage("This also dismisses "+keys.size()+" notifications in Android. Ongoing and protected alerts stay.")
+  h.showDialogWindow(new AlertDialog.Builder(h).setTitle("Clear all notifications?")
+   .setMessage("This removes "+keys.size()+" notifications from Index. Android may keep protected alerts in its notification shade.")
    .setNegativeButton("Cancel",null).setPositiveButton("Clear all",(d,w)->{
     StatusBarNotification[] current=GlanceService.current();
     if(current!=null)for(StatusBarNotification item:current)
-     if(item!=null&&keys.contains(item.getKey())&&canDismiss(item))GlanceService.dismiss(item.getKey());
+     if(item!=null&&keys.contains(item.getKey()))GlanceService.dismiss(item.getKey());
     schedule();
    }).create());
  }
@@ -312,8 +306,7 @@ final class Glance extends BaseAdapter {
   row.addView(icon,dp(42),dp(42));row.addView(new Space(h),dp(12),1);
   LinearLayout copy=h.box(true);
   LinearLayout meta=h.box(false);
-  String kind=item.isOngoing()?"  ·  Ongoing":!canDismiss(item)?"  ·  Persistent":"";
-  TextView label=h.text(app+kind,12,h.MUTED);h.grow(meta,label);
+  TextView label=h.text(app,12,h.MUTED);h.grow(meta,label);
   long minutes=Math.max(0,System.currentTimeMillis()-item.getPostTime())/60000;
   String elapsed=minutes==0?"now":minutes<60?minutes+"m":minutes<1440?(minutes/60)+"h":(minutes/1440)+"d";
   TextView age=h.text(elapsed,12,h.MUTED);
@@ -346,12 +339,12 @@ final class Glance extends BaseAdapter {
   if(full){
    LinearLayout actions=h.box(false);
    if(n.contentIntent!=null)h.grow(actions,button("Open",v->open(n.contentIntent)));
-   if(canDismiss(item))h.grow(actions,button("Dismiss",v->dismiss(key)));
-   if(all&&dismissible>1)h.grow(actions,button("Clear all",v->clear()));
+   h.grow(actions,button("Dismiss",v->dismiss(key)));
+   if(all&&items.size()>1)h.grow(actions,button("Clear all",v->clear()));
    if(actions.getChildCount()>0)card.addView(actions,-1,dp(46));
   }
   card.setOnClickListener(v->{expanded=full?null:key;notifyDataSetChanged();cards.post(()->cards.smoothScrollToPosition(pos));});
-  if(canDismiss(item))card.setOnTouchListener(new Swipe(key));
+  card.setOnTouchListener(new Swipe(key));
   if(key.equals(animateKey)){
    card.addOnAttachStateChangeListener(new OnAttachStateChangeListener(){
     public void onViewAttachedToWindow(View v){

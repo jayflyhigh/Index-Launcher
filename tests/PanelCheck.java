@@ -15,6 +15,23 @@ class PanelCheck {
   assert PanelState.appTap(true,true,second,new String(second))==PanelState.AppTap.DISMISS;
   // A removed or renamed shortcut target must not make the next tap change favorites.
   assert PanelState.appTap(true,true,null,first)==PanelState.AppTap.SELECT;
+  assert PanelState.resultOutline(0,false)==0xff91edba;
+  assert PanelState.resultOutline(1,false)==0xff72deff;
+  assert PanelState.resultOutline(2,false)==0;
+  for(int type=0;type<=2;type++)assert PanelState.resultOutline(type,true)==0;
+  for(int letter=0;letter<=GridSpec.HASH;letter++){
+   assert !PanelState.lookupHeader(false,letter,true);
+   assert !PanelState.lookupHeader(false,letter,false);
+   assert PanelState.lookupHeader(true,letter,true);
+  }
+  assert PanelState.lookupHeader(false,-1,true);
+  assert !PanelState.lookupHeader(false,-1,false);
+  assert PanelState.lookupHeader(true,-1,true);
+  for(int flags=0;flags<32;flags++){
+   boolean lookup=(flags&1)!=0,search=(flags&2)!=0,scoped=(flags&4)!=0,ready=(flags&8)!=0,empty=(flags&16)!=0;
+   for(int letter=-1;letter<=GridSpec.HASH;letter++)
+    assert PanelState.canAddLookup(lookup,search,scoped,ready,letter,empty)==(flags==25&&letter>=0);
+  }
   int hash=GridSpec.HASH;
   assert PanelState.dotY(PanelState.APP_DOT)==.13f;
   assert PanelState.dotY(PanelState.CONTACT_DOT)==.87f;
@@ -45,6 +62,18 @@ class PanelCheck {
   assert !PanelState.matches(hash,0,false,true);
   assert !PanelState.matches(0,0,false,false);
   assert PanelState.matches(0,0,true,false);
+  // The neutral home is still empty; only the editor exposes the full list,
+  // including unindexed names, numbers, symbols, and non-favorites.
+  for(int initial=-1;initial<=hash;initial++){
+   for(boolean favorite:new boolean[]{false,true}){
+    assert PanelState.matches(-1,initial,true,favorite);
+    assert !PanelState.matches(-1,initial,false,favorite);
+    for(int key=0;key<=hash;key++){
+     assert PanelState.matches(key,initial,true,favorite)==(key==initial);
+     assert PanelState.matches(key,initial,false,favorite)==(key==initial&&favorite);
+    }
+   }
+  }
   PanelState.Choice home=new PanelState.Choice(-1,1);
   assert home.mode==0;
   for(int letter=0;letter<=hash;letter++){
