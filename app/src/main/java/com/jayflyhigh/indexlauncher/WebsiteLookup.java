@@ -6,6 +6,7 @@ import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.regex.*;
+import java.util.function.Consumer;
 import javax.net.ssl.HttpsURLConnection;
 import org.json.*;
 
@@ -137,8 +138,8 @@ final class WebsiteLookup {
   Bitmap source=decode(read(in,12*1024*1024));
   try{return encode(source);}finally{if(source!=null)source.recycle();}
  }
- void lookup(String page){
-  template=WebsiteAlias.preset(page);
+ private Map<String,WebsiteIconCandidate> discover(String page,boolean searchTemplate){
+  if(searchTemplate)template=WebsiteAlias.preset(page);
   String base=page.replaceFirst("^http:","https:");
   Map<String,WebsiteIconCandidate> icons=new LinkedHashMap<>();
   String descriptor="",manifest="";
@@ -155,8 +156,8 @@ final class WebsiteLookup {
     if(rel.equals("manifest")&&manifest.isEmpty())manifest=WebsiteIconCandidate.resolve(base,href);
     WebsiteIconCandidate.fromLink(icons,base,tag);
    }
-   if(template.isEmpty())template=WebsiteAlias.form(base,html);
-   if(template.isEmpty()&&!descriptor.isEmpty())
+   if(searchTemplate&&template.isEmpty())template=WebsiteAlias.form(base,html);
+   if(searchTemplate&&template.isEmpty()&&!descriptor.isEmpty())
     template=WebsiteAlias.openSearch(base,new String(fetch(descriptor,65536,false),StandardCharsets.UTF_8));
   }catch(IOException|RuntimeException ignored){}
   if(!manifest.isEmpty())try{
@@ -166,12 +167,18 @@ final class WebsiteLookup {
    if(list!=null)for(int i=0;i<Math.min(40,list.length());i++){
     JSONObject item=list.optJSONObject(i);if(item==null)continue;
     String purpose=item.optString("purpose","any");
-    if(!Arrays.asList(purpose.split("\\s+")).contains("any"))continue;
+    List<String> purposes=Arrays.asList(purpose.split("\\s+"));
+    if(!purposes.contains("any")&&(searchTemplate||!purposes.contains("maskable")))continue;
     WebsiteIconCandidate.add(icons,manifestBase,item.optString("src"),item.optString("sizes"),item.optString("type"),128);
    }
   }catch(IOException|RuntimeException|JSONException ignored){}
   WebsiteIconCandidate.add(icons,base,"/apple-touch-icon.png","","",144);
   WebsiteIconCandidate.add(icons,base,"/favicon.ico","","",16);
+  if(!searchTemplate)WebsiteIconCandidate.add(icons,base,"/apple-touch-icon-precomposed.png","","",144);
+  return icons;
+ }
+ void lookup(String page){
+  Map<String,WebsiteIconCandidate> icons=discover(page,true);
   Bitmap best=null;
   int attempts=0;
   try{
@@ -187,6 +194,66 @@ final class WebsiteLookup {
    icon=encode(best);
   }finally{if(best!=null)best.recycle();}
  }
+ static WebsiteIconChoice choice(String encoded){
+  Bitmap bitmap=bitmap(encoded);
+  if(bitmap==null)return null;
+  Bitmap sample=null;
+  try{
+   int width=bitmap.getWidth(),height=bitmap.getHeight();
+   sample=Bitmap.createScaledBitmap(bitmap,WebsiteIconChoice.SAMPLE,WebsiteIconChoice.SAMPLE,true);
+   int[] pixels=new int[WebsiteIconChoice.SAMPLE*WebsiteIconChoice.SAMPLE];
+   sample.getPixels(pixels,0,WebsiteIconChoice.SAMPLE,0,0,WebsiteIconChoice.SAMPLE,WebsiteIconChoice.SAMPLE);
+   return new WebsiteIconChoice(encoded,width,height,pixels);
+  }finally{if(sample!=null&&sample!=bitmap)sample.recycle();bitmap.recycle();}
+ }
+ // Emit previews as each site's actual image arrives, rather than stopping at the first HD result.
+ void siteChoices(String page,Consumer<WebsiteIconChoice> emit){
+  Map<String,WebsiteIconCandidate> icons=discover(page,false);
+  int attempts=0;
+  for(WebsiteIconCandidate candidate:WebsiteIconCandidate.ranked(icons)){
+   if(attempts++>=14||Thread.currentThread().isInterrupted())break;
+   Bitmap current=null;
+   try{
+    remaining();
+    current=decode(fetch(candidate.url,2*1024*1024,true));
+    if(current!=null&&!placeholder){
+     WebsiteIconChoice found=choice(encode(current));
+     if(found!=null)emit.accept(found);
+    }
+   }catch(IOException|RuntimeException ignored){}
+   finally{if(current!=null)current.recycle();}
+  }
+ }
+ private Bitmap providerImage(String url,int index)throws IOException{
+  Bitmap candidate=decode(fetch(url,2*1024*1024,true));
+  if(candidate==null)return null;
+  if(placeholder){candidate.recycle();return null;}
+  if(index==0){
+   int nativeSize=WebsiteIconCandidate.sourceQuality(sourceSize);
+   // A resized tiny favicon must not masquerade as a native HD image.
+   if(nativeSize<=0){candidate.recycle();return null;}
+   if(nativeSize<Math.min(candidate.getWidth(),candidate.getHeight())){
+    float ratio=(float)nativeSize/Math.min(candidate.getWidth(),candidate.getHeight());
+    Bitmap original=candidate;
+    candidate=Bitmap.createScaledBitmap(original,Math.max(1,Math.round(original.getWidth()*ratio)),
+     Math.max(1,Math.round(original.getHeight()*ratio)),true);
+    if(original!=candidate)original.recycle();
+   }
+  }
+  return candidate;
+ }
+ void providerChoice(String page,int index,Consumer<WebsiteIconChoice> emit){
+  deadline=android.os.SystemClock.elapsedRealtime()+12000;requestTimeout=6500;
+  List<String> urls=WebsiteIconCandidate.fallbackUrls(page);
+  if(index<0||index>=urls.size())return;
+  Bitmap candidate=null;
+  try{
+   requirePublicHost(WebsiteIconCandidate.fallbackDomain(page));
+   candidate=providerImage(urls.get(index),index);
+   if(candidate!=null){WebsiteIconChoice found=choice(encode(candidate));if(found!=null)emit.accept(found);}
+  }catch(IOException|RuntimeException ignored){}
+  finally{if(candidate!=null)candidate.recycle();}
+ }
  /** Independent deadline: a slow site does not consume the fallback's budget. */
  String fallback(String page,int currentQuality){
   if(!WebsiteIconCandidate.needsFallback(currentQuality))return "";
@@ -200,20 +267,7 @@ final class WebsiteLookup {
   for(int i=0;i<urls.size();i++){
    Bitmap candidate=null;
    try{
-    candidate=decode(fetch(urls.get(i),2*1024*1024,true));
-    if(candidate==null||placeholder)continue;
-    if(i==0){
-     int nativeSize=WebsiteIconCandidate.sourceQuality(sourceSize);
-     // A resized 32px favicon must never masquerade as 256px artwork.
-     if(nativeSize<=score)continue;
-     if(nativeSize<Math.min(candidate.getWidth(),candidate.getHeight())){
-      float ratio=(float)nativeSize/Math.min(candidate.getWidth(),candidate.getHeight());
-      Bitmap original=candidate;
-      candidate=Bitmap.createScaledBitmap(original,Math.max(1,Math.round(original.getWidth()*ratio)),
-       Math.max(1,Math.round(original.getHeight()*ratio)),true);
-      if(original!=candidate)original.recycle();
-     }
-    }
+    candidate=providerImage(urls.get(i),i);
     if(quality(candidate)<=score)continue;
     String encoded=encode(candidate);
     int stored=quality(encoded);
@@ -224,5 +278,4 @@ final class WebsiteLookup {
   }
   return best;
  }
-
 }

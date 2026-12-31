@@ -55,11 +55,7 @@ final class WebsiteEditor {
   image=new ImageView(home);LinearLayout.LayoutParams imageParams=home.lp(dp(48),dp(48));
   imageParams.topMargin=dp(2);iconLine.addView(image,imageParams);
   iconLine.addView(new Space(home),dp(14),1);
-  upload=home.action("Upload icon",v->{
-   Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
-   try{home.startActivityForResult(pick,PICK_ICON);}
-   catch(ActivityNotFoundException|SecurityException error){home.toast("Cannot open the image picker");}
-  });
+  upload=home.action("Upload icon",v->uploadIcon());
   LinearLayout iconButtons=home.box(true);
   iconButtons.addView(upload,-1,dp(52));
   searchIcon=home.action("Search for icon",v->searchForIcon());
@@ -106,11 +102,38 @@ final class WebsiteEditor {
  }
  private void urlDefault(){url.setText(suggestion);url.setSelection(url.length());}
  private boolean active(){return !home.isDestroyed()&&home.aliasPage==owner&&owner.websiteEditor==this;}
+ private void uploadIcon(){
+  if(!active())return;
+  Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
+  try{home.startActivityForResult(pick,PICK_ICON);}
+  catch(ActivityNotFoundException|SecurityException error){home.toast("Cannot open the image picker");}
+ }
  private void searchForIcon(){
-  String query=WebsiteAlias.iconQuery(name.getText().toString());
-  if(query.isEmpty()){name.requestFocus();name.setError("Enter a website name");return;}
+  String next=WebsiteAlias.normalize(address.getText().toString());
+  if(next.isEmpty()||!next.equals(page)){address.setError("Check the website address first");return;}
+  String label=name.getText().toString().trim();
+  if(label.isEmpty())label=WebsiteAlias.label(page);
   home.getSystemService(InputMethodManager.class).hideSoftInputFromWindow(name.getWindowToken(),0);
-  home.searchBrowser(query);
+  int token=revision;
+  new WebsiteIconPicker(home,next,label,icon,chosen->{
+   if(!active()||token!=revision||!page.equals(next))return;
+   if(chosen.equals(icon)&&manualIcon)return;
+   Bitmap bitmap=WebsiteLookup.bitmap(chosen);
+   if(bitmap==null){home.toast("Cannot read this icon");return;}
+   // Explicitly chosen icons must never be overwritten by automatic discovery.
+   iconRevision++;manualIcon=true;icon=chosen;image.setImageBitmap(bitmap);
+   // Existing saved websites can apply an icon immediately, without saving
+   // unrelated unsaved name or URL edits. New websites save with their icon.
+   if(existing!=null&&existing.website.page.equals(page)){
+    String saved=home.prefs.getString(existing.id,null);
+    WebsiteAlias previous=saved==null?null:WebsiteAlias.decode(saved);
+    if(previous!=null&&previous.page.equals(page)){
+     home.prefs.edit().putString(existing.id,new WebsiteAlias(previous.page,previous.name,previous.template,chosen,true).encode()).apply();
+     home.load();
+    }
+   }
+   home.toast("Icon applied");
+  },this::uploadIcon);
  }
  private void find(){
   String next=WebsiteAlias.normalize(address.getText().toString());
