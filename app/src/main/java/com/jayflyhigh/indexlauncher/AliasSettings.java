@@ -88,7 +88,7 @@ final class AliasSettings extends BaseAdapter {
   return field;
  }
  void show(){
-  home.settingsPage.setVisibility(GONE);
+  home.setSettingsVisible(false);
   home.root.setVisibility(GONE);
   home.safe.addView(picker,-1,-1);
   picker.requestFocus();
@@ -116,7 +116,7 @@ final class AliasSettings extends BaseAdapter {
   if(editor!=null)home.safe.removeView(editor);
   home.safe.removeView(picker);
   home.aliasPage=null;
-  home.settingsPage.setVisibility(returnToLookup?GONE:VISIBLE);
+  home.setSettingsVisible(!returnToLookup);
   home.root.setVisibility(VISIBLE);
   home.updatePanel();
   home.safe.requestApplyInsets();

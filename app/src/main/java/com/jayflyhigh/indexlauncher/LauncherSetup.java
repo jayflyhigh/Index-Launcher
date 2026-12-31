@@ -101,7 +101,7 @@ final class LauncherSetup {
       .hideSoftInputFromWindow(home.field.getWindowToken(),0);
   }
   home.root.setVisibility(GONE);
-  home.settingsPage.setVisibility(GONE);
+  home.setSettingsVisible(false);
   page.setVisibility(VISIBLE);
   home.updatePanel();
   refresh();
@@ -111,7 +111,7 @@ final class LauncherSetup {
   if(!visible())return;
   page.setVisibility(GONE);
   home.root.setVisibility(VISIBLE);
-   if(fromSettings)home.settingsPage.setVisibility(VISIBLE);
+   if(fromSettings)home.setSettingsVisible(true);
   home.updatePanel();
   if(restoreKeyboard)home.focusSearch();
  }

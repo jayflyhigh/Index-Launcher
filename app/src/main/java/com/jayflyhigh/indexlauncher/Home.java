@@ -37,6 +37,9 @@ public class Home extends Activity {
  FrameLayout settingsPage;
  ScrollView settingsScroll;
  boolean settingsOutsideTouch;
+ float settingsExpansion;
+ android.animation.ValueAnimator settingsAnimation;
+ boolean settingsClosing;
  AliasSettings aliasPage;
  LauncherSetup setup;
  Glance glance;
@@ -304,12 +307,12 @@ public class Home extends Activity {
   int a=ev.getActionMasked();
   if(a==MotionEvent.ACTION_DOWN)settingsOutsideTouch=false;
   if(settingsOutsideTouch)return true;
-  // The modal owns every touch, even above the letters underneath it.
+  // The expanded dock owns settings touches; tapping anywhere else collapses it.
   if(settingsPage!=null&&settingsPage.getVisibility()==VISIBLE){
-   if(a==MotionEvent.ACTION_DOWN&&!hit(settingsScroll,(int)ev.getRawX(),(int)ev.getRawY())){
+   if(a==MotionEvent.ACTION_DOWN&&!hit(settingsPage,(int)ev.getRawX(),(int)ev.getRawY())){
     settingsOutsideTouch=true;closeSettings();return true;
    }
-   return super.dispatchTouchEvent(ev);
+   return settingsClosing||super.dispatchTouchEvent(ev);
   }
   if(a==MotionEvent.ACTION_DOWN){
    cancelGlide();consumedPull=false;pull.reset();
@@ -375,6 +378,16 @@ public class Home extends Activity {
     keys.forceLayout();controls.forceLayout();
     clock.setVisibility(!edit&&!search&&alias==null&&room-keys.spec.height>=dp(220)?VISIBLE:GONE);
     setPadding(0,clock.getVisibility()==VISIBLE?0:dp(6),0,0);
+    if(settingsPage!=null&&settingsPage.getVisibility()==VISIBLE){
+     int clockHeight=clock.getVisibility()==VISIBLE?dp(48+8+6):0;
+     int actionHeight=actions.getVisibility()==VISIBLE?dp(48):0;
+     // Use only the space above the existing keys and bar. Their size and
+     // bottom position never change while the same dock grows upward.
+     int height=SettingsDock.height(room,keys.spec.height,clockHeight,actionHeight,
+       getPaddingTop(),dp(590),settingsExpansion);
+     settingsPage.getLayoutParams().height=height;
+     settingsPage.forceLayout();
+    }
     super.onMeasure(ws,hs);
    }
   };
@@ -574,10 +587,10 @@ public class Home extends Activity {
     if(!edit&&!search&&alias==null&&(letter>=0||aliasMode))returnHome(new PanelState.Choice(-1,0));
    });
   }
-  buildSettingsPopup();
+  buildSettingsDock();
   glance=new Glance(this);
   results.addView(glance.panel,-1,-2);
-  finishSettingsPopup();
+  finishSettingsDock();
   setup=new LauncherSetup(this);
   setContentView(safe);refresh();safe.post(this::applyStatus);
   if(b!=null&&b.getBoolean("setupVisible"))setup.show(false);
@@ -587,52 +600,48 @@ public class Home extends Activity {
     SETTINGS_GLANCE=4,SETTINGS_PERMISSIONS=5,SETTINGS_SAVE=6,SETTINGS_RESTORE=7;
  static final int SETTINGS_GREEN=0xffb8edac,SETTINGS_ICON_BG=0xff34413b;
  LinearLayout settingsAccess;
- GradientDrawable settingsSurface(int color,int radius){
-  GradientDrawable surface=shape(color,radius);
-  surface.setStroke(dp(1),0xff41464e);
-  return surface;
- }
- void buildSettingsPopup(){
+ void buildSettingsDock(){
+  // The settings are the top child of the same rounded letter/search dock.
+  // Only this child grows or collapses; no detached window covers the home.
   settingsPage=new FrameLayout(this);
   settingsPage.setVisibility(GONE);
   settingsPage.setClickable(true);
-  settingsPage.setOnClickListener(v->closeSettings());
-  settingsPage.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-  settingsScroll=new ScrollView(this){
-   @Override protected void onMeasure(int w,int h){
-    int width=Math.min(MeasureSpec.getSize(w),dp(400));
-    super.onMeasure(MeasureSpec.makeMeasureSpec(width,MeasureSpec.EXACTLY),h);
-   }
-  };
+  settingsPage.setClipChildren(true);
+  if(Build.VERSION.SDK_INT>=28)settingsPage.setAccessibilityPaneTitle("Launcher Settings");
+  controls.addView(settingsPage,0,lp(-1,0));
+  LinearLayout panel=box(true);
+  panel.setPadding(dp(4),0,dp(4),dp(8));
+  settingsPage.addView(panel,-1,-1);
+
+  LinearLayout top=box(false);
+  top.setPadding(dp(6),0,0,dp(2));
+  TextView title=text("Launcher Settings",20,WHITE);
+  title.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+  title.setAutoSizeTextTypeUniformWithConfiguration(14,20,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+  if(Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);
+  grow(top,title);
+  TextView close=text("⌄",28,WHITE);close.setGravity(CENTER);
+  close.setContentDescription("Collapse launcher settings");
+  bg(close,0xff343a42,14);close.setOnClickListener(v->closeSettings());
+  top.addView(close,dp(44),dp(44));
+  panel.addView(top,-1,dp(48));
+
+  settingsScroll=new ScrollView(this);
   settingsScroll.setFillViewport(false);
   settingsScroll.setVerticalScrollBarEnabled(true);
   settingsScroll.setOverScrollMode(OVER_SCROLL_IF_CONTENT_SCROLLS);
-  settingsScroll.setBackground(settingsSurface(0xff202329,26));
-  settingsScroll.setClipToOutline(true);
-  settingsScroll.setElevation(dp(16));
   settingsScroll.setFocusableInTouchMode(true);
   settingsScroll.setClickable(true);
-  if(Build.VERSION.SDK_INT>=28)settingsScroll.setAccessibilityPaneTitle("Launcher Settings");
-  FrameLayout.LayoutParams popup=new FrameLayout.LayoutParams(-1,-2,CENTER);
-  popup.setMargins(dp(10),dp(12),dp(10),dp(12));
-  settingsPage.addView(settingsScroll,popup);
+  grow(panel,settingsScroll);
   settings=box(true);
-  settings.setPadding(dp(14),dp(12),dp(14),dp(14));
+  settings.setPadding(0,0,0,dp(8));
   settings.setClickable(true);
   settingsScroll.addView(settings,-1,-2);
-  safe.addView(settingsPage,-1,-1);
-
-  LinearLayout top=box(false);
-  top.setPadding(dp(4),0,0,dp(2));
-  TextView title=text("Launcher Settings",21,WHITE);
-  title.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
-  title.setAutoSizeTextTypeUniformWithConfiguration(16,21,1,android.util.TypedValue.COMPLEX_UNIT_SP);
-  grow(top,title);
-  TextView close=text("×",26,WHITE);close.setGravity(CENTER);
-  close.setContentDescription("Close launcher settings");
-  bg(close,0xff343a42,14);close.setOnClickListener(v->closeSettings());
-  top.addView(close,dp(48),dp(48));
-  settings.addView(top,-1,dp(54));
+  View divider=new View(this);
+  divider.setBackgroundColor(0xff41464e);
+  LinearLayout.LayoutParams line=lp(-1,dp(1));
+  line.topMargin=dp(6);
+  panel.addView(divider,line);
   LinearLayout appearance=settingsGroup("Appearance");
   Switch status=new Switch(this);
   status.setText("Show status bar");status.setTextSize(15);
@@ -657,7 +666,7 @@ public class Home extends Activity {
 
   settingsAccess=settingsGroup("Notifications & access");
  }
- void finishSettingsPopup(){
+ void finishSettingsDock(){
   settingsDivider(settingsAccess);
   settingsRow(settingsAccess,"Permissions and setup",SETTINGS_PERMISSIONS,v->setup.show(false));
   LinearLayout backup=settingsGroup("Backup & restore");
@@ -861,11 +870,12 @@ public class Home extends Activity {
   glance.sync();
   boolean popup=settingsPage.getVisibility()==VISIBLE;
   boolean opaque=setup.visible()||search||alias!=null||edit||aliasPage!=null;
-  // Keep the home layout and wallpaper in place beneath the modal.
-  root.setAlpha(popup?.43f:1f);
-  root.setImportantForAccessibility(popup?IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS:IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+  // Leave the keys, bar and wallpaper at full opacity. Only the available
+  // area above the shared dock changes; settings retain exclusive focus.
+  for(View view:new View[]{clock,results,actions,keys,bar})
+   view.setImportantForAccessibility(popup?IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS:IMPORTANT_FOR_ACCESSIBILITY_AUTO);
   header.setBackground(!opaque&&header.getVisibility()==VISIBLE?shape(0xbb101318,14):null);
-  safe.setBackgroundColor(opaque?0xff0a0b0d:popup?0x99000000:shown.isEmpty()?0x33000000:0x88000000);
+  safe.setBackgroundColor(opaque?0xff0a0b0d:shown.isEmpty()?0x33000000:0x88000000);
  }
  TextView lookupAddButton(String label,boolean website){
   TextView button=text(label,15,WHITE);
@@ -897,22 +907,53 @@ public class Home extends Activity {
   aliasPage.showEntry(entry);
   return true;
  }
+ void stopSettingsAnimation(){
+  if(settingsAnimation==null)return;
+  settingsAnimation.removeAllListeners();
+  settingsAnimation.cancel();settingsAnimation=null;
+ }
+ // Used by the full-screen Lookup and setup pages, and by Home navigation.
+ // Returning from them restores the same expanded dock without a new animation.
+ void setSettingsVisible(boolean visible){
+  stopSettingsAnimation();
+  settingsClosing=false;settingsExpansion=visible?1f:0f;
+  settingsPage.setVisibility(visible?VISIBLE:GONE);
+  root.requestLayout();
+ }
+ void animateSettings(boolean expand){
+  stopSettingsAnimation();
+  settingsClosing=!expand;
+  if(expand)settingsPage.setVisibility(VISIBLE);
+  settingsAnimation=android.animation.ValueAnimator.ofFloat(settingsExpansion,expand?1f:0f);
+  settingsAnimation.setDuration(expand?280:220);
+  settingsAnimation.setInterpolator(new android.view.animation.PathInterpolator(.2f,.8f,.2f,1f));
+  settingsAnimation.addUpdateListener(a->{
+   settingsExpansion=(Float)a.getAnimatedValue();
+   root.requestLayout();
+  });
+  settingsAnimation.addListener(new android.animation.AnimatorListenerAdapter(){
+   @Override public void onAnimationEnd(android.animation.Animator a){
+    settingsAnimation=null;
+    if(!expand){
+     setSettingsVisible(false);
+     updatePanel();safe.requestApplyInsets();
+    }
+   }
+  });
+  settingsAnimation.start();
+ }
  void openSettings(){
-  if(settingsPage.getVisibility()==VISIBLE||setup.visible()||aliasPage!=null)return;
+  if(settingsPage.getVisibility()==VISIBLE||setup.visible()||aliasPage!=null||search||alias!=null||edit)return;
   cancelGlide();pull.reset();
   settingsScroll.scrollTo(0,0);
-  settingsPage.setVisibility(VISIBLE);
-  root.setVisibility(VISIBLE);updatePanel();
-  settingsScroll.animate().cancel();
-  settingsScroll.setAlpha(0f);settingsScroll.setScaleX(.96f);settingsScroll.setScaleY(.96f);
-  settingsScroll.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(160).start();
+  animateSettings(true);
+  updatePanel();
   settingsScroll.requestFocus();
  }
  void closeSettings(){
   if(aliasPage!=null)aliasPage.close();
-  settingsScroll.animate().cancel();
-  settingsScroll.setAlpha(1f);settingsScroll.setScaleX(1f);settingsScroll.setScaleY(1f);
-  settingsPage.setVisibility(GONE);root.setVisibility(VISIBLE);updatePanel();safe.requestApplyInsets();
+  if(settingsPage.getVisibility()!=VISIBLE||settingsClosing)return;
+  animateSettings(false);
  }
  void applyStatus(){
   boolean on=prefs.getBoolean("showStatus",true);
@@ -1064,10 +1105,11 @@ public class Home extends Activity {
   if(!i.hasCategory(Intent.CATEGORY_HOME)&&!Intent.ACTION_MAIN.equals(i.getAction()))return;
   // Home always leaves the whole interaction. Back still unwinds one level.
   cancelGlide();dismissDialogs();setup.close();
-  closeSettings();
+  if(aliasPage!=null)aliasPage.close();
+  setSettingsVisible(false);
   returnHome(new PanelState.Choice(-1,0));
  }
- protected void onDestroy(){dismissDialogs();worker.shutdownNow();sites.shutdownNow();super.onDestroy();}
+ protected void onDestroy(){stopSettingsAnimation();dismissDialogs();worker.shutdownNow();sites.shutdownNow();super.onDestroy();}
  void load(){
   int token=++generation,revision=favoriteRevision;
   worker.execute(()->{
