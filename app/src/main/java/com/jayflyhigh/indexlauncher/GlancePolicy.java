@@ -1,8 +1,16 @@
 package com.jayflyhigh.indexlauncher;
 
+import java.util.HashSet;
+import java.util.Set;
+
 final class GlancePolicy {
- static boolean canDismiss(boolean clearable,boolean ongoing){
-  return clearable&&!ongoing;
+ // Keep only active notification keys, not their contents or a notification history.
+ static final class Dismissals {
+  private final Set<String> hidden=new HashSet<>();
+  void hide(String key){hidden.add(key);}
+  boolean visible(String key){return !hidden.contains(key);}
+  void removed(String key){hidden.remove(key);}
+  void retainActive(Set<String> active){hidden.retainAll(active);}
  }
  static boolean showContent(boolean secret,boolean unlocked){
   return !secret&&unlocked;

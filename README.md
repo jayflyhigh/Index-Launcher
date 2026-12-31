@@ -58,7 +58,7 @@ At a glance stacks individual notifications above the letters with the newest on
 
 Swipe up on the stack or tap **Expand** to scroll through the full list. Tap **Collapse** or swipe down on the heading to return to the stack. Tap a card to see its details and available actions. Back closes details first, then collapses the list. The bell opens Android’s notification shade using the same setup as swipe down. Selecting a letter, editing favorites or searching hides the cards until you return home.
 
-Swiping a card away or tapping **Dismiss** also dismisses the Android notification. **Clear all** asks for confirmation. Ongoing and non-dismissible notifications stay in place. Index hides preview text for secret alerts and profiles it cannot verify are unlocked. It keeps no notification history and includes no notification content in backups.
+Swiping a card away or tapping **Dismiss** removes any notification from Index, including ongoing and protected alerts. Android notification dismissal is attempted, but system-protected alerts may stay in Android's notification shade. Index keeps these cards hidden while the notification remains active during the launcher process; a process restart or a new notification may bring them back. **Clear all** asks for confirmation. Index hides preview text for secret alerts and profiles it cannot verify are unlocked. It keeps no notification history and includes no notification content in backups.
 
 ## Lookup in 1.74
 
