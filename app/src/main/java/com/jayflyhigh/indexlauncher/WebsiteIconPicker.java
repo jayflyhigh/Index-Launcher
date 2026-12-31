@@ -13,12 +13,12 @@ import static android.view.View.*;
 /** A local, progressive picker: no browser or intermediate downloaded file. */
 final class WebsiteIconPicker {
  private final Home home;
- private final String page,current;
+ private final String page,current,label;
  private final Consumer<String> selected;
  private final Runnable upload;
  private final List<WebsiteIconChoice> choices=new ArrayList<>();
  private final Map<String,Bitmap> previews=new HashMap<>();
- private final ExecutorService workers=Executors.newFixedThreadPool(3);
+ private final ExecutorService workers=Executors.newFixedThreadPool(4);
  private final TextView status,retry;
  private final GridView grid;
  private final BaseAdapter adapter;
@@ -27,7 +27,7 @@ final class WebsiteIconPicker {
  private boolean closed;
  private int dp(int n){return home.dp(n);}
  WebsiteIconPicker(Home home,String page,String label,String current,Consumer<String> selected,Runnable upload){
-  this.home=home;this.page=page;this.current=current;this.selected=selected;this.upload=upload;
+  this.home=home;this.page=page;this.current=current;this.label=label;this.selected=selected;this.upload=upload;
   LinearLayout content=home.box(true);
   content.setPadding(dp(16),dp(8),dp(16),dp(4));
   TextView site=home.text(label,16,home.WHITE);site.setGravity(Gravity.CENTER);
@@ -47,20 +47,20 @@ final class WebsiteIconPicker {
   };
   grid.setAdapter(adapter);
   grid.setOnItemClickListener((parent,view,position,id)->{
-   if(closed||position<0||position>=choices.size())return;
-   String chosen=choices.get(position).encoded;
+   if(closed||!(view.getTag() instanceof String))return;
+   String chosen=(String)view.getTag();
    dialog.dismiss();selected.accept(chosen);
   });
   int screenHeight=home.safe.getHeight()>0?home.safe.getHeight():home.getResources().getDisplayMetrics().heightPixels;
   content.addView(grid,-1,Math.max(dp(150),Math.min(dp(350),Math.round(screenHeight*.43f))));
   LinearLayout buttons=home.box(false);buttons.setPadding(0,dp(10),0,0);
-  retry=home.action("Search again",v->search());styleAction(retry);
+  retry=home.action("Search more",v->search());styleAction(retry);
   TextView chooseFile=home.action("Upload icon",v->{dialog.dismiss();upload.run();});styleAction(chooseFile);
   home.grow(buttons,retry);buttons.addView(new Space(home),dp(8),1);home.grow(buttons,chooseFile);
   content.addView(buttons,-1,dp(58));
   dialog=new AlertDialog.Builder(home).setTitle("Search for icon").setView(content)
    .setNegativeButton("Cancel",null).create();
-  WebsiteIconChoice existing=WebsiteLookup.choice(current);
+  WebsiteIconChoice existing=WebsiteLookup.choice(current,"Current");
   if(existing!=null)WebsiteIconChoice.merge(choices,existing);
   home.showDialogWindow(dialog);
   dialog.setOnDismissListener(d->{
@@ -75,12 +75,19 @@ final class WebsiteIconPicker {
  private void search(){
   if(closed||pending>0)return;
   int token=++attempt;
-  // The website and the two icon services proceed independently, so a slow
-  // origin will not delay previews from an already responsive icon service.
-  pending=1+WebsiteIconCandidate.fallbackUrls(page).size();
+  List<String> providers=WebsiteIconCandidate.pickerUrls(page);
+  boolean commons=!providers.isEmpty()&&!WebsiteIconCandidate.brandQuery(label).isEmpty();
+  pending=1+providers.size()+(commons?1:0);
   retry.setEnabled(false);retry.setAlpha(.5f);updateStatus();
+  // Search actual logo collections immediately, alongside direct site metadata
+  // and cached favicons. Repeat searches page forward rather than returning
+  // only the same few results.
   run(token,emit->new WebsiteLookup().siteChoices(page,emit));
-  for(int n=0;n<WebsiteIconCandidate.fallbackUrls(page).size();n++){
+  if(commons){
+   int offset=(token-1)*12;
+   run(token,emit->new WebsiteLookup().commonsChoices(page,label,offset,emit));
+  }
+  for(int n=0;n<providers.size();n++){
    final int provider=n;
    run(token,emit->new WebsiteLookup().providerChoice(page,provider,emit));
   }
@@ -116,6 +123,7 @@ final class WebsiteIconPicker {
  private View tile(WebsiteIconChoice choice){
   boolean active=choice.encoded.equals(current);
   LinearLayout card=home.box(true);
+  card.setTag(choice.encoded);
   card.setGravity(Gravity.CENTER);card.setPadding(dp(8),dp(8),dp(8),dp(6));
   card.setLayoutParams(new AbsListView.LayoutParams(-1,dp(116)));
   GradientDrawable background=home.shape(active?0xff49365d:0xff30343b,12);
@@ -130,11 +138,11 @@ final class WebsiteIconPicker {
   icon.setImageBitmap(bitmap);
   FrameLayout.LayoutParams imageParams=new FrameLayout.LayoutParams(dp(54),dp(54),Gravity.CENTER);
   preview.addView(icon,imageParams);card.addView(preview,dp(68),dp(68));
-  TextView resolution=home.text(choice.resolution(),13,active?Home.PURPLE:home.WHITE);
+  TextView resolution=home.text(choice.resolution()+(choice.score>=WebsiteIconCandidate.HD_MIN?" · HD":""),12,active?Home.PURPLE:home.WHITE);
   resolution.setGravity(Gravity.CENTER);card.addView(resolution,-1,dp(22));
-  TextView tag=home.text(active?"Current":choice.score>=WebsiteIconCandidate.HD_MIN?"HD":"",11,Home.PURPLE);
+  TextView tag=home.text(active?"Current":choice.source,11,Home.PURPLE);
   tag.setGravity(Gravity.CENTER);card.addView(tag,-1,dp(12));
-  card.setContentDescription(choice.resolution()+(active?", current icon":choice.score>=WebsiteIconCandidate.HD_MIN?", HD":""));
+  card.setContentDescription(choice.resolution()+", "+choice.source+(active?", current icon":choice.score>=WebsiteIconCandidate.HD_MIN?", HD":""));
   card.setSelected(active);
   // Accessibility can activate the GridView item, not individual decorative children.
   icon.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);

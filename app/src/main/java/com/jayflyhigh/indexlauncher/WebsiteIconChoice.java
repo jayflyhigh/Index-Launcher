@@ -4,12 +4,15 @@ import java.util.*;
 
 /** A bounded, deduplicated list of real, stored icon previews. */
 final class WebsiteIconChoice {
- static final int SAMPLE=16, LIMIT=18;
- final String encoded;
+ static final int SAMPLE=16, LIMIT=36;
+ final String encoded,source;
  final int width,height,score;
  final int[] sample;
  WebsiteIconChoice(String encoded,int width,int height,int[] sample){
-  this.encoded=encoded;this.width=width;this.height=height;this.sample=sample;
+  this(encoded,width,height,sample,"Website");
+ }
+ WebsiteIconChoice(String encoded,int width,int height,int[] sample,String source){
+  this.encoded=encoded;this.width=width;this.height=height;this.sample=sample;this.source=source;
   score=WebsiteIconCandidate.quality(width,height);
  }
  String resolution(){return width+" × "+height;}

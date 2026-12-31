@@ -52,6 +52,19 @@ class WebsiteCheck {
   assert WebsiteIconCandidate.sourceQuality(null)==0;
   List<String> fallback=WebsiteIconCandidate.fallbackUrls("https://www.example.com/private/path?q=secret#fragment");
   assert fallback.size()==2;
+  List<String> picker=WebsiteIconCandidate.pickerUrls("https://www.example.com/path?private=1");
+  assert picker.size()==4&&picker.get(2).equals("https://www.google.com/s2/favicons?domain=www.example.com&sz=256");
+  assert picker.get(3).equals("https://icons.duckduckgo.com/ip3/www.example.com.ico");
+  assert WebsiteIconCandidate.logoTitle("File:Rotten Tomatoes logo.svg","Rotten Tomatoes");
+  assert WebsiteIconCandidate.logoTitle("File:Reddit Icon.svg","Reddit");
+  assert !WebsiteIconCandidate.logoTitle("File:Reddit office photo.jpg","Reddit");
+  assert !WebsiteIconCandidate.logoTitle("File:Example logo.svg","X");
+  assert WebsiteIconCandidate.logoTitle("File:X logo.svg","X");
+  assert WebsiteIconCandidate.commonsQuery("YouTube",12).contains("gsroffset=12");
+  assert WebsiteIconCandidate.commonsQuery("YouTube",12).contains("gsrnamespace=6");
+  assert WebsiteIconCandidate.publicDomain("CC0 1.0");
+  assert WebsiteIconCandidate.publicDomain("Public domain");
+  assert !WebsiteIconCandidate.publicDomain("CC BY-SA 4.0");
   assert fallback.get(0).equals("https://icon.horse/icon/www.example.com/256/png?fallback=404");
   assert fallback.get(1).equals("https://a.favicon.im/www.example.com?larger=true&throw-error-on-404=true");
   for(String privatePage:new String[]{"https://localhost","https://192.168.0.1","https://intranet.local",
