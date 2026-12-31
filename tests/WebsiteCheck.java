@@ -17,6 +17,8 @@ class WebsiteCheck {
   assert WebsiteAlias.iconQuery("A & B").equals("A & B icon");
   assert WebsiteAlias.iconQuery("  ").isEmpty();
   assert WebsiteAlias.googleImages(" A & B ").equals("https://www.google.com/search?udm=2&tbm=isch&q=A%20%26%20B%20icon");
+  assert WebsiteAlias.googleImageSearch("YouTube red logo & PNG").endsWith("q=YouTube%20red%20logo%20%26%20PNG");
+  assert WebsiteAlias.googleImageSearch("icon").endsWith("q=icon");
   String form="<form action='find' METHOD=get><input type='hidden' name='lang' value='en'>"+
     "<input type='hidden' name='secret' value='xyz'><input type=search name=terms></form>";
   String link=WebsiteAlias.form(page,form);

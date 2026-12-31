@@ -5,6 +5,8 @@ import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.*;
+import android.text.InputType;
+import android.view.inputmethod.*;
 import android.webkit.*;
 import android.view.*;
 import android.widget.*;
@@ -23,7 +25,9 @@ final class WebsiteIconPicker {
  private final Map<String,Bitmap> previews=new HashMap<>();
  private final ExecutorService workers=Executors.newFixedThreadPool(4);
  private final ExecutorService imageWorker=Executors.newSingleThreadExecutor();
- private final TextView status,retry,googleTab,websiteTab;
+ private final TextView status,retry,googleTab,websiteTab,back,forward,go;
+ private final EditText query;
+ private final LinearLayout browserBar;
  private final WebView images;
  private boolean googleMode=true,applying;
  private final GridView grid;
@@ -36,13 +40,38 @@ final class WebsiteIconPicker {
   this.home=home;this.page=page;this.current=current;this.label=label;this.selected=selected;this.upload=upload;
   LinearLayout content=home.box(true);
   content.setPadding(dp(16),dp(8),dp(16),dp(4));
-  TextView site=home.text(label,16,home.WHITE);site.setGravity(Gravity.CENTER);
-  content.addView(site,-1,dp(30));
+  // Focus the container until the user explicitly wants to edit a search.
+  content.setFocusableInTouchMode(true);
   LinearLayout tabs=home.box(false);tabs.setPadding(0,dp(4),0,dp(4));
   googleTab=home.action("Google Images",v->showMode(true));styleAction(googleTab);
   websiteTab=home.action("Website icons",v->showMode(false));styleAction(websiteTab);
   home.grow(tabs,googleTab);tabs.addView(new Space(home),dp(8),1);home.grow(tabs,websiteTab);
   content.addView(tabs,-1,dp(48));
+  browserBar=home.box(false);browserBar.setGravity(Gravity.CENTER_VERTICAL);
+  back=home.action("‹",v->navigate(-1));styleAction(back);back.setContentDescription("Go back");
+  forward=home.action("›",v->navigate(1));styleAction(forward);forward.setContentDescription("Go forward");
+  browserBar.addView(back,dp(40),dp(44));
+  browserBar.addView(new Space(home),dp(4),1);browserBar.addView(forward,dp(40),dp(44));
+  browserBar.addView(new Space(home),dp(6),1);
+  query=new EditText(home);query.setSingleLine(true);query.setTextSize(14);query.setTextColor(home.WHITE);
+  query.setHint("Search images");query.setHintTextColor(home.MUTED);query.setContentDescription("Search Google Images");
+  query.setBackground(home.shape(0xff202329,12));query.setPadding(dp(10),0,dp(8),0);
+  query.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+  query.setImeOptions(EditorInfo.IME_ACTION_SEARCH|EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+  query.setText(WebsiteAlias.iconQuery(label.trim().isEmpty()?WebsiteAlias.label(page):label));
+  query.setSelectAllOnFocus(true);
+  query.setOnEditorActionListener((v,id,event)->{
+   boolean enter=event!=null&&(event.getKeyCode()==KeyEvent.KEYCODE_ENTER||event.getKeyCode()==KeyEvent.KEYCODE_NUMPAD_ENTER);
+   if(id==EditorInfo.IME_ACTION_SEARCH||id==EditorInfo.IME_ACTION_GO||enter){
+    if(event==null||event.getAction()==KeyEvent.ACTION_DOWN)submitSearch();return true;
+   }
+   return false;
+  });
+  browserBar.addView(query,new LinearLayout.LayoutParams(0,dp(44),1));
+  browserBar.addView(new Space(home),dp(6),1);
+  go=home.action("Go",v->submitSearch());styleAction(go);go.setContentDescription("Search images");
+  browserBar.addView(go,dp(40),dp(44));
+  content.addView(browserBar,-1,dp(50));
   status=home.text("Tap to preview · hold an image to apply",13,home.MUTED);
   status.setGravity(Gravity.CENTER);content.addView(status,-1,dp(34));
   grid=new GridView(home);
@@ -62,15 +91,16 @@ final class WebsiteIconPicker {
    String chosen=(String)view.getTag();
    dialog.dismiss();selected.accept(chosen);
   });
-  int screenHeight=home.safe.getHeight()>0?home.safe.getHeight():home.getResources().getDisplayMetrics().heightPixels;
+  int screenHeight=home.getResources().getDisplayMetrics().heightPixels;
   FrameLayout results=new FrameLayout(home);
   results.addView(grid,new FrameLayout.LayoutParams(-1,-1));
   images=new WebView(home);
   configureImages();
   results.addView(images,new FrameLayout.LayoutParams(-1,-1));
-  content.addView(results,-1,Math.max(dp(140),Math.min(dp(480),Math.round(screenHeight*.47f))));
+  // The results pane is flexible: it shrinks when the keyboard is open.
+  content.addView(results,new LinearLayout.LayoutParams(-1,0,1));
   LinearLayout buttons=home.box(false);buttons.setPadding(0,dp(10),0,0);
-  retry=home.action("Reload",v->{if(googleMode)loadImages();else search();});styleAction(retry);
+  retry=home.action("Reload",v->{if(googleMode){hideKeyboard();images.reload();}else search();});styleAction(retry);
   TextView chooseFile=home.action("Upload icon",v->{dialog.dismiss();upload.run();});styleAction(chooseFile);
   home.grow(buttons,retry);buttons.addView(new Space(home),dp(8),1);home.grow(buttons,chooseFile);
   content.addView(buttons,-1,dp(58));
@@ -78,7 +108,23 @@ final class WebsiteIconPicker {
    .setNegativeButton("Cancel",null).create();
   WebsiteIconChoice existing=WebsiteLookup.choice(current,"Current");
   if(existing!=null)WebsiteIconChoice.merge(choices,existing);
+  content.requestFocus();
   home.showDialogWindow(dialog);
+  Window window=dialog.getWindow();
+  if(window!=null){
+   // AlertDialog may otherwise mark a WebView-only custom view as non-IME-focusable.
+   window.clearFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+   window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE|WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+   window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,Math.round(screenHeight*.88f));
+  }
+  if(Build.VERSION.SDK_INT>=33){
+   dialog.getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,()->{
+    if(!handleBack())dialog.dismiss();
+   });
+  }else dialog.setOnKeyListener((d,key,event)->{
+   if(key!=KeyEvent.KEYCODE_BACK||!canHandleBack())return false;
+   if(event.getAction()==KeyEvent.ACTION_UP)handleBack();return true;
+  });
   dialog.setOnDismissListener(d->{
    closed=true;attempt++;workers.shutdownNow();imageWorker.shutdownNow();previews.clear();
    images.stopLoading();results.removeView(images);images.destroy();home.dialogs.remove(dialog);
@@ -134,6 +180,7 @@ final class WebsiteIconPicker {
  }
  private void updateStatus(){
   retry.setEnabled(!applying&&(googleMode||pending==0));retry.setAlpha(retry.isEnabled()?1f:.5f);
+  updateNavigation();
   if(applying){status.setText("Downloading selected image…");return;}
   if(googleMode){status.setText("Tap to preview · hold an image to apply");return;}
   int count=choices.size();
@@ -142,7 +189,9 @@ final class WebsiteIconPicker {
  }
  private void showMode(boolean google){
   if(closed||applying)return;
+  if(!google)hideKeyboard();
   googleMode=google;
+  browserBar.setVisibility(google?VISIBLE:GONE);
   images.setVisibility(google?VISIBLE:GONE);grid.setVisibility(google?GONE:VISIBLE);
   googleTab.setSelected(google);websiteTab.setSelected(!google);
   home.bg(googleTab,google?0xff635080:0xff30343b,12);
@@ -151,8 +200,54 @@ final class WebsiteIconPicker {
  }
  private void loadImages(){
   if(closed||applying)return;
-  String name=label.trim().isEmpty()?WebsiteAlias.label(page):label;
-  images.loadUrl(WebsiteAlias.googleImages(name));
+  images.loadUrl(WebsiteAlias.googleImageSearch(query.getText().toString()));
+ }
+ private void submitSearch(){
+  if(closed||applying||!googleMode)return;
+  String value=query.getText().toString().trim();
+  if(value.isEmpty())return;
+  hideKeyboard();query.clearFocus();images.requestFocus();
+  images.loadUrl(WebsiteAlias.googleImageSearch(value));
+ }
+ private void hideKeyboard(){
+  if(dialog==null||dialog.getWindow()==null)return;
+  InputMethodManager ime=home.getSystemService(InputMethodManager.class);
+  if(ime!=null)ime.hideSoftInputFromWindow(dialog.getWindow().getDecorView().getWindowToken(),0);
+ }
+ private boolean keyboardVisible(){
+  if(Build.VERSION.SDK_INT<30||dialog==null||dialog.getWindow()==null)return false;
+  WindowInsets insets=dialog.getWindow().getDecorView().getRootWindowInsets();
+  return insets!=null&&insets.isVisible(WindowInsets.Type.ime());
+ }
+ private boolean canHandleBack(){
+  return keyboardVisible()||googleMode&&!applying&&images.canGoBack();
+ }
+ private boolean handleBack(){
+  if(keyboardVisible()){hideKeyboard();return true;}
+  if(googleMode&&!applying&&images.canGoBack()){navigate(-1);return true;}
+  return false;
+ }
+ private void navigate(int direction){
+  if(closed||applying||!googleMode)return;
+  if(direction<0?!images.canGoBack():!images.canGoForward())return;
+  hideKeyboard();query.clearFocus();images.requestFocus();
+  if(direction<0)images.goBack();else images.goForward();
+ }
+ private void updateNavigation(){
+  if(closed)return;
+  boolean usable=googleMode&&!applying;
+  back.setEnabled(usable&&images.canGoBack());back.setAlpha(back.isEnabled()?1f:.35f);
+  forward.setEnabled(usable&&images.canGoForward());forward.setAlpha(forward.isEnabled()?1f:.35f);
+  query.setEnabled(usable);go.setEnabled(usable);go.setAlpha(usable?1f:.5f);
+ }
+ private void syncSearch(String url){
+  if(closed||url==null)return;
+  Uri uri=Uri.parse(url);
+  if(googlePage(uri)&&!query.hasFocus()&&"/search".equals(uri.getPath())){
+   String value=uri.getQueryParameter("q");
+   if(value!=null&&!value.equals(query.getText().toString()))query.setText(value);
+  }
+  updateNavigation();
  }
  private static boolean googlePage(Uri uri){
   if(uri==null||!"https".equals(uri.getScheme())||uri.getUserInfo()!=null)return false;
@@ -167,6 +262,7 @@ final class WebsiteIconPicker {
  private void configureImages(){
   WebSettings settings=images.getSettings();
   settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);
+  images.setFocusable(true);images.setFocusableInTouchMode(true);
   settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);
   settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
   settings.setGeolocationEnabled(false);settings.setSupportMultipleWindows(false);
@@ -176,6 +272,8 @@ final class WebsiteIconPicker {
     return request.isForMainFrame()&&!googlePage(request.getUrl());
    }
    @Override public boolean shouldOverrideUrlLoading(WebView view,String url){return !googlePage(Uri.parse(url));}
+   @Override public void doUpdateVisitedHistory(WebView view,String url,boolean reload){syncSearch(url);}
+   @Override public void onPageFinished(WebView view,String url){syncSearch(url);}
   });
   images.setWebChromeClient(new WebChromeClient());
   images.setOnLongClickListener(v->{
