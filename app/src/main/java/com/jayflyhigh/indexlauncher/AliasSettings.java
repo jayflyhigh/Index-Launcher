@@ -10,7 +10,7 @@ import static android.view.View.*;
 
 final class AliasSettings extends BaseAdapter {
  final Home home;
- final boolean websites;
+ final boolean websites,returnToLookup;
  WebsiteEditor websiteEditor;
  final String heading;
  private final ArrayList<Home.Entry> apps=new ArrayList<>();
@@ -21,8 +21,8 @@ final class AliasSettings extends BaseAdapter {
  private final TextView count;
  private LinearLayout editor;
 
- AliasSettings(Home home,boolean websites){
-  this.websites=websites;
+ AliasSettings(Home home,boolean websites,boolean returnToLookup){
+  this.websites=websites;this.returnToLookup=returnToLookup;
   heading=websites?"Lookup Websites":"Lookup Apps";
   this.home=home;
   picker=home.box(true);
@@ -108,7 +108,8 @@ final class AliasSettings extends BaseAdapter {
   if(editor!=null)home.safe.removeView(editor);
   home.safe.removeView(picker);
   home.aliasPage=null;
-  home.settingsPage.setVisibility(VISIBLE);
+  home.settingsPage.setVisibility(returnToLookup?GONE:VISIBLE);
+  home.root.setVisibility(returnToLookup?VISIBLE:GONE);
   home.updatePanel();
   home.safe.requestApplyInsets();
  }

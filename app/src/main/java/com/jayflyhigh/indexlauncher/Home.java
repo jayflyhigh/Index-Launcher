@@ -731,8 +731,10 @@ public class Home extends Activity {
  }
  void openLookupSettings(boolean websites){
   if(aliasPage!=null)return;
-  if(settingsPage.getVisibility()!=VISIBLE)openSettings();
-  aliasPage=new AliasSettings(this,websites);
+  // Remember the actual entry point instead of opening Launcher Settings
+  // behind a Lookup shortcut. The current letter/mode remains unchanged.
+  boolean returnToLookup=settingsPage.getVisibility()!=VISIBLE;
+  aliasPage=new AliasSettings(this,websites,returnToLookup);
   aliasPage.show();
  }
  void openSettings(){
