@@ -613,18 +613,46 @@ public class Home extends Activity {
   panel.setPadding(dp(4),0,dp(4),dp(8));
   settingsPage.addView(panel,-1,-1);
 
-  LinearLayout top=box(false);
-  top.setPadding(dp(6),0,0,dp(2));
+  // A small sheet-style grab handle replaces the boxed arrow. The entire
+  // header is a generous tap target, and a downward swipe also retracts it.
+  FrameLayout top=new FrameLayout(this);
+  bg(top,Color.TRANSPARENT,12);
+  top.setContentDescription("Launcher Settings. Tap or swipe down to collapse.");
+  top.setFocusable(true);
+  top.setOnClickListener(v->closeSettings());
+  View handle=new View(this);
+  handle.setBackground(shape(0xff777d86,3));
+  handle.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+  FrameLayout.LayoutParams grip=new FrameLayout.LayoutParams(dp(32),dp(4),TOP|CENTER_HORIZONTAL);
+  grip.topMargin=dp(4);
+  top.addView(handle,grip);
   TextView title=text("Launcher Settings",20,WHITE);
+  title.setGravity(CENTER);
   title.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
   title.setAutoSizeTextTypeUniformWithConfiguration(14,20,1,android.util.TypedValue.COMPLEX_UNIT_SP);
-  if(Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);
-  grow(top,title);
-  TextView close=text("⌄",28,WHITE);close.setGravity(CENTER);
-  close.setContentDescription("Collapse launcher settings");
-  bg(close,0xff343a42,14);close.setOnClickListener(v->closeSettings());
-  top.addView(close,dp(44),dp(44));
-  panel.addView(top,-1,dp(48));
+  title.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+  FrameLayout.LayoutParams label=new FrameLayout.LayoutParams(-1,dp(38),TOP);
+  label.topMargin=dp(12);
+  top.addView(title,label);
+  top.setOnTouchListener(new OnTouchListener(){
+   float x,y;
+   public boolean onTouch(View v,MotionEvent e){
+    switch(e.getActionMasked()){
+     case MotionEvent.ACTION_DOWN:x=e.getRawX();y=e.getRawY();break;
+     case MotionEvent.ACTION_MOVE:
+     case MotionEvent.ACTION_UP:
+      float dy=e.getRawY()-y,dx=e.getRawX()-x;
+      if(dy>dp(30)&&dy>Math.abs(dx)*1.5f){
+       v.setPressed(false);
+       closeSettings();
+       return true;
+      }
+      break;
+    }
+    return false;
+   }
+  });
+  panel.addView(top,-1,dp(54));
 
   settingsScroll=new ScrollView(this);
   settingsScroll.setFillViewport(false);
