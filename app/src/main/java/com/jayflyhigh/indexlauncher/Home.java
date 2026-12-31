@@ -424,8 +424,8 @@ public class Home extends Activity {
   results.addView(emptyFavorites,-1,-2);
   emptyLookup=box(false);
   emptyLookup.setVisibility(GONE);
-  TextView addLookupApp=lookupAddButton("Add Lookup App",false);
-  TextView addLookupWebsite=lookupAddButton("Add Lookup Website",true);
+  TextView addLookupApp=lookupAddButton("Add App",false);
+  TextView addLookupWebsite=lookupAddButton("Add Website",true);
   emptyLookup.addView(addLookupApp,new LinearLayout.LayoutParams(0,dp(52),1));
   LinearLayout.LayoutParams websiteButton= new LinearLayout.LayoutParams(0,dp(52),1);
   websiteButton.leftMargin=dp(8);
@@ -580,9 +580,9 @@ public class Home extends Activity {
   glance=new Glance(this);
   results.addView(glance.panel,-1,-2);
   LinearLayout.LayoutParams aliasLayout=lp(-1,dp(52));aliasLayout.topMargin=dp(16);
-  settings.addView(action("Lookup Apps",v->{aliasPage=new AliasSettings(this,false);aliasPage.show();}),aliasLayout);
+  settings.addView(action("Lookup Apps",v->openLookupSettings(false)),aliasLayout);
   LinearLayout.LayoutParams webLayout=lp(-1,dp(52));webLayout.topMargin=dp(12);
-  settings.addView(action("Lookup Websites",v->{aliasPage=new AliasSettings(this,true);aliasPage.show();}),webLayout);
+  settings.addView(action("Lookup Websites",v->openLookupSettings(true)),webLayout);
   TextView caption=text("Wallpaper",17,WHITE);caption.setGravity(START|BOTTOM);
   settings.addView(caption,-1,dp(48));
   LinearLayout.LayoutParams change=lp(-1,dp(52));change.topMargin=dp(12);
@@ -725,9 +725,15 @@ public class Home extends Activity {
   button.setPadding(dp(6),0,dp(6),0);bg(button,0xff583780,14);
   button.setOnClickListener(v->{
    if(!PanelState.canAddLookup(aliasMode,search,alias!=null,ready,letter,shown.isEmpty())||aliasPage!=null)return;
-   aliasPage=new AliasSettings(this,website,true);aliasPage.show();
+   openLookupSettings(website);
   });
   return button;
+ }
+ void openLookupSettings(boolean websites){
+  if(aliasPage!=null)return;
+  if(settingsPage.getVisibility()!=VISIBLE)openSettings();
+  aliasPage=new AliasSettings(this,websites);
+  aliasPage.show();
  }
  void openSettings(){
   settingsPage.scrollTo(0,0);

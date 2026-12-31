@@ -10,7 +10,7 @@ import static android.view.View.*;
 
 final class AliasSettings extends BaseAdapter {
  final Home home;
- final boolean websites,quickAdd;
+ final boolean websites;
  WebsiteEditor websiteEditor;
  final String heading;
  private final ArrayList<Home.Entry> apps=new ArrayList<>();
@@ -21,9 +21,8 @@ final class AliasSettings extends BaseAdapter {
  private final TextView count;
  private LinearLayout editor;
 
- AliasSettings(Home home,boolean websites){this(home,websites,false);}
- AliasSettings(Home home,boolean websites,boolean quickAdd){
-  this.websites=websites;this.quickAdd=quickAdd;
+ AliasSettings(Home home,boolean websites){
+  this.websites=websites;
   heading=websites?"Lookup Websites":"Lookup Apps";
   this.home=home;
   picker=home.box(true);
@@ -94,13 +93,12 @@ final class AliasSettings extends BaseAdapter {
   picker.requestFocus();
   home.updatePanel();
   reload();
-  if(quickAdd&&websites)edit(null);
  }
  private void hideKeyboard(){
   home.getSystemService(InputMethodManager.class).hideSoftInputFromWindow(picker.getWindowToken(),0);
  }
  void back(){
-  if(editor==null||quickAdd&&websites){close();return;}
+  if(editor==null){close();return;}
   hideKeyboard();
   home.safe.removeView(editor);editor=null;websiteEditor=null;
   picker.setVisibility(VISIBLE);picker.requestFocus();
@@ -110,10 +108,7 @@ final class AliasSettings extends BaseAdapter {
   if(editor!=null)home.safe.removeView(editor);
   home.safe.removeView(picker);
   home.aliasPage=null;
-  if(quickAdd){
-   home.settingsPage.setVisibility(GONE);
-   home.root.setVisibility(VISIBLE);
-  }else home.settingsPage.setVisibility(VISIBLE);
+  home.settingsPage.setVisibility(VISIBLE);
   home.updatePanel();
   home.safe.requestApplyInsets();
  }
@@ -271,19 +266,6 @@ final class AliasSettings extends BaseAdapter {
    if(value!=null)home.all.add(home.new Entry(key,WebsiteAlias.decode(value)));
    home.all.sort(Comparator.comparing(e->e.norm));
    home.load();
-  }
-  if(quickAdd){
-   int letter=home.letter;
-   if(value!=null){
-    String id=websites?key:key.substring("alias:".length());
-    for(Home.Entry entry:home.all)if(entry.id.equals(id)){
-     letter=entry.initial<0?GridSpec.HASH:entry.initial;
-     break;
-    }
-   }
-   close();
-   home.showChoice(new PanelState.Choice(letter,0));
-   return;
   }
   back();reload();home.refresh();
  }

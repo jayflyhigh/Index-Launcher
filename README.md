@@ -62,7 +62,7 @@ Swiping a card away or tapping **Dismiss** removes any notification from Index, 
 
 ## Lookup in 1.74
 
-**Apps and sites. One search list.** Tap the four-square **Lookup** button in the home search bar to see every saved app and website search, including ones you haven’t marked as favorites. Each name has an **App** or **Website** label. Selecting a letter without a saved search displays two side-by-side shortcuts: **Add Lookup App** opens the searchable app picker and **Add Lookup Website** opens the new website form. Saving returns to Lookup at the new entry's letter.
+**Apps and sites. One search list.** Tap the four-square **Lookup** button in the home search bar to see every saved app and website search, including ones you haven’t marked as favorites. Each name has an **App** or **Website** label. Selecting a letter without a saved search displays two side-by-side shortcuts: **Add App** opens Launcher Settings → Lookup Apps, and **Add Website** opens Launcher Settings → Lookup Websites. They use the same lists, editing screens, and navigation as Launcher Settings.
 
 - **Find a search:** Tap a letter with a purple dot. Tap it again to see all searches, or type a name in the bar.
 - **Run a search:** Tap a row to select it. A purple dot appears on the right of the selected result only. Enter your query, then tap the icon in the bar or press Search on the keyboard.
