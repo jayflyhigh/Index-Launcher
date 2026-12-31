@@ -71,10 +71,8 @@ final class Glance extends BaseAdapter {
   cards.setSelector(new ColorDrawable(Color.TRANSPARENT));cards.setAdapter(this);
   cards.setVerticalScrollBarEnabled(true);
   panel.addView(cards,-1,-2);
-  setting=h.action("At a glance",v->manage());
-  lp=h.lp(-1,dp(52));lp.topMargin=dp(14);h.settings.addView(setting,lp);
-  TextView note=h.text("Stack individual notifications above the letters, including ongoing alerts. Android notification access lets Index read notifications. Dismiss any card from Index. Android may keep protected alerts in the system notification shade. Turn access off to disable previews.",14,h.MUTED);
-  note.setSingleLine(false);note.setPadding(dp(4),dp(9),dp(4),0);h.settings.addView(note,-1,-2);
+  setting=h.settingsRow(h.settingsAccess,"At a glance",Home.SETTINGS_GLANCE,v->manage());
+ h.settingsNote(h.settingsAccess,"Notification access lets Index read alerts. Protected alerts may remain in Android’s shade. Turn access off to disable previews.");
  }
  // The results container is bottom aligned, so adding rows grows the list upward.
  private final class StackPanel extends LinearLayout {
@@ -157,7 +155,7 @@ final class Glance extends BaseAdapter {
  }
  void resume(){
   active=true;access=granted();appInfo.evictAll();
-  setting.setText(access?"At a glance  •  Manage access":"At a glance  •  Enable");
+  setting.setText(access?"At a glance · Enabled":"At a glance · Enable");
   GlanceService.observe(changed);
   render(false);
  }

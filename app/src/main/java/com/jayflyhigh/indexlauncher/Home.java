@@ -34,7 +34,9 @@ public class Home extends Activity {
  FrameLayout safe;
  LinearLayout results,emptyFavorites,emptyLookup;
  TextView emptyTitle,emptyHint;
- ScrollView settingsPage;
+ FrameLayout settingsPage;
+ ScrollView settingsScroll;
+ boolean settingsOutsideTouch;
  AliasSettings aliasPage;
  LauncherSetup setup;
  Glance glance;
@@ -300,6 +302,15 @@ public class Home extends Activity {
  }
  public boolean dispatchTouchEvent(MotionEvent ev){
   int a=ev.getActionMasked();
+  if(a==MotionEvent.ACTION_DOWN)settingsOutsideTouch=false;
+  if(settingsOutsideTouch)return true;
+  // The modal owns every touch, even above the letters underneath it.
+  if(settingsPage!=null&&settingsPage.getVisibility()==VISIBLE){
+   if(a==MotionEvent.ACTION_DOWN&&!hit(settingsScroll,(int)ev.getRawX(),(int)ev.getRawY())){
+    settingsOutsideTouch=true;closeSettings();return true;
+   }
+   return super.dispatchTouchEvent(ev);
+  }
   if(a==MotionEvent.ACTION_DOWN){
    cancelGlide();consumedPull=false;pull.reset();
    if(root.getVisibility()==VISIBLE&&ev.getY()>=safe.getPaddingTop()){
@@ -563,47 +574,182 @@ public class Home extends Activity {
     if(!edit&&!search&&alias==null&&(letter>=0||aliasMode))returnHome(new PanelState.Choice(-1,0));
    });
   }
-  settings=box(true);settings.setPadding(0,dp(6),0,0);
-  LinearLayout top=box(false);
-  TextView title=text("Launcher Settings",22,WHITE);
-  title.setAutoSizeTextTypeUniformWithConfiguration(14,22,1,android.util.TypedValue.COMPLEX_UNIT_SP);
-  grow(top,title);
-  top.addView(action("Done",v->closeSettings()),dp(78),dp(44));
-  settings.addView(top,-1,dp(78));
-  Switch status=new Switch(this);status.setText("Show status bar");status.setTextSize(17);
-  status.setTextColor(WHITE);status.setChecked(prefs.getBoolean("showStatus",true));
-  status.setPadding(dp(18),0,dp(18),0);bg(status,TILE,16);
-  status.setOnCheckedChangeListener((button,on)->{prefs.edit().putBoolean("showStatus",on).apply();applyStatus();});
-  settings.addView(status,-1,dp(68));
-  LinearLayout.LayoutParams accessLayout=lp(-1,dp(52));accessLayout.topMargin=dp(16);
-  settings.addView(action("Permissions and setup",v->setup.show(false)),accessLayout);
+  buildSettingsPopup();
   glance=new Glance(this);
   results.addView(glance.panel,-1,-2);
-  LinearLayout.LayoutParams aliasLayout=lp(-1,dp(52));aliasLayout.topMargin=dp(16);
-  settings.addView(action("Lookup Apps",v->openLookupSettings(false)),aliasLayout);
-  LinearLayout.LayoutParams webLayout=lp(-1,dp(52));webLayout.topMargin=dp(12);
-  settings.addView(action("Lookup Websites",v->openLookupSettings(true)),webLayout);
-  TextView caption=text("Wallpaper",17,WHITE);caption.setGravity(START|BOTTOM);
-  settings.addView(caption,-1,dp(48));
-  LinearLayout.LayoutParams change=lp(-1,dp(52));change.topMargin=dp(12);
-  settings.addView(action("Change home wallpaper",v->PanelImage.choose(this)),change);
-  TextView backupTitle=text("Backup and Restore",17,WHITE);
-  backupTitle.setGravity(START|BOTTOM);
-  settings.addView(backupTitle,-1,dp(48));
-  TextView info=text("Save favorites, custom app names, search URLs and launcher settings. Backups include favorite contacts’ phone numbers and are not encrypted. Keep the file private.",14,MUTED);
-  info.setSingleLine(false);info.setPadding(0,dp(8),0,dp(12));
-  settings.addView(info,-1,-2);
-  LinearLayout files=box(false);
-  grow(files,action("Back up",v->chooseBackup(true)));
-  files.addView(new Space(this),dp(10),1);
-  grow(files,action("Restore",v->chooseBackup(false)));
-  settings.addView(files,-1,dp(52));
-  settingsPage=new ScrollView(this);settingsPage.addView(settings,-1,-2);
-  settingsPage.setVisibility(GONE);safe.addView(settingsPage,-1,-1);
+  finishSettingsPopup();
   setup=new LauncherSetup(this);
   setContentView(safe);refresh();safe.post(this::applyStatus);
   if(b!=null&&b.getBoolean("setupVisible"))setup.show(false);
   else setup.firstRun();
+ }
+ static final int SETTINGS_STATUS=0,SETTINGS_WALLPAPER=1,SETTINGS_APP=2,SETTINGS_WEB=3,
+    SETTINGS_GLANCE=4,SETTINGS_PERMISSIONS=5,SETTINGS_SAVE=6,SETTINGS_RESTORE=7;
+ static final int SETTINGS_GREEN=0xffb8edac,SETTINGS_ICON_BG=0xff34413b;
+ LinearLayout settingsAccess;
+ GradientDrawable settingsSurface(int color,int radius){
+  GradientDrawable surface=shape(color,radius);
+  surface.setStroke(dp(1),0xff41464e);
+  return surface;
+ }
+ void buildSettingsPopup(){
+  settingsPage=new FrameLayout(this);
+  settingsPage.setVisibility(GONE);
+  settingsPage.setClickable(true);
+  settingsPage.setOnClickListener(v->closeSettings());
+  settingsPage.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+  settingsScroll=new ScrollView(this){
+   @Override protected void onMeasure(int w,int h){
+    int width=Math.min(MeasureSpec.getSize(w),dp(400));
+    super.onMeasure(MeasureSpec.makeMeasureSpec(width,MeasureSpec.EXACTLY),h);
+   }
+  };
+  settingsScroll.setFillViewport(false);
+  settingsScroll.setVerticalScrollBarEnabled(true);
+  settingsScroll.setOverScrollMode(OVER_SCROLL_IF_CONTENT_SCROLLS);
+  settingsScroll.setBackground(settingsSurface(0xff202329,26));
+  settingsScroll.setClipToOutline(true);
+  settingsScroll.setElevation(dp(16));
+  settingsScroll.setFocusableInTouchMode(true);
+  settingsScroll.setClickable(true);
+  if(Build.VERSION.SDK_INT>=28)settingsScroll.setAccessibilityPaneTitle("Launcher Settings");
+  FrameLayout.LayoutParams popup=new FrameLayout.LayoutParams(-1,-2,CENTER);
+  popup.setMargins(dp(10),dp(12),dp(10),dp(12));
+  settingsPage.addView(settingsScroll,popup);
+  settings=box(true);
+  settings.setPadding(dp(14),dp(12),dp(14),dp(14));
+  settings.setClickable(true);
+  settingsScroll.addView(settings,-1,-2);
+  safe.addView(settingsPage,-1,-1);
+
+  LinearLayout top=box(false);
+  top.setPadding(dp(4),0,0,dp(2));
+  TextView title=text("Launcher Settings",21,WHITE);
+  title.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+  title.setAutoSizeTextTypeUniformWithConfiguration(16,21,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+  grow(top,title);
+  TextView close=text("×",26,WHITE);close.setGravity(CENTER);
+  close.setContentDescription("Close launcher settings");
+  bg(close,0xff343a42,14);close.setOnClickListener(v->closeSettings());
+  top.addView(close,dp(48),dp(48));
+  settings.addView(top,-1,dp(54));
+  LinearLayout appearance=settingsGroup("Appearance");
+  Switch status=new Switch(this);
+  status.setText("Show status bar");status.setTextSize(15);
+  status.setTextColor(WHITE);status.setChecked(prefs.getBoolean("showStatus",true));
+  status.setSingleLine(true);status.setEllipsize(TextUtils.TruncateAt.END);
+  status.setPadding(dp(10),0,dp(10),0);status.setCompoundDrawablePadding(dp(10));
+  status.setCompoundDrawablesRelative(settingsIcon(SETTINGS_STATUS),null,null,null);
+  status.setSwitchPadding(dp(6));
+  status.setThumbTintList(android.content.res.ColorStateList.valueOf(WHITE));
+  status.setTrackTintList(new android.content.res.ColorStateList(new int[][]{
+   new int[]{android.R.attr.state_checked},new int[]{}},new int[]{0xff719d6b,0xff555c65}));
+  bg(status,0xff2b3037,12);
+  status.setOnCheckedChangeListener((button,on)->{prefs.edit().putBoolean("showStatus",on).apply();applyStatus();});
+  appearance.addView(status,-1,dp(50));
+  settingsDivider(appearance);
+  settingsRow(appearance,"Change wallpaper",SETTINGS_WALLPAPER,v->PanelImage.choose(this));
+
+  LinearLayout lookup=settingsGroup("Lookup");
+  settingsRow(lookup,"Lookup Apps",SETTINGS_APP,v->openLookupSettings(false));
+  settingsDivider(lookup);
+  settingsRow(lookup,"Lookup Websites",SETTINGS_WEB,v->openLookupSettings(true));
+
+  settingsAccess=settingsGroup("Notifications & access");
+ }
+ void finishSettingsPopup(){
+  settingsDivider(settingsAccess);
+  settingsRow(settingsAccess,"Permissions and setup",SETTINGS_PERMISSIONS,v->setup.show(false));
+  LinearLayout backup=settingsGroup("Backup & restore");
+  LinearLayout files=box(false);
+  files.setPadding(dp(6),dp(6),dp(6),0);
+  TextView save=settingsButton("Back up",SETTINGS_SAVE,v->chooseBackup(true));
+  TextView restore=settingsButton("Restore",SETTINGS_RESTORE,v->chooseBackup(false));
+  files.addView(save,new LinearLayout.LayoutParams(0,dp(48),1));
+  LinearLayout.LayoutParams restoreLayout=new LinearLayout.LayoutParams(0,dp(48),1);
+  restoreLayout.leftMargin=dp(6);files.addView(restore,restoreLayout);
+  backup.addView(files,-1,-2);
+  settingsNote(backup,"Saves favorites, names, URLs and settings. Backups include unencrypted contact numbers; keep them private.");
+ }
+ LinearLayout settingsGroup(String label){
+  TextView heading=text(label,13,MUTED);
+  heading.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+  if(Build.VERSION.SDK_INT>=28)heading.setAccessibilityHeading(true);
+  heading.setPadding(dp(4),dp(6),0,dp(6));
+  settings.addView(heading,-1,-2);
+  LinearLayout group=box(true);
+  group.setBackground(shape(0xff2b3037,17));
+  group.setPadding(dp(3),dp(3),dp(3),dp(3));
+  LinearLayout.LayoutParams item=lp(-1,-2);item.bottomMargin=dp(5);
+  settings.addView(group,item);
+  return group;
+ }
+ void settingsDivider(LinearLayout group){
+  View divider=new View(this);divider.setBackgroundColor(0xff3d424b);
+  LinearLayout.LayoutParams line=lp(-1,dp(1));line.leftMargin=dp(52);line.rightMargin=dp(11);
+  group.addView(divider,line);
+ }
+ TextView settingsRow(LinearLayout group,String label,int icon,OnClickListener listener){
+  TextView row=text(label,15,WHITE);
+  row.setPadding(dp(10),0,dp(12),0);row.setCompoundDrawablePadding(dp(10));
+  row.setCompoundDrawablesRelative(settingsIcon(icon),null,settingsIcon(-1),null);
+  row.setAutoSizeTextTypeUniformWithConfiguration(12,15,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+  bg(row,0xff2b3037,12);row.setOnClickListener(listener);
+  group.addView(row,-1,dp(50));return row;
+ }
+ TextView settingsButton(String label,int icon,OnClickListener listener){
+  TextView button=text(label,14,SETTINGS_GREEN);
+  button.setGravity(CENTER);button.setPadding(dp(6),0,dp(6),0);
+  button.setCompoundDrawablePadding(dp(4));
+  button.setCompoundDrawablesRelative(settingsIcon(icon),null,null,null);
+  button.setAutoSizeTextTypeUniformWithConfiguration(11,14,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+  bg(button,0xff34413b,12);button.setOnClickListener(listener);return button;
+ }
+ void settingsNote(LinearLayout group,String message){
+  TextView note=text(message,12,MUTED);note.setSingleLine(false);note.setEllipsize(null);
+  note.setPadding(dp(12),dp(6),dp(12),dp(8));group.addView(note,-1,-2);
+ }
+ Drawable settingsIcon(int kind){
+  Drawable icon=new Drawable(){
+   final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
+   void line(Canvas c,float x,float y,float a,float b){c.drawLine(x,y,a,b,ink);}
+   @Override public void draw(Canvas c){
+    Rect b=getBounds();c.save();c.translate(b.left,b.top);
+    c.scale(b.width()/32f,b.height()/32f);
+    ink.setStyle(Paint.Style.FILL);ink.setColor(SETTINGS_ICON_BG);
+    if(kind!=-1)c.drawRoundRect(0,0,32,32,9,9,ink);
+    ink.setColor(kind==-1?MUTED:SETTINGS_GREEN);ink.setStyle(Paint.Style.STROKE);ink.setStrokeWidth(kind==-1?2.8f:1.55f);
+    ink.setStrokeCap(Paint.Cap.ROUND);ink.setStrokeJoin(Paint.Join.ROUND);
+    if(kind==-1){line(c,11,8,19,16);line(c,19,16,11,24);}
+    else if(kind==SETTINGS_STATUS){
+     c.drawRoundRect(8,9,24,23,3,3,ink);line(c,8,13,24,13);line(c,11,11,14,11);
+    }else if(kind==SETTINGS_WALLPAPER){
+     c.drawRoundRect(7,8,25,24,3,3,ink);c.drawCircle(13,13,2,ink);
+     line(c,8,21,14,16);line(c,14,16,18,20);line(c,18,20,21,17);line(c,21,17,24,20);
+    }else if(kind==SETTINGS_APP){
+     for(int x=8;x<=18;x+=10)for(int y=8;y<=18;y+=10)c.drawRoundRect(x,y,x+6,y+6,1.4f,1.4f,ink);
+    }else if(kind==SETTINGS_WEB){
+     c.drawCircle(16,16,9,ink);c.drawOval(12,7,20,25,ink);line(c,7,16,25,16);
+    }else if(kind==SETTINGS_GLANCE){
+     Path bell=new Path();bell.moveTo(9,21);bell.lineTo(23,21);
+     bell.quadTo(21,17,21,13);bell.cubicTo(21,7,11,7,11,13);
+     bell.quadTo(11,17,9,21);c.drawPath(bell,ink);c.drawArc(13,20,19,25,10,160,false,ink);
+    }else if(kind==SETTINGS_PERMISSIONS){
+     Path shield=new Path();shield.moveTo(16,7);shield.lineTo(24,10);shield.lineTo(23,18);
+     shield.quadTo(22,23,16,26);shield.quadTo(10,23,9,18);shield.lineTo(8,10);
+     shield.close();c.drawPath(shield,ink);line(c,12,16,15,19);line(c,15,19,20,13);
+    }else{
+     c.drawRoundRect(8,17,24,25,2,2,ink);line(c,16,7,16,19);
+     if(kind==SETTINGS_SAVE){line(c,12,11,16,7);line(c,16,7,20,11);}
+     else{line(c,12,15,16,19);line(c,16,19,20,15);}
+    }
+    c.restore();
+   }
+   @Override public void setAlpha(int a){ink.setAlpha(a);}
+   @Override public void setColorFilter(ColorFilter f){ink.setColorFilter(f);}
+   @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
+  };
+  int size=dp(kind==-1?16:32);icon.setBounds(0,0,size,size);return icon;
  }
  static final int SAVE_BACKUP=71,OPEN_BACKUP=72;
  void chooseBackup(boolean save){
@@ -713,9 +859,13 @@ public class Home extends Activity {
  }
  void updatePanel(){
   glance.sync();
-  boolean opaque=setup.visible()||search||alias!=null||edit||aliasPage!=null||settingsPage.getVisibility()==VISIBLE;
+  boolean popup=settingsPage.getVisibility()==VISIBLE;
+  boolean opaque=setup.visible()||search||alias!=null||edit||aliasPage!=null;
+  // Keep the home layout and wallpaper in place beneath the modal.
+  root.setAlpha(popup?.43f:1f);
+  root.setImportantForAccessibility(popup?IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS:IMPORTANT_FOR_ACCESSIBILITY_AUTO);
   header.setBackground(!opaque&&header.getVisibility()==VISIBLE?shape(0xbb101318,14):null);
-  safe.setBackgroundColor(opaque?0xff0a0b0d:shown.isEmpty()?0x33000000:0x88000000);
+  safe.setBackgroundColor(opaque?0xff0a0b0d:popup?0x99000000:shown.isEmpty()?0x33000000:0x88000000);
  }
  TextView lookupAddButton(String label,boolean website){
   TextView button=text(label,15,WHITE);
@@ -748,11 +898,22 @@ public class Home extends Activity {
   return true;
  }
  void openSettings(){
-  settingsPage.scrollTo(0,0);
+  if(settingsPage.getVisibility()==VISIBLE||setup.visible()||aliasPage!=null)return;
+  cancelGlide();pull.reset();
+  settingsScroll.scrollTo(0,0);
   settingsPage.setVisibility(VISIBLE);
-  root.setVisibility(GONE);updatePanel();
+  root.setVisibility(VISIBLE);updatePanel();
+  settingsScroll.animate().cancel();
+  settingsScroll.setAlpha(0f);settingsScroll.setScaleX(.96f);settingsScroll.setScaleY(.96f);
+  settingsScroll.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(160).start();
+  settingsScroll.requestFocus();
  }
- void closeSettings(){if(aliasPage!=null)aliasPage.close();settingsPage.setVisibility(GONE);root.setVisibility(VISIBLE);updatePanel();safe.requestApplyInsets();}
+ void closeSettings(){
+  if(aliasPage!=null)aliasPage.close();
+  settingsScroll.animate().cancel();
+  settingsScroll.setAlpha(1f);settingsScroll.setScaleX(1f);settingsScroll.setScaleY(1f);
+  settingsPage.setVisibility(GONE);root.setVisibility(VISIBLE);updatePanel();safe.requestApplyInsets();
+ }
  void applyStatus(){
   boolean on=prefs.getBoolean("showStatus",true);
   if(Build.VERSION.SDK_INT>=30){

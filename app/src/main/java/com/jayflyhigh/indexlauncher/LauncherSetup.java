@@ -110,7 +110,8 @@ final class LauncherSetup {
  void close(){
   if(!visible())return;
   page.setVisibility(GONE);
-  (fromSettings?home.settingsPage:home.root).setVisibility(VISIBLE);
+  home.root.setVisibility(VISIBLE);
+   if(fromSettings)home.settingsPage.setVisibility(VISIBLE);
   home.updatePanel();
   if(restoreKeyboard)home.focusSearch();
  }

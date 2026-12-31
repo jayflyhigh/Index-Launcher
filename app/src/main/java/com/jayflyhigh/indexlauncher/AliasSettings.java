@@ -117,7 +117,7 @@ final class AliasSettings extends BaseAdapter {
   home.safe.removeView(picker);
   home.aliasPage=null;
   home.settingsPage.setVisibility(returnToLookup?GONE:VISIBLE);
-  home.root.setVisibility(returnToLookup?VISIBLE:GONE);
+  home.root.setVisibility(VISIBLE);
   home.updatePanel();
   home.safe.requestApplyInsets();
  }
