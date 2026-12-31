@@ -758,11 +758,10 @@ public class Home extends Activity {
   protected void onDraw(Canvas c){
    super.onDraw(c);
    if(dots==0)return;
-   float x=getWidth()/2f,y=getHeight()*.87f,r=Math.min(getWidth(),getHeight())*.052f;
-   float gap=dots==(PanelState.APP_DOT|PanelState.CONTACT_DOT)?r*1.8f:0;
-   if((dots&PanelState.ALIAS_DOT)!=0)drawDot(c,x,y,r*1.18f,PURPLE);
-   if((dots&PanelState.APP_DOT)!=0)drawDot(c,x-gap,y,r,0xff91edba);
-   if((dots&PanelState.CONTACT_DOT)!=0)drawDot(c,x+gap,y,r,0xff72deff);
+   float x=getWidth()/2f,h=getHeight(),r=Math.min(getWidth(),h)*.052f;
+   if((dots&PanelState.ALIAS_DOT)!=0)drawDot(c,x,h*PanelState.dotY(PanelState.ALIAS_DOT),r*1.18f,PURPLE);
+   if((dots&PanelState.APP_DOT)!=0)drawDot(c,x,h*PanelState.dotY(PanelState.APP_DOT),r,0xff91edba);
+   if((dots&PanelState.CONTACT_DOT)!=0)drawDot(c,x,h*PanelState.dotY(PanelState.CONTACT_DOT),r,0xff72deff);
   }
   void drawDot(Canvas c,float x,float y,float r,int color){
    if(pos==letter){p.setColor(0xff172229);c.drawCircle(x,y,r*1.5f,p);}
