@@ -4,9 +4,9 @@
 
 Index Launcher organizes your favorite apps and contacts by letter, so you can get to what you want in just a tap or a glide.
 
-[Download Index Launcher 1.66](https://github.com/jayflyhigh/Index-Launcher/releases/download/v1.66/Index-Launcher-1.66.apk) · [Release notes](https://github.com/jayflyhigh/Index-Launcher/releases/tag/v1.66)
+[Download Index Launcher 1.79](https://github.com/jayflyhigh/Index-Launcher/releases/download/v1.79/Index-Launcher-1.79.apk) · [Release notes](https://github.com/jayflyhigh/Index-Launcher/releases/tag/v1.79)
 
-> The screenshots and features below illustrate the current project (1.79). The latest published GitHub APK is 1.66; later features require a newer build.
+> The screenshots and features below illustrate the current release (1.79).
 
 ## Key features
 
