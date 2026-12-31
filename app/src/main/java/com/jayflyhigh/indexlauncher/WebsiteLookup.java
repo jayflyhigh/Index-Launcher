@@ -12,22 +12,21 @@ import org.json.*;
 /** Runs only when the user adds or explicitly refreshes a website. */
 final class WebsiteLookup {
  String template="",icon="";
- private final long deadline=android.os.SystemClock.elapsedRealtime()+18000;
+ private long deadline=android.os.SystemClock.elapsedRealtime()+18000;
+ private int requestTimeout=3200;
  private int remaining()throws IOException{
   long ms=deadline-android.os.SystemClock.elapsedRealtime();
   if(ms<=0||Thread.currentThread().isInterrupted())throw new InterruptedIOException();
-  return (int)Math.min(ms,3200);
+  return (int)Math.min(ms,requestTimeout);
  }
- private String fetchedPage;
+ private String fetchedPage,sourceSize;
+ private boolean placeholder;
  private byte[] fetch(String page,int limit,boolean asset)throws IOException{
+  sourceSize=null;placeholder=false;
   for(int i=0;i<4;i++){
    if(!page.startsWith("https://"))throw new IOException();
    URL url=new URL(page);
-   for(InetAddress ip:InetAddress.getAllByName(url.getHost())){
-    if(ip.isAnyLocalAddress()||ip.isLoopbackAddress()||ip.isLinkLocalAddress()||
-     ip.isSiteLocalAddress()||ip.isMulticastAddress()||(ip.getAddress().length==16&&(ip.getAddress()[0]&254)==252))
-     throw new IOException();
-   }
+   requirePublicHost(url.getHost());
    HttpsURLConnection c=(HttpsURLConnection)url.openConnection();
    try{
     c.setConnectTimeout(remaining());c.setReadTimeout(remaining());
@@ -41,10 +40,22 @@ final class WebsiteLookup {
     }
     if(status!=200)throw new IOException();
     fetchedPage=page;
+    sourceSize=c.getHeaderField("X-Icon-Source-Size");
+    placeholder="true".equalsIgnoreCase(c.getHeaderField("X-Icon-Fallback"))||
+     "true".equalsIgnoreCase(c.getHeaderField("X-Icon-Stand-In"));
     try(InputStream in=c.getInputStream()){return read(in,limit);}
    }finally{c.disconnect();}
   }
   throw new IOException();
+ }
+ private static void requirePublicHost(String host)throws IOException{
+  for(InetAddress ip:InetAddress.getAllByName(host)){
+   byte[] a=ip.getAddress();
+   if(ip.isAnyLocalAddress()||ip.isLoopbackAddress()||ip.isLinkLocalAddress()||
+    ip.isSiteLocalAddress()||ip.isMulticastAddress()||
+    (a.length==16&&(a[0]&254)==252)||
+    (a.length==4&&(a[0]&255)==100&&(a[1]&192)==64))throw new IOException();
+  }
  }
  private byte[] read(InputStream in,int max)throws IOException{
   if(in==null)throw new IOException();
@@ -176,4 +187,42 @@ final class WebsiteLookup {
    icon=encode(best);
   }finally{if(best!=null)best.recycle();}
  }
+ /** Independent deadline: a slow site does not consume the fallback's budget. */
+ String fallback(String page,int currentQuality){
+  if(!WebsiteIconCandidate.needsFallback(currentQuality))return "";
+  deadline=android.os.SystemClock.elapsedRealtime()+25000;requestTimeout=8000;
+  List<String> urls=WebsiteIconCandidate.fallbackUrls(page);
+  if(urls.isEmpty())return "";
+  try{requirePublicHost(WebsiteIconCandidate.fallbackDomain(page));}
+  catch(IOException|RuntimeException ignored){return "";}
+  String best="";
+  int score=currentQuality;
+  for(int i=0;i<urls.size();i++){
+   Bitmap candidate=null;
+   try{
+    candidate=decode(fetch(urls.get(i),2*1024*1024,true));
+    if(candidate==null||placeholder)continue;
+    if(i==0){
+     int nativeSize=WebsiteIconCandidate.sourceQuality(sourceSize);
+     // A resized 32px favicon must never masquerade as 256px artwork.
+     if(nativeSize<=score)continue;
+     if(nativeSize<Math.min(candidate.getWidth(),candidate.getHeight())){
+      float ratio=(float)nativeSize/Math.min(candidate.getWidth(),candidate.getHeight());
+      Bitmap original=candidate;
+      candidate=Bitmap.createScaledBitmap(original,Math.max(1,Math.round(original.getWidth()*ratio)),
+       Math.max(1,Math.round(original.getHeight()*ratio)),true);
+      if(original!=candidate)original.recycle();
+     }
+    }
+    if(quality(candidate)<=score)continue;
+    String encoded=encode(candidate);
+    int stored=quality(encoded);
+    if(stored>score){best=encoded;score=stored;}
+    if(!WebsiteIconCandidate.needsFallback(score))break;
+   }catch(IOException|RuntimeException ignored){}
+   finally{if(candidate!=null)candidate.recycle();}
+  }
+  return best;
+ }
+
 }

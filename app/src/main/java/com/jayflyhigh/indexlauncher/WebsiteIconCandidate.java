@@ -6,7 +6,7 @@ import java.util.regex.*;
 
 /** Rank site-advertised raster icons before making bounded network requests. */
 final class WebsiteIconCandidate {
- static final int TARGET=256;
+ static final int TARGET=256, HD_MIN=192;
  final String url;
  final int priority;
  WebsiteIconCandidate(String url,int priority){this.url=url;this.priority=priority;}
@@ -45,6 +45,32 @@ final class WebsiteIconCandidate {
   List<WebsiteIconCandidate> result=new ArrayList<>(icons.values());
   result.sort((a,b)->Integer.compare(b.priority,a.priority));
   return result;
+ }
+ static boolean needsFallback(int score){return score<HD_MIN;}
+ // Only a public-looking DNS hostname is sent to image lookup services.
+ // Never pass the website's full URL, path, credentials or search text.
+ static String fallbackDomain(String page){
+  try{
+   if(WebsiteAlias.normalize(page).isEmpty())return "";
+   URI uri=URI.create(page);
+   if(uri.getRawUserInfo()!=null)return "";
+   String host=uri.getHost().toLowerCase(Locale.ROOT);
+   if(!host.matches("(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z][a-z0-9-]{1,62}")||
+     host.matches(".*\\.(?:local|localhost|internal|lan|home|test|invalid|example|onion)"))return "";
+   return host;
+  }catch(RuntimeException ignored){return "";}
+ }
+ static List<String> fallbackUrls(String page){
+  String host=fallbackDomain(page);
+  if(host.isEmpty())return Collections.emptyList();
+  return Arrays.asList("https://icon.horse/icon/"+host+"/256/png?fallback=404",
+   "https://a.favicon.im/"+host+"?larger=true&throw-error-on-404=true");
+ }
+ // Icon Horse can rasterize a real vector logo but also resize small bitmaps.
+ // Its source-size header lets us reject a placeholder or a fake HD upscale.
+ static int sourceQuality(String header){
+  if("vector".equalsIgnoreCase(header))return TARGET;
+  return declaredSize(header==null?"":header);
  }
  // Real decoded pixels matter, not the filename or claimed sizes. Reward a
  // square, detailed icon; capped resolution prevents oversized assets winning.

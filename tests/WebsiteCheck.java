@@ -42,6 +42,18 @@ class WebsiteCheck {
   assert WebsiteIconCandidate.quality(192,192)>WebsiteIconCandidate.quality(32,32);
   assert WebsiteIconCandidate.quality(256,256)>WebsiteIconCandidate.quality(512,64);
   assert WebsiteIconCandidate.quality(1024,1024)==256;
+  assert WebsiteIconCandidate.needsFallback(180);
+  assert !WebsiteIconCandidate.needsFallback(192);
+  assert WebsiteIconCandidate.sourceQuality("vector")==256;
+  assert WebsiteIconCandidate.sourceQuality("32x32")==32;
+  assert WebsiteIconCandidate.sourceQuality(null)==0;
+  List<String> fallback=WebsiteIconCandidate.fallbackUrls("https://www.example.com/private/path?q=secret#fragment");
+  assert fallback.size()==2;
+  assert fallback.get(0).equals("https://icon.horse/icon/www.example.com/256/png?fallback=404");
+  assert fallback.get(1).equals("https://a.favicon.im/www.example.com?larger=true&throw-error-on-404=true");
+  for(String privatePage:new String[]{"https://localhost","https://192.168.0.1","https://intranet.local",
+    "https://[::1]","https://intranet.internal","https://user@example.com","https://example.com.evil.test"})
+   assert WebsiteIconCandidate.fallbackUrls(privatePage).isEmpty():privatePage;
   assert WebsiteAlias.decode(page+"\tExample\t"+link+"\tSGk=").manualIcon;
   assert WebsiteAlias.decode(new WebsiteAlias(page,"Example",link,"SGk=",true).encode()).manualIcon;
   assert !WebsiteAlias.decode(new WebsiteAlias(page,"Example",link,"SGk=",false).encode()).manualIcon;
