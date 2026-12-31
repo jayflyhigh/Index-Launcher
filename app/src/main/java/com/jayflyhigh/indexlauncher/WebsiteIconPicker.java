@@ -29,7 +29,8 @@ final class WebsiteIconPicker {
  private final EditText query;
  private final LinearLayout browserBar;
  private final WebView images;
- private boolean googleMode=true,applying;
+ private boolean googleMode=true,applying,googleLoading;
+ private String googleError="";
  private final GridView grid;
  private final BaseAdapter adapter;
  private AlertDialog dialog;
@@ -97,10 +98,13 @@ final class WebsiteIconPicker {
   images=new WebView(home);
   configureImages();
   results.addView(images,new FrameLayout.LayoutParams(-1,-1));
-  // The results pane is flexible: it shrinks when the keyboard is open.
-  content.addView(results,new LinearLayout.LayoutParams(-1,0,1));
+  // AlertDialog measures its custom panel with wrap-content constraints. A
+  // zero-height weighted child can collapse even in a tall dialog. Give the
+  // WebView a real viewport, and resize it explicitly for the keyboard.
+  int normalResultsHeight=Math.max(dp(140),Math.min(dp(480),Math.round(screenHeight*.47f)));
+  content.addView(results,-1,normalResultsHeight);
   LinearLayout buttons=home.box(false);buttons.setPadding(0,dp(10),0,0);
-  retry=home.action("Reload",v->{if(googleMode){hideKeyboard();images.reload();}else search();});styleAction(retry);
+  retry=home.action("Reload",v->{if(googleMode)reloadImages();else search();});styleAction(retry);
   TextView chooseFile=home.action("Upload icon",v->{dialog.dismiss();upload.run();});styleAction(chooseFile);
   home.grow(buttons,retry);buttons.addView(new Space(home),dp(8),1);home.grow(buttons,chooseFile);
   content.addView(buttons,-1,dp(58));
@@ -115,7 +119,18 @@ final class WebsiteIconPicker {
    // AlertDialog may otherwise mark a WebView-only custom view as non-IME-focusable.
    window.clearFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
    window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE|WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
-   window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,Math.round(screenHeight*.88f));
+   window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.WRAP_CONTENT);
+   View decor=window.getDecorView();
+   decor.getViewTreeObserver().addOnGlobalLayoutListener(()->{
+    if(closed)return;
+    Rect visible=new Rect();decor.getWindowVisibleDisplayFrame(visible);
+    int available=visible.height()>0?Math.min(screenHeight,visible.height()):screenHeight;
+    int chrome=Math.max(dp(240),decor.getHeight()-results.getHeight());
+    int height=Math.max(dp(72),Math.min(normalResultsHeight,available-chrome-dp(12)));
+    if(results.getLayoutParams().height!=height){
+     results.getLayoutParams().height=height;results.requestLayout();
+    }
+   });
   }
   if(Build.VERSION.SDK_INT>=33){
    dialog.getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,()->{
@@ -129,7 +144,11 @@ final class WebsiteIconPicker {
    closed=true;attempt++;workers.shutdownNow();imageWorker.shutdownNow();previews.clear();
    images.stopLoading();results.removeView(images);images.destroy();home.dialogs.remove(dialog);
   });
-  showMode(true);loadImages();search();
+  showMode(true);
+  // Wait until the restored, non-zero viewport is attached before navigating.
+  googleLoading=true;updateStatus();
+  images.post(()->{if(!closed&&images.getUrl()==null)loadImages();});
+  search();
  }
  private void styleAction(TextView view){
   home.bg(view,0xff48335f,12);view.setTextColor(Home.PURPLE);
@@ -182,7 +201,9 @@ final class WebsiteIconPicker {
   retry.setEnabled(!applying&&(googleMode||pending==0));retry.setAlpha(retry.isEnabled()?1f:.5f);
   updateNavigation();
   if(applying){status.setText("Downloading selected image…");return;}
-  if(googleMode){status.setText("Tap to preview · hold an image to apply");return;}
+  if(googleMode){
+   status.setText(!googleError.isEmpty()?googleError:googleLoading?"Loading Google Images…":"Tap to preview · hold an image to apply");return;
+  }
   int count=choices.size();
   if(pending>0)status.setText(count==0?"Searching for icons…":count+" found · searching…");
   else status.setText(count==0?"No icons found. Try Upload icon.":count+(count==1?" icon available":" icons available")+" · best first");
@@ -200,6 +221,7 @@ final class WebsiteIconPicker {
  }
  private void loadImages(){
   if(closed||applying)return;
+  googleLoading=true;googleError="";updateStatus();
   images.loadUrl(WebsiteAlias.googleImageSearch(query.getText().toString()));
  }
  private void submitSearch(){
@@ -207,7 +229,13 @@ final class WebsiteIconPicker {
   String value=query.getText().toString().trim();
   if(value.isEmpty())return;
   hideKeyboard();query.clearFocus();images.requestFocus();
+  googleLoading=true;googleError="";updateStatus();
   images.loadUrl(WebsiteAlias.googleImageSearch(value));
+ }
+ private void reloadImages(){
+  if(closed||applying||!googleMode)return;
+  hideKeyboard();googleLoading=true;googleError="";updateStatus();
+  if(images.getUrl()==null||images.getUrl().equals("about:blank"))loadImages();else images.reload();
  }
  private void hideKeyboard(){
   if(dialog==null||dialog.getWindow()==null)return;
@@ -273,7 +301,20 @@ final class WebsiteIconPicker {
    }
    @Override public boolean shouldOverrideUrlLoading(WebView view,String url){return !googlePage(Uri.parse(url));}
    @Override public void doUpdateVisitedHistory(WebView view,String url,boolean reload){syncSearch(url);}
-   @Override public void onPageFinished(WebView view,String url){syncSearch(url);}
+   @Override public void onPageStarted(WebView view,String url,Bitmap favicon){
+    if(closed)return;googleLoading=true;googleError="";updateStatus();
+   }
+   @Override public void onPageFinished(WebView view,String url){
+    if(closed)return;googleLoading=false;syncSearch(url);updateStatus();
+   }
+   @Override public void onReceivedError(WebView view,WebResourceRequest request,WebResourceError error){
+    if(closed||!request.isForMainFrame())return;
+    googleLoading=false;googleError="Google Images couldn’t load. Tap Reload.";updateStatus();
+   }
+   @Override public void onReceivedHttpError(WebView view,WebResourceRequest request,WebResourceResponse response){
+    if(closed||!request.isForMainFrame())return;
+    googleLoading=false;googleError="Google returned "+response.getStatusCode()+". Try Reload.";updateStatus();
+   }
   });
   images.setWebChromeClient(new WebChromeClient());
   images.setOnLongClickListener(v->{
