@@ -42,7 +42,7 @@ Index Launcher organizes your favorite apps and contacts by letter, so you can g
 
 <p align="center"><a href="docs/screenshots/10-more-features-coming-soon.jpg"><img width="33%" src="docs/screenshots/10-more-features-coming-soon.jpg" alt="More features coming soon! Index Launcher promotional teaser"></a></p>
 
-*Green-and-blue promotional illustrations of the features described above, not literal device captures. Select a preview to open it.*
+*Green-and-blue promotional illustrations featuring Switch, the Index Launcher mascot. These are not literal device captures. Select a preview to open it.*
 
 ## At a glance in 1.79
 
