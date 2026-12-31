@@ -15,6 +15,18 @@ class PanelCheck {
   assert PanelState.appTap(true,true,second,new String(second))==PanelState.AppTap.DISMISS;
   // A removed or renamed shortcut target must not make the next tap change favorites.
   assert PanelState.appTap(true,true,null,first)==PanelState.AppTap.SELECT;
+  assert PanelState.resultOutline(0,false)==0xff91edba;
+  assert PanelState.resultOutline(1,false)==0xff72deff;
+  assert PanelState.resultOutline(2,false)==0;
+  for(int type=0;type<=2;type++)assert PanelState.resultOutline(type,true)==0;
+  for(int letter=0;letter<=GridSpec.HASH;letter++){
+   assert !PanelState.lookupHeader(false,letter,true);
+   assert !PanelState.lookupHeader(false,letter,false);
+   assert PanelState.lookupHeader(true,letter,true);
+  }
+  assert PanelState.lookupHeader(false,-1,true);
+  assert !PanelState.lookupHeader(false,-1,false);
+  assert PanelState.lookupHeader(true,-1,true);
   int hash=GridSpec.HASH;
   assert PanelState.dotY(PanelState.APP_DOT)==.13f;
   assert PanelState.dotY(PanelState.CONTACT_DOT)==.87f;

@@ -1426,7 +1426,7 @@ public class Home extends Activity {
     if(v.isShown()&&!edit&&!search&&alias==null&&letter==key&&mode==categoryAtTap&&shown.isEmpty())editCurrentFavorites();
    });
   }
-  boolean displayHeader=alias==null&&(aliasMode?search||shown.isEmpty():browsing ? need||!ready : search||edit||!prefs.getBoolean("usedFavorites",false));
+  boolean displayHeader=alias==null&&(aliasMode?PanelState.lookupHeader(search,letter,shown.isEmpty()):browsing ? need||!ready : search||edit||!prefs.getBoolean("usedFavorites",false));
   header.setVisibility(displayHeader?VISIBLE:GONE);
   if(displayHeader){
    String category=mode==0?"Apps":"Contacts";
@@ -1441,7 +1441,7 @@ public class Home extends Activity {
    if(favoritesLocked)sub="Press Back to choose favorites again";
    if(aliasMode){
     title="Lookup";
-    sub=!ready?"Loading…":shown.isEmpty()?(search&&!query.isEmpty()?(canSearchWebOnEnter()?"No matches · Enter to search web":"No matches"):letter>=0&&!search?"No searches for this letter":"Set up Lookup in Launcher Settings"):
+    sub=!ready?"Loading…":shown.isEmpty()?(search&&!query.isEmpty()?(canSearchWebOnEnter()?"No matches · Enter to search web":"No matches"):"Set up Lookup in Launcher Settings"):
      shown.size()+(shown.size()==1?" search option":" search options");
    }
    LinearLayout titles=box(true);titles.setGravity(CENTER_VERTICAL);
@@ -1541,7 +1541,14 @@ public class Home extends Activity {
   public long getItemId(int i){return i;}
   public View getView(int i,View old,ViewGroup parent){
    Entry e=display.get(i);LinearLayout r=box(false);r.setTag(e);r.setPadding(dp(10),dp(6),dp(4),dp(6));r.setLayoutParams(new AbsListView.LayoutParams(-1,dp(62)));
-   bg(r,e==selected?tint:ROW,16);
+   int fill=e==selected?tint:ROW;
+   int outline=PanelState.resultOutline(e.type,aliasMode||alias!=null);
+   if(outline==0)bg(r,fill,16);
+   else{
+    GradientDrawable card=shape(fill,16);
+    card.setStroke(dp(1.5f),outline);
+    r.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x44ffffff),card,null));
+   }
    if(e.type!=1){
     r.addView(appIcon(e),dp(40),dp(40));
    }else{
