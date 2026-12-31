@@ -27,6 +27,11 @@ class PanelCheck {
   assert PanelState.lookupHeader(false,-1,true);
   assert !PanelState.lookupHeader(false,-1,false);
   assert PanelState.lookupHeader(true,-1,true);
+  for(int flags=0;flags<32;flags++){
+   boolean lookup=(flags&1)!=0,search=(flags&2)!=0,scoped=(flags&4)!=0,ready=(flags&8)!=0,empty=(flags&16)!=0;
+   for(int letter=-1;letter<=GridSpec.HASH;letter++)
+    assert PanelState.canAddLookup(lookup,search,scoped,ready,letter,empty)==(flags==25&&letter>=0);
+  }
   int hash=GridSpec.HASH;
   assert PanelState.dotY(PanelState.APP_DOT)==.13f;
   assert PanelState.dotY(PanelState.CONTACT_DOT)==.87f;

@@ -15,6 +15,9 @@ final class PanelState {
  static int resultOutline(int type,boolean lookup){
   return lookup?0:type==0?0xff91edba:type==1?0xff72deff:0;
  }
+ static boolean canAddLookup(boolean lookup,boolean searching,boolean scoped,boolean ready,int letter,boolean empty){
+  return lookup&&!searching&&!scoped&&ready&&letter>=0&&empty;
+ }
  static boolean lookupHeader(boolean searching,int letter,boolean empty){
   return searching||(letter<0&&empty);
  }

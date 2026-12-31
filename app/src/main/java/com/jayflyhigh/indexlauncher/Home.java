@@ -32,7 +32,7 @@ public class Home extends Activity {
  boolean favoritesLocked;
  LinearLayout root,clock,header,actions,bar,settings,controls;
  FrameLayout safe;
- LinearLayout results,emptyFavorites;
+ LinearLayout results,emptyFavorites,emptyLookup;
  TextView emptyTitle,emptyHint;
  ScrollView settingsPage;
  AliasSettings aliasPage;
@@ -422,6 +422,15 @@ public class Home extends Activity {
   emptyFavorites.addView(emptyHint,hintLayout);
   emptyFavorites.setVisibility(GONE);
   results.addView(emptyFavorites,-1,-2);
+  emptyLookup=box(false);
+  emptyLookup.setVisibility(GONE);
+  TextView addLookupApp=lookupAddButton("Add Lookup App",false);
+  TextView addLookupWebsite=lookupAddButton("Add Lookup Website",true);
+  emptyLookup.addView(addLookupApp,new LinearLayout.LayoutParams(0,dp(52),1));
+  LinearLayout.LayoutParams websiteButton= new LinearLayout.LayoutParams(0,dp(52),1);
+  websiteButton.leftMargin=dp(8);
+  emptyLookup.addView(addLookupWebsite,websiteButton);
+  results.addView(emptyLookup,-1,-2);
   list=new ResultList();
   list.setDivider(new ColorDrawable(0));list.setDividerHeight(dp(7));
   list.setPadding(0,0,0,0);list.setAdapter(adapter);
@@ -707,6 +716,18 @@ public class Home extends Activity {
   boolean opaque=setup.visible()||search||alias!=null||edit||aliasPage!=null||settingsPage.getVisibility()==VISIBLE;
   header.setBackground(!opaque&&header.getVisibility()==VISIBLE?shape(0xbb101318,14):null);
   safe.setBackgroundColor(opaque?0xff0a0b0d:shown.isEmpty()?0x33000000:0x88000000);
+ }
+ TextView lookupAddButton(String label,boolean website){
+  TextView button=text(label,15,WHITE);
+  button.setGravity(CENTER);
+  button.setSingleLine(false);button.setMaxLines(2);
+  button.setAutoSizeTextTypeUniformWithConfiguration(10,15,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+  button.setPadding(dp(6),0,dp(6),0);bg(button,0xff583780,14);
+  button.setOnClickListener(v->{
+   if(!PanelState.canAddLookup(aliasMode,search,alias!=null,ready,letter,shown.isEmpty())||aliasPage!=null)return;
+   aliasPage=new AliasSettings(this,website,true);aliasPage.show();
+  });
+  return button;
  }
  void openSettings(){
   settingsPage.scrollTo(0,0);
@@ -1418,6 +1439,7 @@ public class Home extends Activity {
   boolean browsing=!search&&!edit&&letter>=0;
   boolean addHere=!aliasMode&&alias==null&&PanelState.canAddHere(browsing,ready,need,shown.isEmpty());
   emptyFavorites.setVisibility(addHere?VISIBLE:GONE);
+  emptyLookup.setVisibility(PanelState.canAddLookup(aliasMode,search,alias!=null,ready,letter,shown.isEmpty())?VISIBLE:GONE);
   if(addHere){
    emptyTitle.setText(mode==0?"No favorite apps":"No favorite contacts");
    emptyHint.setTextColor(accent);
