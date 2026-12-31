@@ -7,7 +7,9 @@ final class PanelState {
   return key>=0&&key<26?key:-1;
  }
  static boolean matches(int key,int initial,boolean edit,boolean favorite){
-  return key>=0&&key==initial&&(edit||favorite);
+  // With no letter chosen, the editor includes every item in the current category.
+  if(key<0)return edit;
+  return key==initial&&(edit||favorite);
  }
  static final int APP_DOT=1,CONTACT_DOT=2,ALIAS_DOT=4;
  // Center the app indicator above the glyph, contact and Lookup below.

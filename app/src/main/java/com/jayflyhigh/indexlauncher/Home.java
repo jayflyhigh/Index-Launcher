@@ -429,7 +429,7 @@ public class Home extends Activity {
   list.setOnScrollListener(new AbsListView.OnScrollListener(){
    public void onScroll(AbsListView v,int first,int visible,int count){}
    public void onScrollStateChanged(AbsListView v,int state){
-    if(search&&state==SCROLL_STATE_TOUCH_SCROLL)list.keepPlace=true;
+    if((search||edit)&&state==SCROLL_STATE_TOUCH_SCROLL)list.keepPlace=true;
    }
   });
   list.addOnLayoutChangeListener((v,l,t,r,bottom,ol,ot,or,ob)->{
@@ -1390,11 +1390,14 @@ public class Home extends Activity {
   display.addAll(shown);
   if(search)Collections.reverse(display);
   LinearLayout.LayoutParams viewport=(LinearLayout.LayoutParams)list.getLayoutParams();
-  viewport.height=search?0:ViewGroup.LayoutParams.WRAP_CONTENT;
-  viewport.weight=search?1:0;
+  // The unfiltered editor can contain hundreds of rows. Give it a bounded,
+  // scrollable viewport above the letters rather than sizing it to its contents.
+  boolean fillViewport=search||(edit&&letter<0);
+  viewport.height=fillViewport?0:ViewGroup.LayoutParams.WRAP_CONTENT;
+  viewport.weight=fillViewport?1:0;
   list.setVisibility(display.isEmpty()?GONE:VISIBLE);
   list.restorePending=list.keepPlace;
-  list.setVerticalScrollBarEnabled(search||aliasMode);
+  list.setVerticalScrollBarEnabled(search||edit||aliasMode);
   list.setScrollBarStyle(View.SCROLLBARS_INSIDE_INSET);
   list.setStackFromBottom(search);
   if(!search&&alias==null)for(int i=0;i<GridSpec.COUNT;i++){
@@ -1432,7 +1435,7 @@ public class Home extends Activity {
    if(need)sub="Allow access to choose contacts";
    else if(!ready)sub="Loading…";
    else if(search)sub=shown.isEmpty()?(canSearchWebOnEnter()?"No matches · Enter to search web":"No matches"):query.isEmpty()?"All "+(mode==0?"apps":"contacts")+" · "+shown.size():shown.size()+(shown.size()==1?" match":" matches");
-   else if(letter<0)sub=edit?"Tap a letter to get started":"Hold the search bar to edit favorites";
+   else if(letter<0)sub=edit?(shown.isEmpty()?"No "+(mode==0?"apps":"contacts"):"All "+(mode==0?"apps":"contacts")+" · "+shown.size()):"Hold the search bar to edit favorites";
    else if(edit&&shown.isEmpty())sub="No matches for this letter";
    if(suggested)sub="Did you mean?  ·  "+shown.size()+(shown.size()==1?" suggestion":" suggestions");
    if(favoritesLocked)sub="Press Back to choose favorites again";

@@ -45,6 +45,18 @@ class PanelCheck {
   assert !PanelState.matches(hash,0,false,true);
   assert !PanelState.matches(0,0,false,false);
   assert PanelState.matches(0,0,true,false);
+  // The neutral home is still empty; only the editor exposes the full list,
+  // including unindexed names, numbers, symbols, and non-favorites.
+  for(int initial=-1;initial<=hash;initial++){
+   for(boolean favorite:new boolean[]{false,true}){
+    assert PanelState.matches(-1,initial,true,favorite);
+    assert !PanelState.matches(-1,initial,false,favorite);
+    for(int key=0;key<=hash;key++){
+     assert PanelState.matches(key,initial,true,favorite)==(key==initial);
+     assert PanelState.matches(key,initial,false,favorite)==(key==initial&&favorite);
+    }
+   }
+  }
   PanelState.Choice home=new PanelState.Choice(-1,1);
   assert home.mode==0;
   for(int letter=0;letter<=hash;letter++){
