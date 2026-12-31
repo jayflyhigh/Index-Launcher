@@ -475,8 +475,7 @@ public class Home extends Activity {
   }});
   field.setOnEditorActionListener((v,id,e)->{
    if(e!=null&&(e.getAction()!=KeyEvent.ACTION_DOWN||e.getRepeatCount()!=0))return true;
-   if(alias!=null)submitAlias();
-   else if(search&&!shown.isEmpty()){selected=null;open(shown.get(0));}
+   submitSearch();
    return true;
   });
   clear=text("×",25,WHITE);clear.setGravity(CENTER);
@@ -1122,6 +1121,14 @@ public class Home extends Activity {
   send.setContentDescription(hint);
   updateGlobe();
  }
+ boolean canSearchWebOnEnter(){
+  return search&&alias==null&&ready&&shown.isEmpty()&&!query.isEmpty();
+ }
+ void submitSearch(){
+  if(alias!=null)submitAlias();
+  else if(search&&!shown.isEmpty()){selected=null;open(shown.get(0));}
+  else if(canSearchWebOnEnter())searchBrowser(query);
+ }
  void searchBrowser(){
   searchBrowser(field.getText().toString().trim());
  }
@@ -1424,14 +1431,14 @@ public class Home extends Activity {
    String sub="";
    if(need)sub="Allow access to choose contacts";
    else if(!ready)sub="Loading…";
-   else if(search)sub=shown.isEmpty()?"No matches":query.isEmpty()?"All "+(mode==0?"apps":"contacts")+" · "+shown.size():shown.size()+(shown.size()==1?" match":" matches");
+   else if(search)sub=shown.isEmpty()?(canSearchWebOnEnter()?"No matches · Enter to search web":"No matches"):query.isEmpty()?"All "+(mode==0?"apps":"contacts")+" · "+shown.size():shown.size()+(shown.size()==1?" match":" matches");
    else if(letter<0)sub=edit?"Tap a letter to get started":"Hold the search bar to edit favorites";
    else if(edit&&shown.isEmpty())sub="No matches for this letter";
    if(suggested)sub="Did you mean?  ·  "+shown.size()+(shown.size()==1?" suggestion":" suggestions");
    if(favoritesLocked)sub="Press Back to choose favorites again";
    if(aliasMode){
     title="Lookup";
-    sub=!ready?"Loading…":shown.isEmpty()?(search&&!q.isEmpty()?"No matches":letter>=0&&!search?"No searches for this letter":"Set up Lookup in Launcher Settings"):
+    sub=!ready?"Loading…":shown.isEmpty()?(search&&!query.isEmpty()?(canSearchWebOnEnter()?"No matches · Enter to search web":"No matches"):letter>=0&&!search?"No searches for this letter":"Set up Lookup in Launcher Settings"):
      shown.size()+(shown.size()==1?" search option":" search options");
    }
    LinearLayout titles=box(true);titles.setGravity(CENTER_VERTICAL);
