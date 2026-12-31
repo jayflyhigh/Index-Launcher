@@ -13,6 +13,9 @@ class WebsiteCheck {
   assert WebsiteAlias.preset("https://reddit.com").equals("https://www.reddit.com/search/?q={query}");
   assert WebsiteAlias.preset("https://www.youtube.com").contains("search_query=");
   assert WebsiteAlias.preset(page).isEmpty();
+  assert WebsiteAlias.iconQuery(" IMDb ").equals("IMDb icon");
+  assert WebsiteAlias.iconQuery("A & B").equals("A & B icon");
+  assert WebsiteAlias.iconQuery("  ").isEmpty();
   String form="<form action='find' METHOD=get><input type='hidden' name='lang' value='en'>"+
     "<input type='hidden' name='secret' value='xyz'><input type=search name=terms></form>";
   String link=WebsiteAlias.form(page,form);
@@ -28,6 +31,35 @@ class WebsiteCheck {
   assert !WebsiteAlias.validSearch("spotify:search:{query}");
   assert !WebsiteAlias.validSearch("https://{query}.org/search");
   assert WebsiteAlias.resolve(page,"//elsewhere.com/icon.png").isEmpty();
+  Map<String,WebsiteIconCandidate> icons=new LinkedHashMap<>();
+  WebsiteIconCandidate.fromLink(icons,page,"<link rel='shortcut icon' href='/tiny.png' sizes='16x16'>");
+  WebsiteIconCandidate.fromLink(icons,page,"<link rel='apple-touch-icon-precomposed' href='//cdn.example.net/icon.png' sizes='180x180'>");
+  WebsiteIconCandidate.fromLink(icons,page,"<link rel=icon href='/large.png' sizes='32x32 256x256'>");
+  WebsiteIconCandidate.fromLink(icons,page,"<link rel=icon href='/vector.svg?v=2' sizes='any'>");
+  WebsiteIconCandidate.fromLink(icons,page,"<link rel=stylesheet href='/style.css'>");
+  WebsiteIconCandidate.fromLink(icons,page,"<link rel=icon href='http://example.com/icon.png'>");
+  List<WebsiteIconCandidate> ranked=WebsiteIconCandidate.ranked(icons);
+  assert ranked.size()==3;
+  assert ranked.get(0).url.equals("https://example.com/large.png");
+  assert ranked.get(1).url.equals("https://cdn.example.net/icon.png");
+  assert WebsiteIconCandidate.quality(192,192)>WebsiteIconCandidate.quality(32,32);
+  assert WebsiteIconCandidate.quality(256,256)>WebsiteIconCandidate.quality(512,64);
+  assert WebsiteIconCandidate.quality(1024,1024)==256;
+  assert WebsiteIconCandidate.needsFallback(180);
+  assert !WebsiteIconCandidate.needsFallback(192);
+  assert WebsiteIconCandidate.sourceQuality("vector")==256;
+  assert WebsiteIconCandidate.sourceQuality("32x32")==32;
+  assert WebsiteIconCandidate.sourceQuality(null)==0;
+  List<String> fallback=WebsiteIconCandidate.fallbackUrls("https://www.example.com/private/path?q=secret#fragment");
+  assert fallback.size()==2;
+  assert fallback.get(0).equals("https://icon.horse/icon/www.example.com/256/png?fallback=404");
+  assert fallback.get(1).equals("https://a.favicon.im/www.example.com?larger=true&throw-error-on-404=true");
+  for(String privatePage:new String[]{"https://localhost","https://192.168.0.1","https://intranet.local",
+    "https://[::1]","https://intranet.internal","https://user@example.com","https://example.com.evil.test"})
+   assert WebsiteIconCandidate.fallbackUrls(privatePage).isEmpty():privatePage;
+  assert WebsiteAlias.decode(page+"\tExample\t"+link+"\tSGk=").manualIcon;
+  assert WebsiteAlias.decode(new WebsiteAlias(page,"Example",link,"SGk=",true).encode()).manualIcon;
+  assert !WebsiteAlias.decode(new WebsiteAlias(page,"Example",link,"SGk=",false).encode()).manualIcon;
   int[] dots=new int[GridSpec.COUNT];
   assert PanelState.aliasMatches(dots,4,-1);
   assert !PanelState.aliasMatches(dots,7,4);

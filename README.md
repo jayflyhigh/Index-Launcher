@@ -16,7 +16,7 @@ https://github.com/user-attachments/assets/f86092a5-97ff-465a-bf10-195ba46b40e7
 
 ## Key features
 
-1. **🔤 A–Z Favorites** — Tap a letter for favorite apps, tap the same letter again for favorite contacts, or hold the selected letter to edit. Green and blue dots show where favorites are saved.
+1. **🔤 A–Z Favorites** — Tap a letter for favorite apps, tap the same letter again for favorite contacts, or hold the selected letter to edit. Green dots above the letters and blue dots below show where app and contact favorites are saved.
 2. **🔍 Smart Search** — Search apps and contacts from the bottom bar. Tap the active bar to switch modes or press Space when the search is empty. The closest result appears at the bottom, typo suggestions help find names, and the globe searches the web.
 3. **🔗 Lookup** — Search within supported apps and websites from a single list. Save your own search URLs, tap a Lookup shortcut, type your query, and submit using the selected app or website icon.
 4. **📲 Quick App Actions** — Hold an app for Rename, Play Store, App Info and Uninstall. Tap another app to move the action strip without losing your place.
@@ -65,12 +65,12 @@ Swiping a card away or tapping **Dismiss** also dismisses the Android notificati
 **Apps and sites. One search list.** Tap the four-square **Lookup** button in the home search bar to see every saved app and website search, including ones you haven’t marked as favorites. Each name has an **App** or **Website** label.
 
 - **Find a search:** Tap a letter with a purple dot. Tap it again to see all searches, or type a name in the bar.
-- **Run a search:** Tap a row or its **Lookup** button. Enter your query, then tap the icon in the bar or press Search on the keyboard.
-- The Lookup button turns lavender while active. Tap it again to leave the list. The home Lookup button is hidden during regular app or contact search.
+- **Run a search:** Tap a row to select it. A purple dot appears on the right of the selected result only. Enter your query, then tap the icon in the bar or press Search on the keyboard.
+- The home Lookup button turns lavender while active. Tap it again to leave the list. The home Lookup button is hidden during regular app or contact search.
 
 
 - **Launcher Settings → Lookup Apps** manages searches that open inside installed apps. Existing saved searches carry over.
-- **Launcher Settings → Lookup Websites → Add Website** accepts a domain or full website address. Tap **Continue**, review the name and suggested search URL, then save. If there’s no suggestion, enter a search URL such as `https://example.com/search?q={query}`. Use **Upload icon** for a picture from the Android file picker. Select an existing website to edit or remove it.
+- **Launcher Settings → Lookup Websites → Add Website** accepts a domain or full website address. Tap **Continue**, review the name and suggested search URL, then save. If there’s no suggestion, enter a search URL such as `https://example.com/search?q={query}`. Index prefers high-resolution website icons (up to 256 pixels), including advertised touch and web-app icons, and retains the sharper image when refreshed. Use **Upload icon** for a picture from the Android file picker. The **Search for icon** button directly below Upload icon opens Google in your browser with the current website name followed by “icon” (for example, “IMDb icon”). Download your preferred image and return to Upload icon to apply it. Older or uploaded icons are preserved on automatic refresh. If the website itself does not supply an HD icon, Index checks Icon Horse and Favicon.im in the background and automatically applies a sharper result, including after you save. Only the public website hostname is sent to those services, never your search text or the full website URL. Select an existing website to edit or remove it.
 - Index uses internet access during website setup to check the site over HTTPS for a search form, OpenSearch description and icon. Known sites also have built-in suggestions. Some sites require a manual URL or image. Website queries open in the browser. The globe still runs a general web search.
 
 ## What’s new in 1.66
@@ -83,7 +83,7 @@ Swiping a card away or tapping **Dismiss** also dismisses the Android notificati
 | --- | --- |
 | Switch between Apps and Contacts | Tap the selected letter again. The category stays selected as you move to other letters. |
 | Switch while searching | Tap the active search field, or press Space when it’s empty. |
-| Set favorites | Tap a letter, lift your finger, then hold the same letter to edit its favorites. Tap it again to switch between Apps and Contacts. You can also hold the home search bar or tap an empty letter’s favorites message. Green dots mark apps and blue dots mark contacts. |
+| Set favorites | Tap a letter, lift your finger, then hold the same letter to edit its favorites. Tap it again to switch between Apps and Contacts. You can also hold the home search bar or tap an empty letter’s favorites message. Green dots above the letters mark apps and blue dots below mark contacts. |
 | Open contact details | Hold a contact’s name. |
 | Search inside an app | Tap **Lookup** beside the app, type a query, then tap the app icon in the bar. Set up links in **Launcher Settings → Lookup Apps**. |
 
@@ -94,7 +94,7 @@ On first launch after installation or upgrading from a version before 1.61, choo
 Find **Index Launcher** in Apps search or favorite it under **I**. Opening it returns you to the neutral home screen.
 
 - Choose Index Launcher as the default Home app. Home resets the launcher. Back dismisses open shortcuts first. In search, press Back to hide the keyboard and keep your query and results visible. With the keyboard hidden, press Back to return home.
-- Green dots mark favorite apps and blue dots mark favorite contacts. A letter can show both. Tap an empty favorites message to edit that letter in the current category.
+- Green dots above each letter mark favorite apps and blue dots below mark favorite contacts. A letter can show both. Tap an empty favorites message to edit that letter in the current category.
 - Tap the time for alarms, the date for your calendar or the battery for power settings. Hold any of the three for Launcher Settings.
 - If a name search of four or more letters has no direct matches, **Did you mean?** shows suggestions for single-letter mistakes and adjacent swaps. Phone numbers stay literal.
 - Tap the charcoal search bar to search apps. From a letter, search starts in the current category. Tap the active field to switch between Apps (green) and Contacts (blue) with the same query. Press Space in an empty search field to switch categories. Spaces work normally inside queries and in Lookup. Hold text for Android selection and clipboard controls.

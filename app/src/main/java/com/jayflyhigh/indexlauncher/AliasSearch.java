@@ -63,6 +63,12 @@ final class AliasSearch {
  static boolean isTarget(String activeId,String rowId){
   return activeId!=null&&activeId.equals(rowId);
  }
+ enum RowAccessory { NONE, BUTTON, DOT }
+ static RowAccessory rowAccessory(boolean lookupMode,boolean eligible,String activeId,String rowId){
+  if(!eligible)return RowAccessory.NONE;
+  if(lookupMode)return isTarget(activeId,rowId)?RowAccessory.DOT:RowAccessory.NONE;
+  return RowAccessory.BUTTON;
+ }
  static boolean visible(boolean app,int letter,boolean edit,boolean search,boolean configured){
   return app&&configured&&!edit&&(search||letter>=0);
  }

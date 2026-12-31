@@ -10,6 +10,8 @@ final class PanelState {
   return key>=0&&key==initial&&(edit||favorite);
  }
  static final int APP_DOT=1,CONTACT_DOT=2,ALIAS_DOT=4;
+ // Center the app indicator above the glyph, contact and Lookup below.
+ static float dotY(int category){return category==APP_DOT?.13f:.87f;}
  static boolean aliasMatches(int[] dots,int initial,int letter){
   int key=initial>=0&&initial<dots.length?initial:GridSpec.HASH;
   dots[key]|=ALIAS_DOT;

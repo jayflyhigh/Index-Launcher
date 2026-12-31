@@ -758,11 +758,10 @@ public class Home extends Activity {
   protected void onDraw(Canvas c){
    super.onDraw(c);
    if(dots==0)return;
-   float x=getWidth()/2f,y=getHeight()*.87f,r=Math.min(getWidth(),getHeight())*.052f;
-   float gap=dots==(PanelState.APP_DOT|PanelState.CONTACT_DOT)?r*1.8f:0;
-   if((dots&PanelState.ALIAS_DOT)!=0)drawDot(c,x,y,r*1.18f,PURPLE);
-   if((dots&PanelState.APP_DOT)!=0)drawDot(c,x-gap,y,r,0xff91edba);
-   if((dots&PanelState.CONTACT_DOT)!=0)drawDot(c,x+gap,y,r,0xff72deff);
+   float x=getWidth()/2f,h=getHeight(),r=Math.min(getWidth(),h)*.052f;
+   if((dots&PanelState.ALIAS_DOT)!=0)drawDot(c,x,h*PanelState.dotY(PanelState.ALIAS_DOT),r*1.18f,PURPLE);
+   if((dots&PanelState.APP_DOT)!=0)drawDot(c,x,h*PanelState.dotY(PanelState.APP_DOT),r,0xff91edba);
+   if((dots&PanelState.CONTACT_DOT)!=0)drawDot(c,x,h*PanelState.dotY(PanelState.CONTACT_DOT),r,0xff72deff);
   }
   void drawDot(Canvas c,float x,float y,float r,int color){
    if(pos==letter){p.setColor(0xff172229);c.drawCircle(x,y,r*1.5f,p);}
@@ -1124,7 +1123,9 @@ public class Home extends Activity {
   updateGlobe();
  }
  void searchBrowser(){
-  String term=field.getText().toString().trim();
+  searchBrowser(field.getText().toString().trim());
+ }
+ void searchBrowser(String term){
   if(term.isEmpty())return;
   Uri url=Uri.parse("https://www.google.com/search").buildUpon().appendQueryParameter("q",term).build();
   Intent request=new Intent(Intent.ACTION_VIEW,url).addCategory(Intent.CATEGORY_BROWSABLE);
@@ -1571,7 +1572,18 @@ public class Home extends Activity {
     }else if(shortcuts!=null)star.setOnLongClickListener(shortcuts);
     r.addView(star,dp(48),dp(48));
    }
-   if(showLookup(e)){
+   AliasSearch.RowAccessory accessory=AliasSearch.rowAccessory(aliasMode,showLookup(e),alias==null?null:alias.id,e.id);
+   if(aliasMode){
+    boolean active=accessory==AliasSearch.RowAccessory.DOT;
+    r.setSelected(active);
+    View dot=new View(Home.this);
+    dot.setBackground(shape(PURPLE,8));
+    dot.setVisibility(active?VISIBLE:INVISIBLE);
+    dot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+    LinearLayout.LayoutParams marker=lp(dp(8),dp(8));
+    marker.leftMargin=dp(8);marker.rightMargin=dp(12);
+    r.addView(dot,marker);
+   }else if(accessory==AliasSearch.RowAccessory.BUTTON){
     LookupButton button=new LookupButton();
     button.showMode(AliasSearch.isTarget(alias==null?null:alias.id,e.id));
     button.setContentDescription("Lookup in "+e.name);

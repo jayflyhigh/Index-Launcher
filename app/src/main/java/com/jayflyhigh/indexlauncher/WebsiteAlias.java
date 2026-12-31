@@ -9,17 +9,23 @@ import java.util.regex.*;
 final class WebsiteAlias {
  static final String PREFIX="website:";
  final String page,name,template,icon;
+ final boolean manualIcon;
  WebsiteAlias(String page,String name,String template,String icon){
-  this.page=page;this.name=name;this.template=template;this.icon=icon;
+  this(page,name,template,icon,false);
  }
- String encode(){return page+"\t"+name+"\t"+template+"\t"+icon;}
+ WebsiteAlias(String page,String name,String template,String icon,boolean manualIcon){
+  this.page=page;this.name=name;this.template=template;this.icon=icon;this.manualIcon=manualIcon;
+ }
+ String encode(){return page+"\t"+name+"\t"+template+"\t"+icon+"\t"+(manualIcon?"manual":"auto");}
  static WebsiteAlias decode(String value){
   String[] f=value.split("\t",-1);
-  if(f.length!=4||normalize(f[0]).isEmpty()||!normalize(f[0]).equals(f[0])||
+  if((f.length!=4&&f.length!=5)||normalize(f[0]).isEmpty()||!normalize(f[0]).equals(f[0])||
     f[1].trim().isEmpty()||f[1].length()>120||f[1].contains("\n")||
     !validSearch(f[2])||f[3].length()>40000)return null;
   try{Base64.getDecoder().decode(f[3]);}catch(IllegalArgumentException invalid){return null;}
-  return new WebsiteAlias(f[0],f[1],f[2],f[3]);
+  if(f.length==5&&!f[4].equals("auto")&&!f[4].equals("manual"))return null;
+  // Old records do not identify uploaded icons. Preserve them until the user explicitly requests a replacement.
+  return new WebsiteAlias(f[0],f[1],f[2],f[3],f.length==4?!f[3].isEmpty():f[4].equals("manual"));
  }
  static String normalize(String text){
   String s=text.trim();
@@ -47,6 +53,10 @@ final class WebsiteAlias {
   if(h.equals("wikipedia.org")||h.endsWith(".wikipedia.org"))return "Wikipedia";
   String first=h.split("\\.")[0];
   return first.isEmpty()?h:first.substring(0,1).toUpperCase(Locale.ROOT)+first.substring(1);
+ }
+ static String iconQuery(String name){
+  String trimmed=name.trim();
+  return trimmed.isEmpty()?"":trimmed+" icon";
  }
  static String preset(String page){
   String host=host(page);

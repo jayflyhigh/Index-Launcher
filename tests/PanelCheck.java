@@ -16,6 +16,9 @@ class PanelCheck {
   // A removed or renamed shortcut target must not make the next tap change favorites.
   assert PanelState.appTap(true,true,null,first)==PanelState.AppTap.SELECT;
   int hash=GridSpec.HASH;
+  assert PanelState.dotY(PanelState.APP_DOT)==.13f;
+  assert PanelState.dotY(PanelState.CONTACT_DOT)==.87f;
+  assert PanelState.dotY(PanelState.ALIAS_DOT)==.87f;
   int[] dots=new int[GridSpec.COUNT];
   for(int key=0;key<=hash;key++){
    assert dots[key]==0;
