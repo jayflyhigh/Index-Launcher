@@ -71,6 +71,7 @@ Swiping a card away or tapping **Dismiss** removes any notification from Index, 
 
 - **Find a search:** Tap a letter with a purple dot. Tap it again to see all searches, or type a name in the bar.
 - **Run a search:** Tap a row to select it. A purple dot appears on the right of the selected result only. Enter your query, then tap the icon in the bar or press Search on the keyboard.
+- **Edit a saved search:** Hold any app or website row in Lookup, even in filtered results. The existing editor opens directly. Save, remove or cancel to return to the same Lookup view.
 - The home Lookup button turns lavender while active. Tap it again to leave the list. The home Lookup button is hidden during regular app or contact search.
 
 

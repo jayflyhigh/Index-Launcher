@@ -20,6 +20,7 @@ final class AliasSettings extends BaseAdapter {
  private final ListView list;
  private final TextView count;
  private LinearLayout editor;
+ private boolean directEdit;
 
  AliasSettings(Home home,boolean websites,boolean returnToLookup){
   this.websites=websites;this.returnToLookup=returnToLookup;
@@ -92,13 +93,20 @@ final class AliasSettings extends BaseAdapter {
   home.safe.addView(picker,-1,-1);
   picker.requestFocus();
   home.updatePanel();
-  reload();
+  if(!directEdit)reload();
+ }
+ // Opening from a held Lookup result skips the picker. Back, Cancel and
+ // Save use the existing return-to-Lookup path instead of the settings list.
+ void showEntry(Home.Entry entry){
+  directEdit=true;
+  show();
+  edit(entry);
  }
  private void hideKeyboard(){
   home.getSystemService(InputMethodManager.class).hideSoftInputFromWindow(picker.getWindowToken(),0);
  }
  void back(){
-  if(editor==null){close();return;}
+  if(directEdit||editor==null){close();return;}
   hideKeyboard();
   home.safe.removeView(editor);editor=null;websiteEditor=null;
   picker.setVisibility(VISIBLE);picker.requestFocus();
@@ -121,7 +129,7 @@ final class AliasSettings extends BaseAdapter {
  void appsChanged(){
   appGeneration++;
   defaults.clear();
-  reload();
+  if(!directEdit)reload();
  }
  void reload(){
   int generation=appGeneration;
@@ -268,6 +276,8 @@ final class AliasSettings extends BaseAdapter {
    home.all.sort(Comparator.comparing(e->e.norm));
    home.load();
   }
-  back();reload();home.refresh();
+  back();
+  if(!directEdit)reload();
+  home.refresh();
  }
 }

@@ -737,6 +737,16 @@ public class Home extends Activity {
   aliasPage=new AliasSettings(this,websites,returnToLookup);
   aliasPage.show();
  }
+ boolean editLookupEntry(Entry entry){
+  if(aliasPage!=null||!PanelState.canEditLookup(aliasMode,entry.type,hasAlias(entry),shown.contains(entry)))return false;
+  // Keep the current Lookup letter, filter, scoped query and list position.
+  list.keepPlace=true;
+  getSystemService(InputMethodManager.class).hideSoftInputFromWindow(field.getWindowToken(),0);
+  field.clearFocus();
+  aliasPage=new AliasSettings(this,entry.website!=null,true);
+  aliasPage.showEntry(entry);
+  return true;
+ }
  void openSettings(){
   settingsPage.scrollTo(0,0);
   settingsPage.setVisibility(VISIBLE);
@@ -1602,7 +1612,8 @@ public class Home extends Activity {
     else selectApp(e);
     return true;
    };
-   if(e.contactUri!=null)r.setOnLongClickListener(v->{
+   if(aliasMode)r.setOnLongClickListener(v->editLookupEntry(e));
+   else if(e.contactUri!=null)r.setOnLongClickListener(v->{
     launch(new Intent(Intent.ACTION_VIEW,e.contactUri));
     return true;
    });

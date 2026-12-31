@@ -18,6 +18,11 @@ final class PanelState {
  static boolean canAddLookup(boolean lookup,boolean searching,boolean scoped,boolean ready,int letter,boolean empty){
   return lookup&&!searching&&!scoped&&ready&&letter>=0&&empty;
  }
+ // A saved app or website can be edited from any visible Lookup result,
+ // including searches and scoped Lookup; contacts and normal app rows cannot.
+ static boolean canEditLookup(boolean lookup,int type,boolean saved,boolean visible){
+  return lookup&&saved&&visible&&(type==0||type==2);
+ }
  static boolean lookupHeader(boolean searching,int letter,boolean empty){
   return searching||(letter<0&&empty);
  }

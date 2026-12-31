@@ -32,6 +32,12 @@ class PanelCheck {
    for(int letter=-1;letter<=GridSpec.HASH;letter++)
     assert PanelState.canAddLookup(lookup,search,scoped,ready,letter,empty)==(flags==25&&letter>=0);
   }
+  // Long press only edits live, saved app/website results in Lookup.
+  for(int flags=0;flags<8;flags++){
+   boolean lookup=(flags&1)!=0,saved=(flags&2)!=0,visible=(flags&4)!=0;
+   for(int type=0;type<=2;type++)
+    assert PanelState.canEditLookup(lookup,type,saved,visible)==(flags==7&&type!=1);
+  }
   int hash=GridSpec.HASH;
   assert PanelState.dotY(PanelState.APP_DOT)==.13f;
   assert PanelState.dotY(PanelState.CONTACT_DOT)==.87f;
