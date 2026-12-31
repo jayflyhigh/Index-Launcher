@@ -40,14 +40,14 @@ final class WebsiteIconPicker {
  WebsiteIconPicker(Home home,String page,String label,String current,Consumer<String> selected,Runnable upload){
   this.home=home;this.page=page;this.current=current;this.label=label;this.selected=selected;this.upload=upload;
   LinearLayout content=home.box(true);
-  content.setPadding(dp(16),dp(8),dp(16),dp(4));
+  content.setPadding(dp(8),dp(6),dp(8),dp(6));
   // Focus the container until the user explicitly wants to edit a search.
   content.setFocusableInTouchMode(true);
   LinearLayout tabs=home.box(false);tabs.setPadding(0,dp(4),0,dp(4));
   googleTab=home.action("Google Images",v->showMode(true));styleAction(googleTab);
   websiteTab=home.action("Website icons",v->showMode(false));styleAction(websiteTab);
   home.grow(tabs,googleTab);tabs.addView(new Space(home),dp(8),1);home.grow(tabs,websiteTab);
-  content.addView(tabs,-1,dp(48));
+  content.addView(tabs,-1,dp(44));
   browserBar=home.box(false);browserBar.setGravity(Gravity.CENTER_VERTICAL);
   back=home.action("‹",v->navigate(-1));styleAction(back);back.setContentDescription("Go back");
   forward=home.action("›",v->navigate(1));styleAction(forward);forward.setContentDescription("Go forward");
@@ -72,9 +72,9 @@ final class WebsiteIconPicker {
   browserBar.addView(new Space(home),dp(6),1);
   go=home.action("Go",v->submitSearch());styleAction(go);go.setContentDescription("Search images");
   browserBar.addView(go,dp(40),dp(44));
-  content.addView(browserBar,-1,dp(50));
+  content.addView(browserBar,-1,dp(48));
   status=home.text("Tap to preview · hold an image to apply",13,home.MUTED);
-  status.setGravity(Gravity.CENTER);content.addView(status,-1,dp(34));
+  status.setGravity(Gravity.CENTER);content.addView(status,-1,dp(28));
   grid=new GridView(home);
   grid.setNumColumns(2);grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
   grid.setHorizontalSpacing(dp(8));grid.setVerticalSpacing(dp(8));
@@ -101,15 +101,20 @@ final class WebsiteIconPicker {
   // AlertDialog measures its custom panel with wrap-content constraints. A
   // zero-height weighted child can collapse even in a tall dialog. Give the
   // WebView a real viewport, and resize it explicitly for the keyboard.
-  int normalResultsHeight=Math.max(dp(140),Math.min(dp(480),Math.round(screenHeight*.47f)));
+  // Give browsing nearly the whole available screen, not a fixed half-screen
+  // cap. The small browser controls stay above and below the results.
+  int normalResultsHeight=Math.max(dp(140),screenHeight-dp(200));
   content.addView(results,-1,normalResultsHeight);
-  LinearLayout buttons=home.box(false);buttons.setPadding(0,dp(10),0,0);
+  LinearLayout buttons=home.box(false);buttons.setPadding(0,dp(4),0,0);
   retry=home.action("Reload",v->{if(googleMode)reloadImages();else search();});styleAction(retry);
   TextView chooseFile=home.action("Upload icon",v->{dialog.dismiss();upload.run();});styleAction(chooseFile);
   home.grow(buttons,retry);buttons.addView(new Space(home),dp(8),1);home.grow(buttons,chooseFile);
-  content.addView(buttons,-1,dp(58));
-  dialog=new AlertDialog.Builder(home).setTitle("Search for icon").setView(content)
-   .setNegativeButton("Cancel",null).create();
+  TextView close=home.action("Close",v->dialog.dismiss());styleAction(close);
+  buttons.addView(new Space(home),dp(8),1);home.grow(buttons,close);
+  content.addView(buttons,-1,dp(48));
+  // Avoid the duplicate dialog title and separate Cancel row, which would
+  // otherwise take space away from the web page.
+  dialog=new AlertDialog.Builder(home).setView(content).create();
   WebsiteIconChoice existing=WebsiteLookup.choice(current,"Current");
   if(existing!=null)WebsiteIconChoice.merge(choices,existing);
   content.requestFocus();
@@ -119,14 +124,15 @@ final class WebsiteIconPicker {
    // AlertDialog may otherwise mark a WebView-only custom view as non-IME-focusable.
    window.clearFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
    window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE|WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+   window.setBackgroundDrawable(home.shape(0xff202329,12));
    window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.WRAP_CONTENT);
    View decor=window.getDecorView();
    decor.getViewTreeObserver().addOnGlobalLayoutListener(()->{
     if(closed)return;
     Rect visible=new Rect();decor.getWindowVisibleDisplayFrame(visible);
     int available=visible.height()>0?Math.min(screenHeight,visible.height()):screenHeight;
-    int chrome=Math.max(dp(240),decor.getHeight()-results.getHeight());
-    int height=Math.max(dp(72),Math.min(normalResultsHeight,available-chrome-dp(12)));
+    int chrome=Math.max(dp(180),decor.getHeight()-results.getHeight());
+    int height=Math.max(dp(72),Math.min(normalResultsHeight,available-chrome-dp(8)));
     if(results.getLayoutParams().height!=height){
      results.getLayoutParams().height=height;results.requestLayout();
     }
