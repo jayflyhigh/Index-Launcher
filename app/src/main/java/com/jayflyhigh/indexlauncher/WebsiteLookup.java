@@ -138,6 +138,23 @@ final class WebsiteLookup {
   Bitmap source=decode(read(in,12*1024*1024));
   try{return encode(source);}finally{if(source!=null)source.recycle();}
  }
+ // Accept only a user-selected raster image from Google Images, never a page or local file.
+ String selectedImage(String address)throws IOException{
+  if(address==null||address.isEmpty())return "";
+  byte[] data;
+  if(address.startsWith("data:image/")){
+   int comma=address.indexOf(',');
+   if(comma<0||comma>64||address.length()>12*1024*1024||
+      !address.substring(0,comma).matches("data:image/(png|jpeg|jpg|webp|gif|bmp|x-icon|vnd\\.microsoft\\.icon);base64"))return "";
+   data=Base64.getDecoder().decode(address.substring(comma+1));
+  }else{
+   String url=WebsiteAlias.normalize(address);
+   if(!address.startsWith("https://")||!url.startsWith("https://"))return "";
+   data=fetch(url,8*1024*1024,true);
+  }
+  Bitmap source=decode(data);
+  try{return encode(source);}finally{if(source!=null)source.recycle();}
+ }
  private Map<String,WebsiteIconCandidate> discover(String page,boolean searchTemplate){
   if(searchTemplate)template=WebsiteAlias.preset(page);
   String base=page.replaceFirst("^http:","https:");

@@ -16,6 +16,7 @@ class WebsiteCheck {
   assert WebsiteAlias.iconQuery(" IMDb ").equals("IMDb icon");
   assert WebsiteAlias.iconQuery("A & B").equals("A & B icon");
   assert WebsiteAlias.iconQuery("  ").isEmpty();
+  assert WebsiteAlias.googleImages(" A & B ").equals("https://www.google.com/search?udm=2&tbm=isch&q=A%20%26%20B%20icon");
   String form="<form action='find' METHOD=get><input type='hidden' name='lang' value='en'>"+
     "<input type='hidden' name='secret' value='xyz'><input type=search name=terms></form>";
   String link=WebsiteAlias.form(page,form);
