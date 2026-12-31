@@ -8,6 +8,10 @@ Index Launcher organizes your favorite apps and contacts by letter, so you can g
 
 > The screenshots and features below illustrate the current release (1.79).
 
+## Watch the Index Launcher brand film
+
+<p align="center"><a href="docs/launch-film/Index-Launcher-Brand-Launch-Film.mp4"><img src="docs/launch-film/launch-film-cover.jpg" width="300" alt="Watch the narrated Index Launcher launch film"></a><br><strong><a href="docs/launch-film/Index-Launcher-Brand-Launch-Film.mp4">Watch the full 58-second brand launch film</a></strong></p>
+
 ## Key features
 
 1. **🔤 A–Z Favorites** — Tap a letter for favorite apps, tap the same letter again for favorite contacts, or hold the selected letter to edit. Green and blue dots show where favorites are saved.
@@ -24,25 +28,25 @@ Index Launcher organizes your favorite apps and contacts by letter, so you can g
 
 <table>
 <tr>
-<td width="33%"><a href="https://github.com/jayflyhigh/Index-Launcher/blob/e4f1c03c78e428c4bf9f08108dfd745ecb19a1ea/docs/screenshots/01-az-favorites.jpg"><img width="100%" src="https://raw.githubusercontent.com/jayflyhigh/Index-Launcher/e4f1c03c78e428c4bf9f08108dfd745ecb19a1ea/docs/screenshots/01-az-favorites.jpg" alt="A–Z Favorites promotional preview"></a></td>
-<td width="33%"><a href="https://github.com/jayflyhigh/Index-Launcher/blob/e4f1c03c78e428c4bf9f08108dfd745ecb19a1ea/docs/screenshots/02-smart-search.jpg"><img width="100%" src="https://raw.githubusercontent.com/jayflyhigh/Index-Launcher/e4f1c03c78e428c4bf9f08108dfd745ecb19a1ea/docs/screenshots/02-smart-search.jpg" alt="Smart Search promotional preview"></a></td>
-<td width="33%"><a href="https://github.com/jayflyhigh/Index-Launcher/blob/e4f1c03c78e428c4bf9f08108dfd745ecb19a1ea/docs/screenshots/03-lookup.jpg"><img width="100%" src="https://raw.githubusercontent.com/jayflyhigh/Index-Launcher/e4f1c03c78e428c4bf9f08108dfd745ecb19a1ea/docs/screenshots/03-lookup.jpg" alt="Lookup promotional preview"></a></td>
+<td width="33%"><a href="docs/launch-film/01-edit-favorites.jpg"><img width="100%" src="docs/launch-film/01-edit-favorites.jpg" alt="Edit favorites"></a></td>
+<td width="33%"><a href="docs/launch-film/02-tap-for-apps.jpg"><img width="100%" src="docs/launch-film/02-tap-for-apps.jpg" alt="Tap a letter for favorite apps"></a></td>
+<td width="33%"><a href="docs/launch-film/03-tap-again-for-contacts.jpg"><img width="100%" src="docs/launch-film/03-tap-again-for-contacts.jpg" alt="Tap the same letter again for contacts"></a></td>
 </tr>
 <tr>
-<td width="33%"><a href="https://github.com/jayflyhigh/Index-Launcher/blob/e4f1c03c78e428c4bf9f08108dfd745ecb19a1ea/docs/screenshots/04-quick-app-actions.jpg"><img width="100%" src="https://raw.githubusercontent.com/jayflyhigh/Index-Launcher/e4f1c03c78e428c4bf9f08108dfd745ecb19a1ea/docs/screenshots/04-quick-app-actions.jpg" alt="Quick App Actions promotional preview"></a></td>
-<td width="33%"><a href="https://github.com/jayflyhigh/Index-Launcher/blob/e4f1c03c78e428c4bf9f08108dfd745ecb19a1ea/docs/screenshots/05-quick-contact-actions.jpg"><img width="100%" src="https://raw.githubusercontent.com/jayflyhigh/Index-Launcher/e4f1c03c78e428c4bf9f08108dfd745ecb19a1ea/docs/screenshots/05-quick-contact-actions.jpg" alt="Quick Contact Actions promotional preview"></a></td>
-<td width="33%"><a href="https://github.com/jayflyhigh/Index-Launcher/blob/e4f1c03c78e428c4bf9f08108dfd745ecb19a1ea/docs/screenshots/06-edit-empty-favorites.jpg"><img width="100%" src="https://raw.githubusercontent.com/jayflyhigh/Index-Launcher/e4f1c03c78e428c4bf9f08108dfd745ecb19a1ea/docs/screenshots/06-edit-empty-favorites.jpg" alt="Edit Empty Favorites promotional preview"></a></td>
+<td width="33%"><a href="docs/launch-film/04-glide-to-launch.jpg"><img width="100%" src="docs/launch-film/04-glide-to-launch.jpg" alt="Hold, glide and release"></a></td>
+<td width="33%"><a href="docs/launch-film/05-instant-search.jpg"><img width="100%" src="docs/launch-film/05-instant-search.jpg" alt="Instant search"></a></td>
+<td width="33%"><a href="docs/launch-film/06-lookup.jpg"><img width="100%" src="docs/launch-film/06-lookup.jpg" alt="Lookup searches inside apps and websites"></a></td>
 </tr>
 <tr>
-<td width="33%"><a href="https://github.com/jayflyhigh/Index-Launcher/blob/e4f1c03c78e428c4bf9f08108dfd745ecb19a1ea/docs/screenshots/07-glide-to-launch.jpg"><img width="100%" src="https://raw.githubusercontent.com/jayflyhigh/Index-Launcher/e4f1c03c78e428c4bf9f08108dfd745ecb19a1ea/docs/screenshots/07-glide-to-launch.jpg" alt="Glide to Launch promotional preview"></a></td>
-<td width="33%"><a href="https://github.com/jayflyhigh/Index-Launcher/blob/e4f1c03c78e428c4bf9f08108dfd745ecb19a1ea/docs/screenshots/08-at-a-glance.jpg"><img width="100%" src="https://raw.githubusercontent.com/jayflyhigh/Index-Launcher/e4f1c03c78e428c4bf9f08108dfd745ecb19a1ea/docs/screenshots/08-at-a-glance.jpg" alt="At a glance promotional preview"></a></td>
-<td width="33%"><a href="https://github.com/jayflyhigh/Index-Launcher/blob/e4f1c03c78e428c4bf9f08108dfd745ecb19a1ea/docs/screenshots/09-backup-restore.jpg"><img width="100%" src="https://raw.githubusercontent.com/jayflyhigh/Index-Launcher/e4f1c03c78e428c4bf9f08108dfd745ecb19a1ea/docs/screenshots/09-backup-restore.jpg" alt="Backup & Restore promotional preview"></a></td>
+<td width="33%"><a href="docs/launch-film/07-app-actions.jpg"><img width="100%" src="docs/launch-film/07-app-actions.jpg" alt="Quick app actions"></a></td>
+<td width="33%"><a href="docs/launch-film/08-contact-actions.jpg"><img width="100%" src="docs/launch-film/08-contact-actions.jpg" alt="Quick contact actions"></a></td>
+<td width="33%"><a href="docs/launch-film/09-notification-stack.jpg"><img width="100%" src="docs/launch-film/09-notification-stack.jpg" alt="At a glance notification stack"></a></td>
 </tr>
 </table>
 
-<p align="center"><a href="https://github.com/jayflyhigh/Index-Launcher/blob/e4f1c03c78e428c4bf9f08108dfd745ecb19a1ea/docs/screenshots/10-more-features-coming-soon.jpg"><img width="33%" src="https://raw.githubusercontent.com/jayflyhigh/Index-Launcher/e4f1c03c78e428c4bf9f08108dfd745ecb19a1ea/docs/screenshots/10-more-features-coming-soon.jpg" alt="More features coming soon! Index Launcher promotional teaser"></a></p>
+<p align="center"><a href="docs/launch-film/10-more-features.jpg"><img width="33%" src="docs/launch-film/10-more-features.jpg" alt="More features coming soon"></a></p>
 
-*Green-and-blue promotional illustrations featuring Switch, the Index Launcher mascot. These are not literal device captures. Select a preview to open it.*
+*Promotional frames from the narrated Index Launcher brand film, presented in the same order as the video. These illustrations feature Switch, the Index Launcher mascot, and are not literal device captures. Select a preview to open it.*
 
 ## At a glance in 1.79
 
