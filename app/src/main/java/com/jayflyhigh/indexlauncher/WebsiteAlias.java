@@ -58,6 +58,12 @@ final class WebsiteAlias {
   String trimmed=name.trim();
   return trimmed.isEmpty()?"":trimmed+" icon";
  }
+ static String googleImages(String name){
+  return googleImageSearch(iconQuery(name));
+ }
+ static String googleImageSearch(String query){
+  return AliasSearch.expand("https://www.google.com/search?udm=2&tbm=isch&q={query}",query);
+ }
  static String preset(String page){
   String host=host(page);
   if(host.equals("google.com")){

@@ -16,6 +16,9 @@ class WebsiteCheck {
   assert WebsiteAlias.iconQuery(" IMDb ").equals("IMDb icon");
   assert WebsiteAlias.iconQuery("A & B").equals("A & B icon");
   assert WebsiteAlias.iconQuery("  ").isEmpty();
+  assert WebsiteAlias.googleImages(" A & B ").equals("https://www.google.com/search?udm=2&tbm=isch&q=A%20%26%20B%20icon");
+  assert WebsiteAlias.googleImageSearch("YouTube red logo & PNG").endsWith("q=YouTube%20red%20logo%20%26%20PNG");
+  assert WebsiteAlias.googleImageSearch("icon").endsWith("q=icon");
   String form="<form action='find' METHOD=get><input type='hidden' name='lang' value='en'>"+
     "<input type='hidden' name='secret' value='xyz'><input type=search name=terms></form>";
   String link=WebsiteAlias.form(page,form);
@@ -52,6 +55,19 @@ class WebsiteCheck {
   assert WebsiteIconCandidate.sourceQuality(null)==0;
   List<String> fallback=WebsiteIconCandidate.fallbackUrls("https://www.example.com/private/path?q=secret#fragment");
   assert fallback.size()==2;
+  List<String> picker=WebsiteIconCandidate.pickerUrls("https://www.example.com/path?private=1");
+  assert picker.size()==4&&picker.get(2).equals("https://www.google.com/s2/favicons?domain=www.example.com&sz=256");
+  assert picker.get(3).equals("https://icons.duckduckgo.com/ip3/www.example.com.ico");
+  assert WebsiteIconCandidate.logoTitle("File:Rotten Tomatoes logo.svg","Rotten Tomatoes");
+  assert WebsiteIconCandidate.logoTitle("File:Reddit Icon.svg","Reddit");
+  assert !WebsiteIconCandidate.logoTitle("File:Reddit office photo.jpg","Reddit");
+  assert !WebsiteIconCandidate.logoTitle("File:Example logo.svg","X");
+  assert WebsiteIconCandidate.logoTitle("File:X logo.svg","X");
+  assert WebsiteIconCandidate.commonsQuery("YouTube",12).contains("gsroffset=12");
+  assert WebsiteIconCandidate.commonsQuery("YouTube",12).contains("gsrnamespace=6");
+  assert WebsiteIconCandidate.publicDomain("CC0 1.0");
+  assert WebsiteIconCandidate.publicDomain("Public domain");
+  assert !WebsiteIconCandidate.publicDomain("CC BY-SA 4.0");
   assert fallback.get(0).equals("https://icon.horse/icon/www.example.com/256/png?fallback=404");
   assert fallback.get(1).equals("https://a.favicon.im/www.example.com?larger=true&throw-error-on-404=true");
   for(String privatePage:new String[]{"https://localhost","https://192.168.0.1","https://intranet.local",
@@ -60,6 +76,31 @@ class WebsiteCheck {
   assert WebsiteAlias.decode(page+"\tExample\t"+link+"\tSGk=").manualIcon;
   assert WebsiteAlias.decode(new WebsiteAlias(page,"Example",link,"SGk=",true).encode()).manualIcon;
   assert !WebsiteAlias.decode(new WebsiteAlias(page,"Example",link,"SGk=",false).encode()).manualIcon;
+  // Same artwork at different sizes should keep the higher-quality option.
+  int[] blue=new int[WebsiteIconChoice.SAMPLE*WebsiteIconChoice.SAMPLE];
+  int[] nearBlue=blue.clone(),green=blue.clone(),clearBlue=blue.clone(),clearGreen=blue.clone();
+  Arrays.fill(blue,0xff135bcd);Arrays.fill(nearBlue,0xff145ace);Arrays.fill(green,0xff15b538);
+  Arrays.fill(clearBlue,0x00135bcd);Arrays.fill(clearGreen,0x0015b538);
+  for(int i=0;i<32;i++){clearBlue[i]=0xff135bcd;clearGreen[i]=0xff135bcd;}
+  List<WebsiteIconChoice> choices=new ArrayList<>();
+  WebsiteIconChoice small=new WebsiteIconChoice("small",32,32,blue);
+  WebsiteIconChoice hd=new WebsiteIconChoice("large",256,256,nearBlue);
+  WebsiteIconChoice other=new WebsiteIconChoice("other",128,128,green);
+  assert WebsiteIconChoice.merge(choices,small);
+  assert WebsiteIconChoice.merge(choices,other);
+  assert WebsiteIconChoice.merge(choices,hd);
+  assert choices.size()==2&&choices.get(0)==hd&&choices.get(1)==other;
+  assert !WebsiteIconChoice.merge(choices,small);
+  assert !WebsiteIconChoice.merge(choices,new WebsiteIconChoice("identical",256,256,blue));
+  assert hd.resolution().equals("256 × 256");
+  assert new WebsiteIconChoice("transparentA",64,64,clearBlue).sameArt(
+   new WebsiteIconChoice("transparentB",64,64,clearGreen));
+  assert !new WebsiteIconChoice("wide",256,64,blue).sameArt(hd);
+  for(int i=0;i<40;i++){
+   int[] sig=new int[blue.length];Arrays.fill(sig,0xff000000|(i*4<<16)|((i%5)*50<<8)|((i%3)*80));
+   WebsiteIconChoice.merge(choices,new WebsiteIconChoice("choice"+i,96,96,sig));
+  }
+  assert choices.size()<=WebsiteIconChoice.LIMIT;
   int[] dots=new int[GridSpec.COUNT];
   assert PanelState.aliasMatches(dots,4,-1);
   assert !PanelState.aliasMatches(dots,7,4);

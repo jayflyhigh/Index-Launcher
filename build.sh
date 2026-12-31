@@ -10,7 +10,7 @@ work=$(mktemp -d "$out/work.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/classes" "$work/tests"
 compile() { java -m jdk.compiler/com.sun.tools.javac.Main -encoding UTF-8 "$@"; }
-compile -d "$work/tests" "$code"/{GridSpec,GlancePolicy,SearchOrder,BatteryLevel,Pull,PanelState,AliasSearch,WebsiteAlias,WebsiteIconCandidate,LauncherBackup}.java tests/*.java
+compile -d "$work/tests" "$code"/{GridSpec,GlancePolicy,SearchOrder,BatteryLevel,Pull,PanelState,AliasSearch,WebsiteAlias,WebsiteIconCandidate,WebsiteIconChoice,LauncherBackup}.java tests/*.java
 for test in BatteryCheck Check PullCheck SearchCheck PanelCheck BackupCheck AliasCheck WebsiteCheck GlanceCheck; do
   java -ea -cp "$work/tests" "com.jayflyhigh.indexlauncher.$test"
 done

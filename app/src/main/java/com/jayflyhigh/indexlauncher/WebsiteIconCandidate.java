@@ -1,6 +1,9 @@
 package com.jayflyhigh.indexlauncher;
 
 import java.net.URI;
+import java.net.URLEncoder;
+import java.io.UnsupportedEncodingException;
+import java.text.Normalizer;
 import java.util.*;
 import java.util.regex.*;
 
@@ -65,6 +68,51 @@ final class WebsiteIconCandidate {
   if(host.isEmpty())return Collections.emptyList();
   return Arrays.asList("https://icon.horse/icon/"+host+"/256/png?fallback=404",
    "https://a.favicon.im/"+host+"?larger=true&throw-error-on-404=true");
+ }
+ // The manual picker has additional sources; automatic single-icon lookup
+ // stays conservative and does not send broad image-search requests.
+ static List<String> pickerUrls(String page){
+  String host=fallbackDomain(page);
+  if(host.isEmpty())return Collections.emptyList();
+  List<String> urls=new ArrayList<>(fallbackUrls(page));
+  urls.add("https://www.google.com/s2/favicons?domain="+host+"&sz=256");
+  urls.add("https://icons.duckduckgo.com/ip3/"+host+".ico");
+  return urls;
+ }
+ static String pickerSource(int index){
+  return new String[]{"Icon Horse","Favicon.im","Google","DuckDuckGo"}[index];
+ }
+ static String brandQuery(String name){
+  String safe=name.replaceAll("[^\\p{L}\\p{N} ._-]"," ").trim().replaceAll("\\s+"," ");
+  return safe.length()>80?safe.substring(0,80).trim():safe;
+ }
+ private static String compact(String name){
+  return Normalizer.normalize(name,Normalizer.Form.NFKD).toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]","");
+ }
+ static boolean logoTitle(String title,String brand){
+  String name=compact(brand),file=compact(title);
+  if(name.isEmpty()||!(file.contains("logo")||file.contains("icon")||file.contains("wordmark")||file.contains("emblem")))return false;
+  if(name.length()>=3)return file.contains(name);
+  return Pattern.compile("(?iu)(?<![\\p{L}\\p{N}])"+Pattern.quote(brand.trim())+"(?![\\p{L}\\p{N}])").matcher(title).find();
+ }
+ static String commonsQuery(String brand,int offset){
+  String name=brandQuery(brand);
+  if(name.isEmpty())return "";
+  String search="intitle:\""+name+"\" (logo OR icon OR wordmark OR emblem)";
+  try{
+   return "https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2"+
+    "&generator=search&gsrnamespace=6&gsrlimit=12&gsroffset="+Math.max(0,offset)+"&gsrsearch="+URLEncoder.encode(search,"UTF-8")+
+    "&prop=imageinfo&iiprop=url%7Cmime%7Csize%7Cextmetadata&iiurlwidth=256"+
+    "&iiextmetadatafilter=LicenseShortName%7CAttributionRequired";
+  }catch(UnsupportedEncodingException impossible){throw new AssertionError(impossible);}
+ }
+ static boolean publicDomain(String license){
+  String value=license.trim().toLowerCase(Locale.ROOT);
+  return value.contains("public domain")||value.startsWith("cc0")||value.equals("pdm")||value.equals("pd");
+ }
+ static boolean logoAsset(String value){
+  String v=value.toLowerCase(Locale.ROOT);
+  return v.matches(".*(?:logo|icon|favicon|wordmark|brandmark).*");
  }
  // Icon Horse can rasterize a real vector logo but also resize small bitmaps.
  // Its source-size header lets us reject a placeholder or a fake HD upscale.
