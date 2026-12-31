@@ -7,17 +7,19 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.regex.*;
 import javax.net.ssl.HttpsURLConnection;
+import org.json.*;
 
 /** Runs only when the user adds or explicitly refreshes a website. */
 final class WebsiteLookup {
  String template="",icon="";
- private final long deadline=android.os.SystemClock.elapsedRealtime()+10000;
+ private final long deadline=android.os.SystemClock.elapsedRealtime()+18000;
  private int remaining()throws IOException{
   long ms=deadline-android.os.SystemClock.elapsedRealtime();
   if(ms<=0||Thread.currentThread().isInterrupted())throw new InterruptedIOException();
   return (int)Math.min(ms,3200);
  }
- private byte[] fetch(String page,int limit)throws IOException{
+ private String fetchedPage;
+ private byte[] fetch(String page,int limit,boolean asset)throws IOException{
   for(int i=0;i<4;i++){
    if(!page.startsWith("https://"))throw new IOException();
    URL url=new URL(page);
@@ -35,9 +37,10 @@ final class WebsiteLookup {
     if(status>=300&&status<400){
      String location=c.getHeaderField("Location");
      if(location==null)throw new IOException();
-     page=WebsiteAlias.resolve(page,location);continue;
+     page=asset?WebsiteIconCandidate.resolve(page,location):WebsiteAlias.resolve(page,location);continue;
     }
     if(status!=200)throw new IOException();
+    fetchedPage=page;
     try(InputStream in=c.getInputStream()){return read(in,limit);}
    }finally{c.disconnect();}
   }
@@ -55,57 +58,122 @@ final class WebsiteLookup {
   }
   return out.toByteArray();
  }
- static Bitmap decode(byte[] data){
+ private static Bitmap raster(byte[] data){
   BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;
   BitmapFactory.decodeByteArray(data,0,data.length,o);
-  if(o.outWidth<1||o.outHeight<1||o.outWidth>32768||o.outHeight>32768)return null;
+  if(o.outWidth<1||o.outHeight<1||o.outWidth>16384||o.outHeight>16384)return null;
   o.inSampleSize=1;
-  while(Math.max(o.outWidth,o.outHeight)/o.inSampleSize>256)o.inSampleSize*=2;
+  while(Math.max(o.outWidth,o.outHeight)/o.inSampleSize>512)o.inSampleSize*=2;
   o.inJustDecodeBounds=false;
+  o.inPreferredConfig=Bitmap.Config.ARGB_8888;
   return BitmapFactory.decodeByteArray(data,0,data.length,o);
+ }
+ private static long uint(byte[] data,int i){
+  return (data[i]&255L)|((data[i+1]&255L)<<8)|((data[i+2]&255L)<<16)|((data[i+3]&255L)<<24);
+ }
+ static Bitmap decode(byte[] data){
+  // Modern multi-resolution ICO files often embed a full 256px PNG.
+  // Decode their individual images, rather than accepting a tiny first frame.
+  Bitmap best=raster(data);
+  if(data.length>=6&&data[0]==0&&data[1]==0&&data[2]==1&&data[3]==0){
+   int count=(data[4]&255)|((data[5]&255)<<8);
+   for(int i=0;i<Math.min(64,count)&&6+i*16+16<=data.length;i++){
+    int entry=6+i*16;
+    long length=uint(data,entry+8),offset=uint(data,entry+12);
+    if(length<8||offset<6L+count*16L||offset+length>data.length)continue;
+    if((data[(int)offset]&255)!=137||data[(int)offset+1]!=80||data[(int)offset+2]!=78||data[(int)offset+3]!=71)continue;
+    Bitmap frame=raster(Arrays.copyOfRange(data,(int)offset,(int)(offset+length)));
+    if(quality(frame)>quality(best)){if(best!=null)best.recycle();best=frame;}
+    else if(frame!=null)frame.recycle();
+   }
+  }
+  return best;
+ }
+ private static int quality(Bitmap bitmap){
+  return bitmap==null?0:WebsiteIconCandidate.quality(bitmap.getWidth(),bitmap.getHeight());
  }
  static Bitmap bitmap(String icon){
   if(icon.isEmpty())return null;
   try{return decode(Base64.getDecoder().decode(icon));}catch(RuntimeException ignored){return null;}
  }
- private static String encode(byte[] data){
-  Bitmap source=decode(data);
+ static int quality(String icon){
+  Bitmap b=bitmap(icon);int score=quality(b);if(b!=null)b.recycle();return score;
+ }
+ private static String encode(Bitmap source){
   if(source==null)return "";
   int w=source.getWidth(),h=source.getHeight();
-  float scale=Math.min(1f,96f/Math.max(w,h));
-  Bitmap small=Bitmap.createScaledBitmap(source,Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale)),true);
-  ByteArrayOutputStream out=new ByteArrayOutputStream();
-  if(!small.compress(Bitmap.CompressFormat.WEBP,92,out)||out.size()>30000)return "";
-  return Base64.getEncoder().encodeToString(out.toByteArray());
+  // Preserve transparency and as much real resolution as the existing backup
+  // record permits. Never enlarge small icons or force them into a square.
+  for(int size:new int[]{256,192,160,128,96}){
+   float scale=Math.min(1f,(float)size/Math.max(w,h));
+   Bitmap scaled=Bitmap.createScaledBitmap(source,Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale)),true);
+   try{
+    ByteArrayOutputStream out=new ByteArrayOutputStream();
+    if(scaled.compress(Bitmap.CompressFormat.PNG,100,out)&&out.size()<=30000)
+     return Base64.getEncoder().encodeToString(out.toByteArray());
+    for(int q:new int[]{100,95,90}){
+     out.reset();
+     Bitmap.CompressFormat format=q==100&&android.os.Build.VERSION.SDK_INT>=30?
+      Bitmap.CompressFormat.WEBP_LOSSLESS:Bitmap.CompressFormat.WEBP;
+     if(scaled.compress(format,q,out)&&out.size()<=30000)
+      return Base64.getEncoder().encodeToString(out.toByteArray());
+    }
+   }finally{if(scaled!=source)scaled.recycle();}
+  }
+  return "";
  }
- String uploaded(InputStream in)throws IOException{return encode(read(in,12*1024*1024));}
+ String uploaded(InputStream in)throws IOException{
+  Bitmap source=decode(read(in,12*1024*1024));
+  try{return encode(source);}finally{if(source!=null)source.recycle();}
+ }
  void lookup(String page){
   template=WebsiteAlias.preset(page);
   String base=page.replaceFirst("^http:","https:");
-  LinkedHashSet<String> icons=new LinkedHashSet<>();
-  String descriptor="";
+  Map<String,WebsiteIconCandidate> icons=new LinkedHashMap<>();
+  String descriptor="",manifest="";
   try{
-   String html=new String(fetch(base,384*1024),StandardCharsets.UTF_8);
+   String html=new String(fetch(base,384*1024,false),StandardCharsets.UTF_8);
+   base=fetchedPage;
    Matcher tags=Pattern.compile("(?is)<link\\b[^>]{1,4096}>").matcher(html);
    while(tags.find()){
     String tag=tags.group(),rel=WebsiteAlias.attr(tag,"rel").toLowerCase(Locale.ROOT);
     String href=WebsiteAlias.attr(tag,"href");
     if(href.isEmpty())continue;
-    String url=WebsiteAlias.resolve(base,href);
-    if(url.isEmpty())continue;
-    if(rel.equals("search")&&WebsiteAlias.attr(tag,"type").contains("opensearchdescription"))descriptor=url;
-    if((rel.equals("icon")||rel.equals("shortcut icon")||rel.equals("apple-touch-icon"))&&
-       !url.endsWith(".svg")&&icons.size()<3)icons.add(url);
+    if(rel.equals("search")&&WebsiteAlias.attr(tag,"type").contains("opensearchdescription"))
+     descriptor=WebsiteAlias.resolve(base,href);
+    if(rel.equals("manifest")&&manifest.isEmpty())manifest=WebsiteIconCandidate.resolve(base,href);
+    WebsiteIconCandidate.fromLink(icons,base,tag);
    }
    if(template.isEmpty())template=WebsiteAlias.form(base,html);
    if(template.isEmpty()&&!descriptor.isEmpty())
-    template=WebsiteAlias.openSearch(base,new String(fetch(descriptor,65536),StandardCharsets.UTF_8));
+    template=WebsiteAlias.openSearch(base,new String(fetch(descriptor,65536,false),StandardCharsets.UTF_8));
   }catch(IOException|RuntimeException ignored){}
-  icons.add(WebsiteAlias.resolve(base,"/favicon.ico"));
-  icons.add(WebsiteAlias.resolve(base,"/apple-touch-icon.png"));
-  for(String url:icons)try{
-   icon=encode(fetch(url,512*1024));
-   if(!icon.isEmpty())break;
-  }catch(IOException|RuntimeException ignored){}
+  if(!manifest.isEmpty())try{
+   JSONObject json=new JSONObject(new String(fetch(manifest,128*1024,true),StandardCharsets.UTF_8));
+   String manifestBase=fetchedPage;
+   JSONArray list=json.optJSONArray("icons");
+   if(list!=null)for(int i=0;i<Math.min(40,list.length());i++){
+    JSONObject item=list.optJSONObject(i);if(item==null)continue;
+    String purpose=item.optString("purpose","any");
+    if(!Arrays.asList(purpose.split("\\s+")).contains("any"))continue;
+    WebsiteIconCandidate.add(icons,manifestBase,item.optString("src"),item.optString("sizes"),item.optString("type"),128);
+   }
+  }catch(IOException|RuntimeException|JSONException ignored){}
+  WebsiteIconCandidate.add(icons,base,"/apple-touch-icon.png","","",144);
+  WebsiteIconCandidate.add(icons,base,"/favicon.ico","","",16);
+  Bitmap best=null;
+  int attempts=0;
+  try{
+   for(WebsiteIconCandidate candidate:WebsiteIconCandidate.ranked(icons)){
+    if(attempts++>=10||quality(best)>=WebsiteIconCandidate.TARGET)break;
+    try{
+     remaining();
+     Bitmap current=decode(fetch(candidate.url,2*1024*1024,true));
+     if(quality(current)>quality(best)){if(best!=null)best.recycle();best=current;}
+     else if(current!=null)current.recycle();
+    }catch(IOException|RuntimeException ignored){}
+   }
+   icon=encode(best);
+  }finally{if(best!=null)best.recycle();}
  }
 }

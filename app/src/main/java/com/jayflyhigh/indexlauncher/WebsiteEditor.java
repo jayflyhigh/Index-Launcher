@@ -18,7 +18,7 @@ final class WebsiteEditor {
  private final Home.Entry existing;
  private final LinearLayout body,details;
  private final EditText address,name,url;
- private final TextView status,lookup,reset,save,upload;
+ private final TextView status,lookup,reset,save,upload,refreshIcon;
  private final ImageView image;
  private String page="",suggestion="",icon="";
  private int revision,iconRevision;
@@ -60,6 +60,8 @@ final class WebsiteEditor {
    catch(ActivityNotFoundException|SecurityException error){home.toast("Cannot open the image picker");}
   });
   home.grow(iconLine,upload);details.addView(iconLine,-1,dp(52));
+  refreshIcon=home.action("Find HD icon",v->find(true));
+  details.addView(refreshIcon,-1,dp(46));refreshIcon.setVisibility(GONE);
   details.addView(home.text("Website name",17,home.WHITE),-1,dp(46));
   name=input("Website name",false);name.setFilters(new InputFilter[]{new InputFilter.LengthFilter(120)});
   details.addView(name,-1,dp(52));
@@ -75,7 +77,8 @@ final class WebsiteEditor {
   if(existing!=null){
    WebsiteAlias site=existing.website;
    page=site.page;address.setText(page);name.setText(site.name);url.setText(site.template);
-   icon=site.icon;manualIcon=!icon.isEmpty();home.bindAppIcon(image,existing);
+   icon=site.icon;manualIcon=site.manualIcon;home.bindAppIcon(image,existing);
+   refreshIcon.setVisibility(manualIcon?VISIBLE:GONE);
    suggestion=WebsiteAlias.preset(page);
    lookup.setText("Check website again");
    status.setText("Your saved search URL stays in place unless you edit it or choose Use default.");
@@ -89,7 +92,7 @@ final class WebsiteEditor {
    public void beforeTextChanged(CharSequence s,int a,int b,int c){}
    public void onTextChanged(CharSequence s,int a,int b,int c){}
    public void afterTextChanged(Editable s){
-    revision++;lookup.setEnabled(true);visible(false);lookup.setText("Continue");
+    revision++;lookup.setEnabled(true);refreshIcon.setEnabled(true);visible(false);lookup.setText("Continue");
     status.setText("Continue to check this website.");
    }
   });
@@ -99,14 +102,15 @@ final class WebsiteEditor {
  }
  private void urlDefault(){url.setText(suggestion);url.setSelection(url.length());}
  private boolean active(){return !home.isDestroyed()&&home.aliasPage==owner&&owner.websiteEditor==this;}
- private void find(){
+ private void find(){find(false);}
+ private void find(boolean replaceManual){
   String next=WebsiteAlias.normalize(address.getText().toString());
   if(next.isEmpty()){address.setError("Enter a website address, for example reddit.com");return;}
   home.getSystemService(InputMethodManager.class).hideSoftInputFromWindow(address.getWindowToken(),0);
   boolean changed=!page.equals(next);
   page=next;
   if(changed){
-   iconRevision++;manualIcon=false;icon="";name.setText(WebsiteAlias.label(page));
+   iconRevision++;manualIcon=false;icon="";refreshIcon.setVisibility(GONE);name.setText(WebsiteAlias.label(page));
    image.setImageResource(android.R.drawable.ic_menu_compass);url.setText("");
   }
   suggestion=WebsiteAlias.preset(page);
@@ -114,8 +118,8 @@ final class WebsiteEditor {
   reset.setVisibility(suggestion.isEmpty()?GONE:VISIBLE);
   visible(true);lookup.setText("Check website again");
   status.setText("Checking for a search URL and icon… You can also enter your own.");
-  int token=++revision;
-  lookup.setEnabled(false);
+  int token=++revision,iconToken=iconRevision;
+  lookup.setEnabled(false);refreshIcon.setEnabled(false);
   home.sites.execute(()->{
    WebsiteLookup result=new WebsiteLookup();result.lookup(next);
    Bitmap bitmap=WebsiteLookup.bitmap(result.icon);
@@ -126,7 +130,8 @@ final class WebsiteEditor {
     if(savedKey!=null){
      if(bitmap!=null&&savedRecord.equals(home.prefs.getString(savedKey,null))){
       WebsiteAlias previous=WebsiteAlias.decode(savedRecord);
-      if(previous!=null&&previous.icon.isEmpty()){
+      if(previous!=null&&iconToken==iconRevision&&(!previous.manualIcon||replaceManual)&&
+       WebsiteLookup.quality(result.icon)>WebsiteLookup.quality(previous.icon)){
        WebsiteAlias updated=new WebsiteAlias(previous.page,previous.name,previous.template,result.icon);
        home.prefs.edit().putString(savedKey,updated.encode()).apply();
        home.load();
@@ -135,13 +140,17 @@ final class WebsiteEditor {
      return;
     }
     if(!active())return;
-    lookup.setEnabled(true);
+    lookup.setEnabled(true);refreshIcon.setEnabled(true);
     suggestion=result.template;
     reset.setVisibility(suggestion.isEmpty()?GONE:VISIBLE);
     if(url.length()==0&&!suggestion.isEmpty())urlDefault();
-    if(bitmap!=null&&!manualIcon){icon=result.icon;image.setImageBitmap(bitmap);}
+    boolean improved=bitmap!=null&&iconToken==iconRevision&&(!manualIcon||replaceManual)&&
+      WebsiteLookup.quality(result.icon)>WebsiteLookup.quality(icon);
+    if(improved){
+     icon=result.icon;manualIcon=false;refreshIcon.setVisibility(GONE);image.setImageBitmap(bitmap);
+    }
     status.setText((suggestion.isEmpty()?"No default found. Enter the search URL.":"Default available. Review or edit the search URL.")+
-     (icon.isEmpty()?" No icon found. You can upload one.":""));
+     (icon.isEmpty()?" No icon found. You can upload one.":replaceManual&&!improved?" No sharper icon found; kept your current icon.":""));
    });
   });
  }
@@ -160,7 +169,7 @@ final class WebsiteEditor {
     upload.setEnabled(true);save.setEnabled(true);upload.setText("Upload icon");
     if(token!=iconRevision)return;
     if(bitmap==null){home.toast("Cannot read this image. Try a PNG or JPEG.");return;}
-    manualIcon=true;icon=encoded;image.setImageBitmap(bitmap);
+    manualIcon=true;icon=encoded;refreshIcon.setVisibility(VISIBLE);image.setImageBitmap(bitmap);
    });
   });
  }
@@ -169,7 +178,7 @@ final class WebsiteEditor {
   if(label.isEmpty()){name.requestFocus();name.setError("Enter a website name");return;}
   if(!WebsiteAlias.validSearch(link)){url.requestFocus();url.setError("Enter an HTTP or HTTPS search URL with {query}");return;}
   String id=existing==null?WebsiteAlias.PREFIX+UUID.randomUUID():existing.id;
-  WebsiteAlias record=new WebsiteAlias(page,label,link,icon);
+  WebsiteAlias record=new WebsiteAlias(page,label,link,icon,manualIcon);
   if(WebsiteAlias.decode(record.encode())==null){home.toast("Check your website details");return;}
   savedKey=id;savedRecord=record.encode();
   owner.save(id,savedRecord);
