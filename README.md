@@ -6,13 +6,42 @@ Index Launcher organizes your favorite apps and contacts by letter, so you can g
 
 [Download Index Launcher 1.79](https://github.com/jayflyhigh/Index-Launcher/releases/download/v1.79/Index-Launcher-1.79.apk) · [Release notes](https://github.com/jayflyhigh/Index-Launcher/releases/tag/v1.79)
 
-> The screenshots and features below illustrate the current release (1.79).
-
 ## Watch the Index Launcher brand film
 
-https://github.com/user-attachments/assets/f86092a5-97ff-465a-bf10-195ba46b40e7
+https://github.com/user-attachments/assets/9e61f38b-bb77-4742-b18c-2fb94e900687
 
-[Download the full 58-second MP4](https://github.com/jayflyhigh/Index-Launcher/raw/refs/heads/main/docs/launch-film/Index-Launcher-Brand-Launch-Film.mp4)
+[Download the corrected 48-second MP4](https://github.com/jayflyhigh/Index-Launcher/raw/refs/heads/main/docs/launch-film/Index-Launcher-YouTube-Short-Corrected-Dots.mp4)
+
+## Fast Favorites in action
+
+<table>
+<tr>
+<td width="25%"><a href="docs/launch-film/01-Forget-Folders.jpg"><img width="100%" src="docs/launch-film/01-Forget-Folders.jpg" alt="Folders? Forget Folders!"></a></td>
+<td width="25%"><a href="docs/launch-film/02-Home-and-Favorites.jpg"><img width="100%" src="docs/launch-film/02-Home-and-Favorites.jpg" alt="Your favorites, one letter away"></a></td>
+<td width="25%"><a href="docs/launch-film/03-Edit-Favorites.jpg"><img width="100%" src="docs/launch-film/03-Edit-Favorites.jpg" alt="Hold the search bar to edit favorites"></a></td>
+<td width="25%"><a href="docs/launch-film/04-Favorite-Apps.jpg"><img width="100%" src="docs/launch-film/04-Favorite-Apps.jpg" alt="Tap a letter for favorite apps"></a></td>
+</tr>
+<tr>
+<td width="25%"><a href="docs/launch-film/05-Favorite-Contacts.jpg"><img width="100%" src="docs/launch-film/05-Favorite-Contacts.jpg" alt="Tap again for favorite contacts"></a></td>
+<td width="25%"><a href="docs/launch-film/06-Hold-Glide-Release.jpg"><img width="100%" src="docs/launch-film/06-Hold-Glide-Release.jpg" alt="Hold, glide and release to launch"></a></td>
+<td width="25%"><a href="docs/launch-film/07-Instant-Search.jpg"><img width="100%" src="docs/launch-film/07-Instant-Search.jpg" alt="Instant app and contact search"></a></td>
+<td width="25%"><a href="docs/launch-film/08-Web-Search.jpg"><img width="100%" src="docs/launch-film/08-Web-Search.jpg" alt="Search the web from the bottom bar"></a></td>
+</tr>
+<tr>
+<td width="25%"><a href="docs/launch-film/09-Lookup-Mode.jpg"><img width="100%" src="docs/launch-film/09-Lookup-Mode.jpg" alt="Lookup mode with purple letter indicators"></a></td>
+<td width="25%"><a href="docs/launch-film/10-Scoped-Lookup.jpg"><img width="100%" src="docs/launch-film/10-Scoped-Lookup.jpg" alt="Search inside an app or site"></a></td>
+<td width="25%"><a href="docs/launch-film/11-Add-Lookup.jpg"><img width="100%" src="docs/launch-film/11-Add-Lookup.jpg" alt="Add your own Lookup app or website"></a></td>
+<td width="25%"><a href="docs/launch-film/12-Custom-Lookup.jpg"><img width="100%" src="docs/launch-film/12-Custom-Lookup.jpg" alt="Configure a website search alias"></a></td>
+</tr>
+<tr>
+<td width="25%"><a href="docs/launch-film/13-At-a-Glance.jpg"><img width="100%" src="docs/launch-film/13-At-a-Glance.jpg" alt="At a glance stacked notifications"></a></td>
+<td width="25%"><a href="docs/launch-film/14-Expanded-Notifications.jpg"><img width="100%" src="docs/launch-film/14-Expanded-Notifications.jpg" alt="Expand notification cards"></a></td>
+<td width="25%"><a href="docs/launch-film/15-Dismiss-Notification.jpg"><img width="100%" src="docs/launch-film/15-Dismiss-Notification.jpg" alt="Dismiss individual notifications"></a></td>
+<td width="25%"><a href="docs/launch-film/16-Get-Index.jpg"><img width="100%" src="docs/launch-film/16-Get-Index.jpg" alt="Index Launcher — free on GitHub"></a></td>
+</tr>
+</table>
+
+*16 promotional frames from the corrected video, in the order they appear. These are illustrated previews, not literal device captures. Select a preview to open the full-size image.*
 
 ## Key features
 
@@ -25,30 +54,6 @@ https://github.com/user-attachments/assets/f86092a5-97ff-465a-bf10-195ba46b40e7
 7. **⬆️ Glide to Launch** — Press a letter, slide up to a favorite, then release to open the app or show contact actions.
 8. **🔔 At a glance** — An optional home-screen notification stack shows individual notifications. Expand or collapse the list, view details, and dismiss notifications individually.
 9. **💾 Backup & Restore** — Export your favorites, custom app names, app and website search aliases and compatible launcher settings to a local backup file, then restore them when needed.
-
-## Fast Favorites in action
-
-<table>
-<tr>
-<td width="33%"><a href="docs/launch-film/01-edit-favorites.jpg"><img width="100%" src="docs/launch-film/01-edit-favorites.jpg" alt="Edit favorites"></a></td>
-<td width="33%"><a href="docs/launch-film/02-tap-for-apps.jpg"><img width="100%" src="docs/launch-film/02-tap-for-apps.jpg" alt="Tap a letter for favorite apps"></a></td>
-<td width="33%"><a href="docs/launch-film/03-tap-again-for-contacts.jpg"><img width="100%" src="docs/launch-film/03-tap-again-for-contacts.jpg" alt="Tap the same letter again for contacts"></a></td>
-</tr>
-<tr>
-<td width="33%"><a href="docs/launch-film/04-glide-to-launch.jpg"><img width="100%" src="docs/launch-film/04-glide-to-launch.jpg" alt="Hold, glide and release"></a></td>
-<td width="33%"><a href="docs/launch-film/05-instant-search.jpg"><img width="100%" src="docs/launch-film/05-instant-search.jpg" alt="Instant search"></a></td>
-<td width="33%"><a href="docs/launch-film/06-lookup.jpg"><img width="100%" src="docs/launch-film/06-lookup.jpg" alt="Lookup searches inside apps and websites"></a></td>
-</tr>
-<tr>
-<td width="33%"><a href="docs/launch-film/07-app-actions.jpg"><img width="100%" src="docs/launch-film/07-app-actions.jpg" alt="Quick app actions"></a></td>
-<td width="33%"><a href="docs/launch-film/08-contact-actions.jpg"><img width="100%" src="docs/launch-film/08-contact-actions.jpg" alt="Quick contact actions"></a></td>
-<td width="33%"><a href="docs/launch-film/09-notification-stack.jpg"><img width="100%" src="docs/launch-film/09-notification-stack.jpg" alt="At a glance notification stack"></a></td>
-</tr>
-</table>
-
-<p align="center"><a href="docs/launch-film/10-more-features.jpg"><img width="33%" src="docs/launch-film/10-more-features.jpg" alt="More features coming soon"></a></p>
-
-*Promotional frames from the narrated Index Launcher brand film, presented in the same order as the video. These illustrations feature Switch, the Index Launcher mascot, and are not literal device captures. Select a preview to open it.*
 
 ## At a glance in 1.79
 
