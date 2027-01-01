@@ -1,13 +1,60 @@
 package com.jayflyhigh.indexlauncher;
-import android.app.Activity;
-import android.content.Intent;
-import android.widget.Toast;
 
+import android.app.AlertDialog;
+import android.graphics.*;
+import android.graphics.drawable.Drawable;
+import android.view.View;
+
+/** Attach the wallpaper page directly to the same root container as Lookup Settings. */
 final class PanelImage {
- static void choose(Activity home){
-  try{home.startActivity(new Intent(Intent.ACTION_SET_WALLPAPER));}
-  catch(android.content.ActivityNotFoundException|SecurityException e){
-   Toast.makeText(home,"Choose a wallpaper in Android Settings",Toast.LENGTH_LONG).show();
+ static void choose(Home home){
+  if(home.wallpaperSession!=null)return;
+  Bitmap overlay=null;
+  int originalChildren=home.safe.getChildCount();
+  try{
+   int w=home.safe.getWidth(),h=home.safe.getHeight();
+   overlay=capture(home,w,h);
+   home.wallpaperSession=new WallpaperEditor.Session(home,w,h,overlay,null,null);
+   home.updatePanel();
+  }catch(RuntimeException|OutOfMemoryError error){
+   android.util.Log.e("IndexWallpaper","Unable to open wallpaper editor",error);
+   if(home.wallpaperSession!=null)home.wallpaperSession.close(false);
+   else{
+    if(overlay!=null&&!overlay.isRecycled())overlay.recycle();
+    while(home.safe.getChildCount()>originalChildren)home.safe.removeViewAt(home.safe.getChildCount()-1);
+    home.root.setVisibility(View.VISIBLE);
+    home.root.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+   }
+   // Do not silently route to the system wallpaper menu.
+   home.showDialogWindow(new AlertDialog.Builder(home)
+    .setTitle("Wallpaper editor could not open")
+    .setMessage("Please try again. Error: "+error.getClass().getSimpleName())
+    .setPositiveButton("OK",null).create());
   }
+ }
+ private static Bitmap capture(Home home,int w,int h){
+  if(w<=0||h<=0)return null;
+  float factor=Math.min(1f,2048f/Math.max(w,h));
+  Bitmap overlay=null;
+  try{
+   overlay=Bitmap.createBitmap(Math.max(1,Math.round(w*factor)),Math.max(1,Math.round(h*factor)),Bitmap.Config.ARGB_8888);
+   Canvas c=new Canvas(overlay);c.scale(factor,factor);
+   int left=home.safe.getPaddingLeft(),right=w-home.safe.getPaddingRight();
+   int bottom=h-home.safe.getPaddingBottom();
+   int gap=((android.widget.LinearLayout.LayoutParams)home.keys.getLayoutParams()).bottomMargin;
+   int dockHeight=home.controls.getPaddingTop()+home.keys.getHeight()+gap+home.bar.getHeight()+home.controls.getPaddingBottom();
+   int top=bottom-dockHeight;
+   Drawable shell=home.surfaceDrawable(home.theme.dex()?home.theme.shellColor():0xff202329,22);
+   shell.setBounds(left,top,right,bottom);shell.draw(c);
+   int dx=left+home.controls.getPaddingLeft(),dy=top+home.controls.getPaddingTop();
+   draw(c,home.keys,dx,dy);draw(c,home.bar,dx,dy+home.keys.getHeight()+gap);
+   if(home.clock.getWidth()>0&&home.clock.getHeight()>0)
+    draw(c,home.clock,left,home.safe.getPaddingTop()+home.dp(8));
+   return overlay;
+  }catch(RuntimeException|OutOfMemoryError error){if(overlay!=null)overlay.recycle();return null;}
+ }
+ private static void draw(Canvas c,View v,int x,int y){
+  if(v.getWidth()<=0||v.getHeight()<=0)return;
+  c.save();c.translate(x,y);v.draw(c);c.restore();
  }
 }

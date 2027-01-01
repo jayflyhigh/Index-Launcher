@@ -12,18 +12,49 @@ final class ThemePicker {
  private static final int DARK=0xff202329, LIGHT=0xfff0f0eb;
  private ThemePicker(){}
 
- static void show(Home h){
+ static void show(Home h){show(h,0);}
+ // Root: Default, Glass, Collection. Submenus only display their own choices.
+ private static void show(Home h,int page){
   boolean ink=h.theme.light();
   boolean neo=h.theme.neo();
-  boolean pda=h.theme.pda();
-  int foreground=h.WHITE,muted=h.MUTED,highlight=ink?0xff202020:0xff91edba;
+  boolean pda=h.theme.pda()||h.theme.dex();
+  boolean expressive=h.theme.expressive();
+  int screen=h.getResources().getDisplayMetrics().widthPixels;
+  int dialogWidth=Math.min(h.dp(420),Math.max(1,screen-h.dp(32)));
+  float fontScale=h.getResources().getConfiguration().fontScale;
+  int rowHeight=h.dp(ThemeSpacing.pickerRowHeight(fontScale));
+  int previewWidth=ThemeSpacing.pickerPreviewWidth(dialogWidth,h.dp(78),h.dp(62));
+  int previewHeight=Math.round(previewWidth*.78f);
+  // Account for the actual usable screen rather than the full wallpaper
+  // area, which includes status/navigation bars and display cutouts.
+  int usableHeight=h.safe.getHeight()>0
+    ?h.safe.getHeight()-h.safe.getPaddingTop()-h.safe.getPaddingBottom()
+    :h.getResources().getDisplayMetrics().heightPixels;
+  Rect visible=new Rect();
+  h.getWindow().getDecorView().getWindowVisibleDisplayFrame(visible);
+  if(visible.height()>0)usableHeight=Math.min(usableHeight,visible.height());
+  LauncherTheme[] choices=page==1?LauncherTheme.glassChoices():page==2?LauncherTheme.collectionChoices():new LauncherTheme[]{LauncherTheme.DEFAULT,LauncherTheme.LIQUID_GLASS,LauncherTheme.MATERIAL_EXPRESSIVE};
+  int optionsHeight=h.dp(4)+choices.length*(rowHeight+h.dp(6))+h.dp(12);
+  int fixedHeight=h.dp(12)+h.dp(48)+h.dp(16);
+  int dialogHeight=ThemeSpacing.pickerDialogHeight(usableHeight,h.dp(24),fixedHeight,optionsHeight);
+  int foreground=h.WHITE,muted=h.MUTED,highlight=expressive?0xff65438d:ink?0xff202020:0xff91edba;
   LinearLayout panel=h.box(true);
   panel.setPadding(h.dp(16),h.dp(12),h.dp(16),h.dp(16));
   panel.setBackground(round(h.theme.surface(DARK),h.dp(neo||pda?10:24),neo||pda?h.theme.borderColor():0,neo||pda?h.dp(2):0));
 
   AlertDialog dialog=new AlertDialog.Builder(h).create();
   LinearLayout header=h.box(false);
-  TextView title=h.text("Themes",21,foreground);
+  if(page!=0){
+   TextView back=h.text("‹",28,foreground);back.setGravity(Gravity.CENTER);back.setContentDescription("Back to Themes");
+   h.bg(back,0xff393d43,14);
+   back.setOnClickListener(v->{dialog.dismiss();show(h,0);});
+   LinearLayout.LayoutParams backLp=h.lp(h.dp(44),h.dp(44));backLp.rightMargin=h.dp(10);header.addView(back,backLp);
+   dialog.setOnKeyListener((d,key,event)->{
+    if(key==KeyEvent.KEYCODE_BACK&&event.getAction()==KeyEvent.ACTION_UP){dialog.dismiss();show(h,0);return true;}
+    return key==KeyEvent.KEYCODE_BACK;
+   });
+  }
+  TextView title=h.text(page==1?"Glass":page==2?"Collection":"Themes",21,foreground);
   title.setTypeface(Typeface.DEFAULT_BOLD);
   h.grow(header,title);
   TextView close=h.text("×",26,foreground);
@@ -36,49 +67,61 @@ final class ThemePicker {
 
   ScrollView scroll=new ScrollView(h);
   scroll.setFillViewport(false);
-  scroll.setVerticalScrollBarEnabled(false);
+  scroll.setVerticalScrollBarEnabled(true);
+  scroll.setScrollbarFadingEnabled(false);
   LinearLayout options=h.box(true);
-  options.setPadding(0,h.dp(4),0,0);
+  options.setPadding(0,h.dp(4),0,h.dp(12));
   scroll.addView(options,-1,-2);
-  panel.addView(scroll,-1,-2);
-  for(LauncherTheme choice:LauncherTheme.values()){
-   boolean selected=choice==h.theme;
+  // Let the framework measure scrolling space after the dialog decor and
+  // header. A fixed scroll height can extend below a clipped dialog.
+  panel.addView(scroll,new LinearLayout.LayoutParams(-1,0,1f));
+  for(LauncherTheme choice:choices){
+   int category=page==0?(choice==LauncherTheme.LIQUID_GLASS?1:choice==LauncherTheme.MATERIAL_EXPRESSIVE?2:0):0;
+   boolean selected=category==1?h.theme.glass():category==2?h.theme!=LauncherTheme.DEFAULT&&!h.theme.glass():choice==h.theme;
+   LauncherTheme sample=category!=0&&selected?h.theme:choice;
+   String label=category==1?"Glass":category==2?"Collection":choice.label;
+   String subtitle=category==0?choice.description:selected?h.theme.label+" · "+(category==1?LauncherTheme.glassChoices().length:LauncherTheme.collectionChoices().length)+" themes":(category==1?LauncherTheme.glassChoices().length:LauncherTheme.collectionChoices().length)+" themes";
    LinearLayout row=h.box(false);
-   row.setPadding(h.dp(10),h.dp(10),h.dp(10),h.dp(10));
+   row.setPadding(h.dp(10),h.dp(6),h.dp(10),h.dp(6));
    int card=h.theme.surface(ink?0xff393f49:0xff30343b);
    if(neo&&selected)card=0xffffdc55;
+   if(expressive&&selected)card=0xffd9caf6;
    int border=neo?Color.BLACK:pda?h.theme.borderColor():selected?highlight:ink?0xffc4c4be:0xff454a53;
    row.setBackground(new RippleDrawable(ColorStateList.valueOf(ink?0x22000000:0x33ffffff),
-    round(card,h.dp(neo||pda?8:17),border,h.dp(neo||selected?2:1)),null));
+    round(card,h.dp(expressive?24:neo||pda?8:17),border,h.dp(expressive&&!selected?0:neo||selected?2:1)),null));
    row.setFocusable(true);
    row.setClickable(true);
    row.setSelected(selected);
-   row.setContentDescription(choice.label+", "+choice.description+(selected?", selected":""));
+   row.setContentDescription(label+", "+subtitle+(selected?", current":""));
    row.setOnClickListener(v->{
     dialog.dismiss();
+    if(category!=0){show(h,category);return;}
     if(choice==h.theme)return;
     h.prefs.edit().putString(LauncherTheme.KEY,choice.id).apply();
     h.recreate();
    });
-   Preview preview=new Preview(h,choice);
-   row.addView(preview,h.dp(100),h.dp(78));
+   Preview preview=new Preview(h,sample);
+   row.addView(preview,previewWidth,previewHeight);
    LinearLayout text=h.box(true);
    text.setGravity(Gravity.CENTER_VERTICAL);
-   text.setPadding(h.dp(12),0,h.dp(6),0);
-   TextView name=h.text(choice.label,17,foreground);
-   name.setTypeface(Typeface.DEFAULT_BOLD);name.setSingleLine(false);name.setMaxLines(2);
+   text.setPadding(h.dp(9),0,h.dp(5),0);
+   TextView name=h.text(label,16,foreground);
+   name.setTypeface(Typeface.DEFAULT_BOLD);name.setSingleLine(false);name.setMaxLines(2);name.setEllipsize(android.text.TextUtils.TruncateAt.END);
    text.addView(name,-1,-2);
-   TextView description=h.text(choice.description,13,muted);
-   description.setSingleLine(false);description.setMaxLines(2);
-   LinearLayout.LayoutParams sub=h.lp(-1,-2);sub.topMargin=h.dp(5);
+   TextView description=h.text(subtitle,13,muted);
+   description.setSingleLine(false);description.setMaxLines(2);description.setEllipsize(android.text.TextUtils.TruncateAt.END);
+   LinearLayout.LayoutParams sub=h.lp(-1,-2);sub.topMargin=h.dp(3);
    text.addView(description,sub);
    h.grow(row,text);
-   View indicator=new Selection(h,selected,highlight,ink?0xff777777:0xff98a0aa);
+   View indicator;
+   if(category!=0){
+    TextView chevron=h.text("›",26,selected?highlight:muted);chevron.setGravity(Gravity.CENTER);indicator=chevron;
+   }else indicator=new Selection(h,selected,highlight,ink?0xff777777:0xff98a0aa);
    row.addView(indicator,h.dp(26),h.dp(26));
    // The whole card is a single accessible selection target.
    for(int i=0;i<row.getChildCount();i++)
     row.getChildAt(i).setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-   LinearLayout.LayoutParams item=h.lp(-1,h.dp(100));item.topMargin=h.dp(8);
+   LinearLayout.LayoutParams item=h.lp(-1,rowHeight);item.topMargin=h.dp(6);
    options.addView(row,item);
   }
   dialog.setView(panel,0,0,0,0);
@@ -86,8 +129,7 @@ final class ThemePicker {
   Window window=dialog.getWindow();
   if(window!=null){
    window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-   int screen=h.getResources().getDisplayMetrics().widthPixels;
-   window.setLayout(Math.min(h.dp(420),Math.max(1,screen-h.dp(32))),WindowManager.LayoutParams.WRAP_CONTENT);
+   window.setLayout(dialogWidth,dialogHeight);
   }
  }
 
@@ -125,30 +167,34 @@ final class ThemePicker {
   private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
   Preview(Home h,LauncherTheme theme){super(h);this.home=h;this.theme=theme;}
   void rect(Canvas c,float l,float t,float r,float b,float radius,int fill,boolean border){
-   p.setStyle(Paint.Style.FILL);p.setColor(fill);if(theme.pda()&&border)p.setShader(new LinearGradient(l,t,l,b,theme.bevel(fill),null,Shader.TileMode.CLAMP));c.drawRoundRect(l,t,r,b,radius,radius,p);p.setShader(null);
-   if(border){p.setColor(theme.borderColor());p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(theme.neo()?1.3f:.7f);c.drawRoundRect(l,t,r,b,radius,radius,p);}
+   p.setStyle(Paint.Style.FILL);p.setColor(fill);if(theme.glass()&&(fill>>>24)<255){p.setAlpha(255);p.setShader(new LinearGradient(l,t,l,b,theme.glassGradient(fill),null,Shader.TileMode.CLAMP));}else if((theme.pda()||theme.dex())&&border)p.setShader(new LinearGradient(l,t,l,b,theme.bevel(fill),null,Shader.TileMode.CLAMP));c.drawRoundRect(l,t,r,b,radius,radius,p);p.setShader(null);
+   if(border||theme.glass()&&(fill>>>24)<255){p.setColor(theme.borderColor());p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(theme.neo()?1.3f:.7f);c.drawRoundRect(l,t,r,b,radius,radius,p);}
    p.setStyle(Paint.Style.FILL);
   }
   void label(Canvas c,String text,float x,float y,float size,int color){
-   p.setStyle(Paint.Style.FILL);p.setColor(color);p.setTextSize(size);p.setTypeface(theme.pda()?home.pocketTypeface():Typeface.create(theme.neo()?"sans-serif-black":"sans-serif-medium",Typeface.NORMAL));
+   p.setStyle(Paint.Style.FILL);p.setColor(color);p.setTextSize(size);p.setTypeface((theme.pda()||theme.dex())?home.pocketTypeface():Typeface.create(theme.neo()?"sans-serif-black":"sans-serif-medium",Typeface.NORMAL));
    p.setTextAlign(Paint.Align.CENTER);c.drawText(text,x,y-(p.ascent()+p.descent())/2f,p);
   }
   @Override protected void onDraw(Canvas c){
    c.save();c.scale(getWidth()/100f,getHeight()/78f);
-   boolean ink=theme.light();
+   boolean ink=theme.light()&&!theme.expressive();
    int fg=theme.foreground(0xfff4f5f7);
-   rect(c,.5f,.5f,99.5f,77.5f,8,theme.pda()?0xff879367:theme.neo()?0xffe8cfa4:ink?0xffd6d6d0:0xff171a20,ink);
-   rect(c,5,5,95,17,5,theme.surface(0xf5111418),ink);
+   if(theme.glass()){
+    p.setShader(new LinearGradient(0,0,100,78,new int[]{0xff233a70,0xffb6758b,0xff142a50},null,Shader.TileMode.CLAMP));
+    c.drawRoundRect(.5f,.5f,99.5f,77.5f,8,8,p);p.setShader(null);
+   }else rect(c,.5f,.5f,99.5f,77.5f,8,theme.expressive()?0xffdcd1ed:theme.dex()?0xffd9c9c2:theme.pda()?0xff879367:theme.neo()?0xffe8cfa4:ink?0xffd6d6d0:0xff171a20,ink);
+   if(theme.dex())rect(c,4,4,96,18,5,theme.shellColor(),true);
+   rect(c,theme.dex()?7:5,5,theme.dex()?93:95,17,5,theme.surface(0xf5111418),ink);
    label(c,"10:24  |  Thu  |  84%",50,11,6.5f,fg);
-   rect(c,5,21,95,73,6,theme.surface(DARK),ink);
+   rect(c,5,21,95,73,6,theme.shellColor(),ink);
    float width=8.6f,gap=.9f;
    for(int i=0;i<27;i++){
     int row=i/9,col=i%9;
     float x=7+col*(width+gap),y=23+row*11;
     boolean selected=i==2;
-    int fill=selected?theme.selectedKey(0xff91edba):theme.surface(0xff383c43);
+    int fill=selected?theme.selectedKey(theme.foreground(0xff91edba)):theme.surface(0xff383c43);
     int label=selected?theme.selectedText():fg;
-    rect(c,x,y,x+width,y+10,theme.neo()?1:1.8f,fill,ink);
+    rect(c,x,y,x+width,y+10,theme.expressive()?(selected?5:3):theme.neo()?1:1.8f,fill,ink);
     label(c,i==26?"#":String.valueOf((char)('A'+i)),x+width/2,y+5,5.8f,label);
     if(i==0||i==2||i==6||i==12||i==18){
      p.setColor(theme.dotColor(0xff91edba,selected));c.drawCircle(x+width/2,y+1.5f,.8f,p);
