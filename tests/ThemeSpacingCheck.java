@@ -37,6 +37,16 @@ class ThemeSpacingCheck {
   assert ThemeSpacing.pickerPreviewWidth(420,100,62)==100;
   assert ThemeSpacing.pickerScrollHeight(320,108,468)==212;
   assert ThemeSpacing.pickerScrollHeight(800,108,468)==468;
+  assert ThemeSpacing.settingsRowHeight(.9f)==58;
+  assert ThemeSpacing.settingsRowHeight(1.25f)==73;
+  assert ThemeSpacing.settingsRowHeight(2f)==78;
+  assert ThemeSpacing.stackBackupButtons(360,1f);
+  assert !ThemeSpacing.stackBackupButtons(412,1f);
+  assert ThemeSpacing.stackBackupButtons(412,1.3f);
+  for(int layers=0;layers<=2;layers++){
+   assert ThemeSpacing.glanceTopMargin(layers,true)-layers*7==8;
+   assert ThemeSpacing.glanceTopMargin(layers,false)-layers*7==0;
+  }
   System.out.println(cases+" themed layout cases passed");
  }
 }

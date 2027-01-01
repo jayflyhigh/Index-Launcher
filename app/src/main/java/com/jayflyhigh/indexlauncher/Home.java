@@ -172,6 +172,11 @@ public class Home extends Activity {
  int themeBorder(){return spacedTheme()?Math.max(1,dp(theme.strokeWidth())):0;}
  int lookupWidth(){return dp(theme.pda()?96:spacedTheme()?92:LOOKUP_WIDTH);}
  int clockHeight(){return dp(spacedTheme()?52:48);}
+ int settingsRowHeight(){return dp(spacedTheme()?ThemeSpacing.settingsRowHeight(getResources().getConfiguration().fontScale):50);}
+ void settingsFacePadding(View view,int left,int top,int right,int bottom,int radius){
+  int border=themeBorder(),shadow=themeShadow(radius);
+  view.setPadding(dp(left)+border,dp(top)+border,dp(right)+border+shadow,dp(bottom)+border+shadow);
+ }
  int barHeight(){return dp(spacedTheme()?60:52);}
  LinearLayout box(boolean vertical){LinearLayout l=new LinearLayout(this);l.setOrientation(vertical?1:0);l.setGravity(vertical?CENTER_HORIZONTAL:CENTER_VERTICAL);return l;}
  LinearLayout.LayoutParams lp(int w,int h){return new LinearLayout.LayoutParams(w,h);}
@@ -416,7 +421,9 @@ public class Home extends Activity {
     int reserve=Math.min(dp(6+62+68+48),room/2);
     keys.spec=new GridSpec(innerWidth,room-reserve,dp(spacedTheme()?4:3),dp(56));
     keys.forceLayout();controls.forceLayout();
-    clock.setVisibility(!edit&&!search&&alias==null&&room-keys.spec.height>=dp(220)?VISIBLE:GONE);
+    boolean compactSettings=spacedTheme()&&settingsPage!=null&&settingsPage.getVisibility()==VISIBLE&&
+     SettingsDock.height(room,keys.spec.height,clockHeight()+dp(14),0,0,dp(590),1)<dp(210);
+    clock.setVisibility(!edit&&!search&&alias==null&&!compactSettings&&room-keys.spec.height>=dp(220)?VISIBLE:GONE);
     setPadding(0,clock.getVisibility()==VISIBLE?0:dp(6),0,0);
     if(settingsPage!=null&&settingsPage.getVisibility()==VISIBLE){
      int clockHeight=clock.getVisibility()==VISIBLE?(spacedTheme()?clockHeight()+dp(8+6):dp(48+8+6)):0;
@@ -652,7 +659,7 @@ public class Home extends Activity {
   if(Build.VERSION.SDK_INT>=28)settingsPage.setAccessibilityPaneTitle("Launcher Settings");
   controls.addView(settingsPage,0,lp(-1,0));
   LinearLayout panel=box(true);
-  panel.setPadding(dp(4),0,dp(4),dp(8));
+  panel.setPadding(dp(spacedTheme()?2:4),0,dp(spacedTheme()?2:4),dp(spacedTheme()?12:8));
   settingsPage.addView(panel,-1,-1);
 
   // A small sheet-style grab handle replaces the boxed arrow. The entire
@@ -666,7 +673,7 @@ public class Home extends Activity {
   handle.setBackground(shape(theme.divider(0xff777d86),3));
   handle.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
   FrameLayout.LayoutParams grip=new FrameLayout.LayoutParams(dp(32),dp(4),TOP|CENTER_HORIZONTAL);
-  grip.topMargin=dp(4);
+  grip.topMargin=dp(spacedTheme()?6:4);
   top.addView(handle,grip);
   TextView title=text("Launcher Settings",20,WHITE);
   title.setGravity(CENTER);
@@ -674,7 +681,7 @@ public class Home extends Activity {
   title.setAutoSizeTextTypeUniformWithConfiguration(14,20,1,android.util.TypedValue.COMPLEX_UNIT_SP);
   title.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
   FrameLayout.LayoutParams label=new FrameLayout.LayoutParams(-1,dp(38),TOP);
-  label.topMargin=dp(12);
+  label.topMargin=dp(spacedTheme()?15:12);
   top.addView(title,label);
   top.setOnTouchListener(new OnTouchListener(){
    float x,y;
@@ -694,7 +701,7 @@ public class Home extends Activity {
     return false;
    }
   });
-  panel.addView(top,-1,dp(54));
+  panel.addView(top,-1,dp(spacedTheme()?60:54));
 
   settingsScroll=new ScrollView(this);
   settingsScroll.setFillViewport(false);
@@ -704,28 +711,35 @@ public class Home extends Activity {
   settingsScroll.setClickable(true);
   grow(panel,settingsScroll);
   settings=box(true);
-  settings.setPadding(0,0,0,dp(8));
+  settings.setPadding(0,dp(spacedTheme()?2:0),dp(spacedTheme()?2:0),dp(spacedTheme()?10:8));
   settings.setClickable(true);
   settingsScroll.addView(settings,-1,-2);
   View divider=new View(this);
   divider.setBackgroundColor(theme.divider(0xff41464e));
   LinearLayout.LayoutParams line=lp(-1,dp(1));
-  line.topMargin=dp(6);
+  line.topMargin=dp(spacedTheme()?8:6);
   panel.addView(divider,line);
   LinearLayout appearance=settingsGroup("Appearance");
   Switch status=new Switch(this);
-  status.setText("Show status bar");status.setTextSize(15);
+  status.setText("Show status bar");status.setTextSize(spacedTheme()?14:15);
   status.setTextColor(WHITE);status.setChecked(prefs.getBoolean("showStatus",true));
   status.setSingleLine(true);status.setEllipsize(TextUtils.TruncateAt.END);
   status.setPadding(dp(10),0,dp(10),0);status.setCompoundDrawablePadding(dp(10));
   status.setCompoundDrawablesRelative(settingsIcon(SETTINGS_STATUS),null,null,null);
-  status.setSwitchPadding(dp(6));
+  status.setSwitchPadding(dp(spacedTheme()?8:6));
   status.setThumbTintList(android.content.res.ColorStateList.valueOf(WHITE));
   status.setTrackTintList(new android.content.res.ColorStateList(new int[][]{
    new int[]{android.R.attr.state_checked},new int[]{}},new int[]{0xff719d6b,theme.divider(0xff555c65)}));
   bg(status,0xff2b3037,12);
+  if(spacedTheme()){
+   settingsFacePadding(status,8,4,8,4,12);
+   status.setCompoundDrawablePadding(dp(7));
+   status.setSingleLine(false);status.setMaxLines(2);
+   status.setGravity(CENTER_VERTICAL);
+   status.setAutoSizeTextTypeUniformWithConfiguration(11,14,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+  }
   status.setOnCheckedChangeListener((button,on)->{prefs.edit().putBoolean("showStatus",on).apply();applyStatus();});
-  appearance.addView(status,-1,dp(50));
+  appearance.addView(status,-1,settingsRowHeight());
   settingsDivider(appearance);
   settingsRow(appearance,"Change wallpaper",SETTINGS_WALLPAPER,v->PanelImage.choose(this));
   settingsDivider(appearance);
@@ -744,13 +758,21 @@ public class Home extends Activity {
   settingsDivider(settingsAccess);
   settingsRow(settingsAccess,"Permissions and setup",SETTINGS_PERMISSIONS,v->setup.show(false));
   LinearLayout backup=settingsGroup("Backup & restore");
-  LinearLayout files=box(false);
-  files.setPadding(dp(6),dp(6),dp(6),0);
+  boolean stacked=spacedTheme()&&ThemeSpacing.stackBackupButtons(
+   getResources().getConfiguration().screenWidthDp,getResources().getConfiguration().fontScale);
+  LinearLayout files=box(stacked);
+  files.setPadding(dp(spacedTheme()?2:6),dp(6),dp(spacedTheme()?2:6),0);
   TextView save=settingsButton("Back up",SETTINGS_SAVE,v->chooseBackup(true));
   TextView restore=settingsButton("Restore",SETTINGS_RESTORE,v->chooseBackup(false));
-  files.addView(save,new LinearLayout.LayoutParams(0,dp(48),1));
-  LinearLayout.LayoutParams restoreLayout=new LinearLayout.LayoutParams(0,dp(48),1);
-  restoreLayout.leftMargin=dp(6);files.addView(restore,restoreLayout);
+  if(stacked){
+   files.addView(save,-1,settingsRowHeight());
+   LinearLayout.LayoutParams second=lp(-1,settingsRowHeight());second.topMargin=dp(6);files.addView(restore,second);
+  }else{
+   int height=spacedTheme()?settingsRowHeight():dp(48);
+   files.addView(save,new LinearLayout.LayoutParams(0,height,1));
+   LinearLayout.LayoutParams restoreLayout=new LinearLayout.LayoutParams(0,height,1);
+   restoreLayout.leftMargin=dp(6);files.addView(restore,restoreLayout);
+  }
   backup.addView(files,-1,-2);
   settingsNote(backup,"Saves favorites, names, URLs and settings. Backups include unencrypted contact numbers; keep them private.");
  }
@@ -758,18 +780,22 @@ public class Home extends Activity {
   TextView heading=text(label,13,MUTED);
   heading.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
   if(Build.VERSION.SDK_INT>=28)heading.setAccessibilityHeading(true);
-  heading.setPadding(dp(4),dp(6),0,dp(6));
+  heading.setPadding(dp(spacedTheme()?6:4),dp(spacedTheme()?10:6),dp(spacedTheme()?4:0),dp(spacedTheme()?8:6));
+  if(spacedTheme()){heading.setSingleLine(false);heading.setMaxLines(2);}
   settings.addView(heading,-1,-2);
   LinearLayout group=box(true);
   group.setBackground(surfaceDrawable(0xff2b3037,17));
-  group.setPadding(dp(3),dp(3),dp(3)+themeShadow(17),dp(3)+themeShadow(17));
-  LinearLayout.LayoutParams item=lp(-1,-2);item.bottomMargin=dp(5);
+  if(spacedTheme())settingsFacePadding(group,4,4,4,4,17);
+  else group.setPadding(dp(3),dp(3),dp(3),dp(3));
+  LinearLayout.LayoutParams item=lp(-1,-2);item.bottomMargin=dp(spacedTheme()?8:5);
   settings.addView(group,item);
   return group;
  }
  void settingsDivider(LinearLayout group){
+  if(theme.neo()||theme.pda()){group.addView(new Space(this),-1,dp(6));return;}
   View divider=new View(this);divider.setBackgroundColor(theme.divider(0xff3d424b));
-  LinearLayout.LayoutParams line=lp(-1,dp(1));line.leftMargin=dp(52);line.rightMargin=dp(11);
+  LinearLayout.LayoutParams line=lp(-1,dp(1));line.leftMargin=dp(spacedTheme()?44:52);line.rightMargin=dp(11);
+  if(spacedTheme()){line.topMargin=dp(3);line.bottomMargin=dp(3);}
   group.addView(divider,line);
  }
  TextView settingsRow(LinearLayout group,String label,int icon,OnClickListener listener){
@@ -777,8 +803,15 @@ public class Home extends Activity {
   row.setPadding(dp(10),0,dp(12),0);row.setCompoundDrawablePadding(dp(10));
   row.setCompoundDrawablesRelative(settingsIcon(icon),null,settingsIcon(-1),null);
   row.setAutoSizeTextTypeUniformWithConfiguration(12,15,1,android.util.TypedValue.COMPLEX_UNIT_SP);
-  bg(row,0xff2b3037,12);row.setOnClickListener(listener);
-  group.addView(row,-1,dp(50));return row;
+  bg(row,0xff2b3037,12);
+  if(spacedTheme()){
+   settingsFacePadding(row,8,4,8,4,12);
+   row.setCompoundDrawablePadding(dp(7));
+   row.setSingleLine(false);row.setMaxLines(2);
+   row.setAutoSizeTextTypeUniformWithConfiguration(11,15,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+  }
+  row.setOnClickListener(listener);
+  group.addView(row,-1,settingsRowHeight());return row;
  }
  TextView settingsButton(String label,int icon,OnClickListener listener){
   TextView button=text(label,14,SETTINGS_GREEN);
@@ -786,11 +819,18 @@ public class Home extends Activity {
   button.setCompoundDrawablePadding(dp(4));
   button.setCompoundDrawablesRelative(settingsIcon(icon),null,null,null);
   button.setAutoSizeTextTypeUniformWithConfiguration(11,14,1,android.util.TypedValue.COMPLEX_UNIT_SP);
-  bg(button,0xff34413b,12);button.setOnClickListener(listener);return button;
+  bg(button,0xff34413b,12);
+  if(spacedTheme()){
+   settingsFacePadding(button,5,3,5,3,12);
+   button.setSingleLine(false);button.setMaxLines(2);
+  }
+  button.setOnClickListener(listener);return button;
  }
  void settingsNote(LinearLayout group,String message){
   TextView note=text(message,12,MUTED);note.setSingleLine(false);note.setEllipsize(null);
-  note.setPadding(dp(12),dp(6),dp(12),dp(8));group.addView(note,-1,-2);
+  note.setPadding(dp(spacedTheme()?10:12),dp(spacedTheme()?10:6),dp(spacedTheme()?10:12),dp(spacedTheme()?10:8));
+  if(spacedTheme())note.setLineSpacing(dp(2),1f);
+  group.addView(note,-1,-2);
  }
  Drawable settingsIcon(int kind){
   Drawable icon=new Drawable(){
@@ -835,7 +875,7 @@ public class Home extends Activity {
    @Override public void setColorFilter(ColorFilter f){ink.setColorFilter(f);}
    @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
   };
-  int size=dp(kind==-1?16:32);icon.setBounds(0,0,size,size);return icon;
+  int size=dp(kind==-1?16:spacedTheme()?28:32);icon.setBounds(0,0,size,size);return icon;
  }
  static final int SAVE_BACKUP=71,OPEN_BACKUP=72;
  void chooseBackup(boolean save){

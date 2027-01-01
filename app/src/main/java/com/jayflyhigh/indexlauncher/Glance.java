@@ -28,24 +28,40 @@ final class Glance extends BaseAdapter {
  private boolean active,all,access;
  private String expanded,animateKey;
  private int dp(int n){return h.dp(n);}
+ private boolean themed(){return h.spacedTheme();}
+ private boolean settingsOpen(){return h.settingsPage!=null&&h.settingsPage.getVisibility()==VISIBLE;}
+ private void addCardAction(LinearLayout actions,TextView button){
+  if(!themed()){h.grow(actions,button);return;}
+  LinearLayout.LayoutParams cell=new LinearLayout.LayoutParams(0,-1,1);
+  if(actions.getChildCount()>0)cell.leftMargin=dp(6);
+  actions.addView(button,cell);
+ }
  private TextView button(String label,OnClickListener click){
   TextView b=h.action(label,click);b.setTextColor(h.theme.foreground(MINT));b.setTextSize(13);
-  h.bg(b,0xeb192522,20);b.setPadding(dp(12),0,dp(12),0);return b;
+  h.bg(b,0xeb192522,20);
+  if(themed()){
+   b.setTypeface(Typeface.DEFAULT);
+   b.setAutoSizeTextTypeUniformWithConfiguration(10,13,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+   b.setPadding(dp(6),dp(2),dp(6)+h.themeShadow(20),dp(2)+h.themeShadow(20));
+  }else b.setPadding(dp(12),0,dp(12),0);
+  return b;
  }
  Glance(Home home){
   h=home;
   panel=new StackPanel();panel.setVisibility(GONE);
   LinearLayout row=h.box(false);
-  TextView title=h.text("At a glance",19,h.WHITE);
+  TextView title=h.text("At a glance",themed()?17:19,h.WHITE);
   title.setTypeface(Typeface.DEFAULT_BOLD);if(h.theme.light())title.setTextColor(Color.WHITE);title.setShadowLayer(dp(5),0,1,Color.BLACK);
-  title.setAutoSizeTextTypeUniformWithConfiguration(12,19,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+  title.setAutoSizeTextTypeUniformWithConfiguration(themed()?11:12,themed()?17:19,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+  if(themed()){title.setSingleLine(false);title.setMaxLines(2);}
   title.setPadding(dp(5),0,0,0);
   h.grow(row,title);
-  count=h.text("",13,MINT);count.setGravity(Gravity.CENTER);
-  count.setBackground(h.shape(0xf529433a,16));count.setPadding(dp(9),0,dp(9),0);
-  row.addView(count,-2,dp(28));
+  count=h.text("",themed()?12:13,MINT);count.setGravity(Gravity.CENTER);
+  if(themed())count.setTypeface(Typeface.DEFAULT_BOLD);
+  count.setBackground(h.shape(0xf529433a,16));count.setPadding(dp(themed()?8:9),0,dp(themed()?8:9),0);
+  row.addView(count,-2,dp(themed()?30:28));
   more=button("↑ Expand",v->toggleList());
-  LinearLayout.LayoutParams lp=h.lp(-2,dp(40));lp.leftMargin=dp(6);
+  LinearLayout.LayoutParams lp=h.lp(themed()?dp(92):-2,dp(40));lp.leftMargin=dp(6);
   row.addView(more,lp);
   ImageButton bell=new ImageButton(h){
    final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -65,9 +81,9 @@ final class Glance extends BaseAdapter {
   h.bg(bell,0xeb192522,24);bell.setPadding(dp(11),dp(11),dp(11),dp(11));
   bell.setOnClickListener(v->h.openShade());
   lp=h.lp(dp(44),dp(44));lp.leftMargin=dp(6);row.addView(bell,lp);
-  panel.addView(row,-1,dp(54));
+  panel.addView(row,-1,dp(themed()?56:54));
   cards=new ListView(h);
-  cards.setDivider(new ColorDrawable(Color.TRANSPARENT));cards.setDividerHeight(dp(7));
+  cards.setDivider(new ColorDrawable(Color.TRANSPARENT));cards.setDividerHeight(dp(themed()?10:7));
   cards.setSelector(new ColorDrawable(Color.TRANSPARENT));cards.setAdapter(this);
   cards.setVerticalScrollBarEnabled(true);
   panel.addView(cards,-1,-2);
@@ -129,7 +145,7 @@ final class Glance extends BaseAdapter {
   more.setText(all?"↓ Collapse":"↑ Expand");
   more.setContentDescription(all?"Collapse notifications":"Expand notifications");
   LinearLayout.LayoutParams lp=(LinearLayout.LayoutParams)cards.getLayoutParams();
-  int offset=dp(7*GlancePolicy.layers(items.size(),all));
+  int offset=dp(ThemeSpacing.glanceTopMargin(GlancePolicy.layers(items.size(),all),themed()));
   if(lp.topMargin!=offset){lp.topMargin=offset;cards.setLayoutParams(lp);}
   notifyDataSetChanged();
   panel.invalidate();
@@ -175,7 +191,7 @@ final class Glance extends BaseAdapter {
   if(cards.getCount()!=0)notifyDataSetInvalidated();
  }
  void sync(){
-  if(!active||!access||h.root.getVisibility()!=VISIBLE||
+  if(!active||!access||h.root.getVisibility()!=VISIBLE||settingsOpen()||
      !GlancePolicy.atHome(h.letter,h.edit,h.search,h.aliasMode,h.alias!=null)){
    hide();return;
   }
@@ -189,7 +205,7 @@ final class Glance extends BaseAdapter {
   toggleList();return true;
  }
  private void render(boolean incoming){
-  if(!active||!access||h.root.getVisibility()!=VISIBLE||
+  if(!active||!access||h.root.getVisibility()!=VISIBLE||settingsOpen()||
      !GlancePolicy.atHome(h.letter,h.edit,h.search,h.aliasMode,h.alias!=null)||
      h.getSystemService(KeyguardManager.class).isKeyguardLocked()){
    hide();return;
@@ -294,24 +310,29 @@ final class Glance extends BaseAdapter {
   boolean show=GlancePolicy.showContent(n.visibility==Notification.VISIBILITY_SECRET,unlocked(item));
   LinearLayout card=h.box(true);h.bg(card,0xf41b2224,20);
   card.setLayoutParams(new AbsListView.LayoutParams(-1,-2));
-  LinearLayout row=h.box(false);row.setPadding(dp(14),dp(12),dp(14),dp(12));
+  LinearLayout row=h.box(false);
+  if(themed())row.setPadding(dp(12)+h.themeBorder(),dp(12)+h.themeBorder(),dp(12)+h.themeBorder()+h.themeShadow(20),dp(12)+h.themeBorder()+h.themeShadow(20));
+  else row.setPadding(dp(14),dp(12),dp(14),dp(12));
   ImageView icon=new ImageView(h);
   AppInfo info=appInfo.get(pkg);
   if(info==null){info=new AppInfo(pkg);appInfo.put(pkg,info);}
   String app=info.label;
   if(info.icon!=null)icon.setImageDrawable(info.icon.newDrawable(h.getResources()));
   else icon.setImageResource(android.R.drawable.ic_dialog_info);
-  row.addView(icon,dp(42),dp(42));row.addView(new Space(h),dp(12),1);
+  row.addView(icon,dp(themed()?38:42),dp(themed()?38:42));row.addView(new Space(h),dp(themed()?10:12),1);
   LinearLayout copy=h.box(true);
   LinearLayout meta=h.box(false);
-  TextView label=h.text(app,12,h.MUTED);h.grow(meta,label);
+  TextView label=h.text(app,themed()?11:12,h.MUTED);
+  if(themed()){label.setTypeface(Typeface.DEFAULT);meta.addView(label,new LinearLayout.LayoutParams(0,-2,1));}
+  else h.grow(meta,label);
   long minutes=Math.max(0,System.currentTimeMillis()-item.getPostTime())/60000;
   String elapsed=minutes==0?"now":minutes<60?minutes+"m":minutes<1440?(minutes/60)+"h":(minutes/1440)+"d";
-  TextView age=h.text(elapsed,12,h.MUTED);
-  meta.addView(age,-2,-1);
+  TextView age=h.text(elapsed,themed()?11:12,h.MUTED);
+  if(themed()){age.setTypeface(Typeface.DEFAULT);age.setPadding(dp(6),0,0,0);}
+  meta.addView(age,-2,themed()?-2:-1);
   View dot=new View(h);dot.setBackground(h.shape(MINT,4));
   LinearLayout.LayoutParams dotLayout=h.lp(dp(6),dp(6));dotLayout.leftMargin=dp(7);meta.addView(dot,dotLayout);
-  copy.addView(meta,-1,dp(20));
+  copy.addView(meta,-1,themed()?-2:dp(20));
   String title=show?content(n,Notification.EXTRA_TITLE):"Content hidden";
   String msg=show?content(n,Notification.EXTRA_TEXT):"";
   if(show){
@@ -324,22 +345,27 @@ final class Glance extends BaseAdapter {
    if(msg.isEmpty())msg=content(n,Notification.EXTRA_SUMMARY_TEXT);
    if(title.isEmpty()&&msg.isEmpty())title="Notification";
   }
-  TextView name=h.text(title.isEmpty()?app:title,16,h.WHITE);name.setTypeface(Typeface.DEFAULT_BOLD);
-  if(full){name.setSingleLine(false);name.setMaxLines(3);}
-  copy.addView(name,-1,-2);
+  TextView name=h.text(title.isEmpty()?app:title,themed()?15:16,h.WHITE);name.setTypeface(Typeface.DEFAULT_BOLD);
+  if(full||themed()){name.setSingleLine(false);name.setMaxLines(full?3:2);}
+  LinearLayout.LayoutParams nameLayout=h.lp(-1,-2);
+  if(themed()){nameLayout.topMargin=dp(4);name.setLineSpacing(dp(1),1f);}
+  copy.addView(name,nameLayout);
   if(!msg.isEmpty()){
-   TextView text=h.text(msg,14,0xffdce1e2);
-   if(full){text.setSingleLine(false);text.setMaxLines(10);}
-   copy.addView(text,-1,-2);
+   TextView text=h.text(msg,themed()?13:14,0xffdce1e2);
+   if(full||themed()){text.setSingleLine(false);text.setMaxLines(full?10:2);}
+   LinearLayout.LayoutParams msgLayout=h.lp(-1,-2);
+   if(themed()){text.setTypeface(Typeface.DEFAULT);text.setLineSpacing(dp(2),1f);msgLayout.topMargin=dp(3);}
+   copy.addView(text,msgLayout);
   }
   row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
   card.addView(row,-1,-2);
   if(full){
    LinearLayout actions=h.box(false);
-   if(n.contentIntent!=null)h.grow(actions,button("Open",v->open(n.contentIntent)));
-   h.grow(actions,button("Dismiss",v->dismiss(key)));
-   if(all&&items.size()>1)h.grow(actions,button("Clear all",v->clear()));
-   if(actions.getChildCount()>0)card.addView(actions,-1,dp(46));
+   if(themed())actions.setPadding(dp(12),dp(2),dp(12)+h.themeShadow(20),dp(10)+h.themeShadow(20));
+   if(n.contentIntent!=null)addCardAction(actions,button("Open",v->open(n.contentIntent)));
+   addCardAction(actions,button("Dismiss",v->dismiss(key)));
+   if(all&&items.size()>1)addCardAction(actions,button("Clear all",v->clear()));
+   if(actions.getChildCount()>0)card.addView(actions,-1,dp(themed()?60:46));
   }
   card.setOnClickListener(v->{expanded=full?null:key;notifyDataSetChanged();cards.post(()->cards.smoothScrollToPosition(pos));});
   card.setOnTouchListener(new Swipe(key));
