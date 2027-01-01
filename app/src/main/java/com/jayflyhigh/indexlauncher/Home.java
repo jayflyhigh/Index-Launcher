@@ -890,6 +890,7 @@ public class Home extends Activity {
  }
  @Override protected void onActivityResult(int request,int result,Intent data){
   super.onActivityResult(request,result,data);
+  if(request==PanelImage.REQUEST){if(result==RESULT_OK)closeSettings();return;}
   if(request==WebsiteEditor.PICK_ICON){
    if(result==RESULT_OK&&data!=null&&aliasPage!=null&&aliasPage.websiteEditor!=null)
     aliasPage.websiteEditor.picked(data.getData());
