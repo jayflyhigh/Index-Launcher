@@ -24,12 +24,24 @@ final class ColorPickerCheck {
    int color=0xff000000|r<<16|g<<8|b;
    WallpaperPalette palette=ColorPickerMath.palette(color);
    assert palette.mode==WallpaperPalette.MANUAL&&palette.colors.length==1&&palette.colors[0]==color;
-   assert WallpaperPalette.decode(palette.encode()).colors[0]==color;
-   LauncherTheme.configure(LauncherTheme.DEFAULT,palette);
-   for(int token:new int[]{0xf5111418,0xff202329,0xff383c43,0xff393d43,0xff24272e}){
+   // Existing saved one-color profiles must keep the exact RGB on reload.
+   WallpaperPalette saved=WallpaperPalette.decode(palette.encode());
+   assert saved.colors[0]==color&&saved.exactPicker()&&saved.seed()==color;
+   LauncherTheme.configure(LauncherTheme.DEFAULT,saved);
+   for(int token:new int[]{0xff0a0b0d,0xf5111418,0xff202329,0xff383c43,0xff393d43,0xff24272e,
+     0xff393f49,0xff494f59,0xff2b3037,0xff30343b,0xff34413b,0xbb101318,0xf41b2224,
+     0xff293b33,0xeb192522,0xf529433a,0xff35413e,0xff53605c,0xff36553e,0xff472830}){
+
     int bg=LauncherTheme.DEFAULT.surface(token);
+    assert bg==color:"unmodified opaque surface "+ColorPickerMath.hex(color)+" token "+Integer.toHexString(token);
     int fg=LauncherTheme.DEFAULT.foreground(0xfff4f5f7);
-    for(int behind:new int[]{0xff000000,0xffffffff})assert WallpaperPalette.contrast(fg,WallpaperPalette.over(bg,behind))>=4.5;
+    int hint=LauncherTheme.DEFAULT.foreground(0xffd7dbe2);
+    for(int behind:new int[]{0xff000000,0xffffffff}){
+     int composed=WallpaperPalette.over(bg,behind);
+     assert composed==color;
+     assert WallpaperPalette.contrast(fg,composed)>=4.5;
+     assert WallpaperPalette.contrast(hint,composed)>=4.5;
+    }
    }
    LauncherTheme d=LauncherTheme.DEFAULT;
    int panel=d.surface(0xff202329);
@@ -49,6 +61,9 @@ final class ColorPickerCheck {
     assert WallpaperPalette.contrast(d.colorPickerEdge(chosen),chosen)>=3.0;
    }
    assert d.surface(0xff20543d)!=d.surface(0xff264f78):"category search surfaces";
+   assert d.surface(0xff583780)!=d.surface(0xff20543d):"purple Lookup surface";
+   assert d.selectedKey(d.foreground(0xff91edba))!=d.selectedKey(d.foreground(0xff72deff));
+   assert d.selectedKey(d.foreground(0xff91edba))!=d.selectedKey(d.foreground(0xffd8acff));
    assert d.dotColor(0xff91edba,false)!=d.dotColor(0xff72deff,false);
    assert d.dotColor(0xff91edba,true)!=d.dotColor(0xff72deff,true);
    assert d.outline(0xff91edba)!=d.outline(0xff72deff);

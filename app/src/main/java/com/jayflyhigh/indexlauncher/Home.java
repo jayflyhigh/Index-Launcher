@@ -453,7 +453,15 @@ public class Home extends Activity {
    WHITE=theme.foreground(WHITE);MUTED=theme.foreground(MUTED);
    accent=theme.foreground(accent);tint=theme.surface(tint);
   }
+  if(theme.exactPicker()){
+   WHITE=theme.foreground(0xfff4f5f7);MUTED=theme.foreground(0xffc6cbd3);
+  }
   super.onCreate(b);
+  if(Build.VERSION.SDK_INT>=29){
+   // Android must not add a contrast scrim to transparent launcher system bars.
+   getWindow().setStatusBarContrastEnforced(false);
+   getWindow().setNavigationBarContrastEnforced(false);
+  }
   if(Build.VERSION.SDK_INT>=27&&(theme==LauncherTheme.ADAPTIVE_GLASS||wallpaperPalette.mode==WallpaperPalette.AUTOMATIC)){
    glassWallpaperListener=(colors,which)->{
     if((which&android.app.WallpaperManager.FLAG_SYSTEM)!=0&&colors!=null){
@@ -1116,14 +1124,15 @@ public class Home extends Activity {
  void updatePanel(){
   glance.sync();
   boolean popup=settingsPage.getVisibility()==VISIBLE;
-  boolean opaque=setup.visible()||search||alias!=null||edit||aliasPage!=null;
+  boolean separatePage=setup.visible()||aliasPage!=null;
   // Leave the keys, bar and wallpaper at full opacity. Only the available
   // area above the shared dock changes; settings retain exclusive focus.
   for(View view:new View[]{clock,results,actions,keys,bar})
    view.setImportantForAccessibility(popup?IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS:IMPORTANT_FOR_ACCESSIBILITY_AUTO);
-  header.setBackground(!opaque&&header.getVisibility()==VISIBLE?shape(0xbb101318,14):null);
-  if(colorsPage!=null){safe.setBackgroundColor(0x00000000);return;}
-  safe.setBackgroundColor(opaque?theme.surface(0xff0a0b0d):shown.isEmpty()?0x33000000:0x88000000);
+  // Only actual content gets a surface. Never darken the wallpaper when
+  // going home, choosing a letter, searching, or editing favorites.
+  header.setBackground(header.getVisibility()==VISIBLE?shape(0xf5111418,14):null);
+  safe.setBackgroundColor(separatePage&&colorsPage==null?theme.surface(0xff0a0b0d):Color.TRANSPARENT);
  }
  TextView lookupAddButton(String label,boolean website){
   TextView button=text(label,15,WHITE);
@@ -1270,6 +1279,9 @@ public class Home extends Activity {
   void drawDot(Canvas c,float x,float y,float r,int color){
    if((pos==letter&&!theme.light()&&!theme.glass()&&!theme.wallpaperColors())||(theme.glass()&&pos!=letter)){
     p.setColor(0xff172229);c.drawCircle(x,y,r*(theme.glass()?1.40f:1.5f),p);
+   }
+   if(theme.exactPicker()&&pos!=letter){
+    p.setColor(theme.colorPickerEdge(theme.surface(0xff383c43)));c.drawCircle(x,y,r*1.45f,p);
    }
    p.setColor(theme.dotColor(color,pos==letter));c.drawCircle(x,y,r,p);
   }
@@ -1624,7 +1636,7 @@ public class Home extends Activity {
    if(pickerOutline)fill.setStroke(Math.max(1,dp(1)),theme.colorPickerEdge(current));
    int l=v.getPaddingLeft(),t=v.getPaddingTop(),r=v.getPaddingRight(),b=v.getPaddingBottom();
    v.setBackground(surfaceDrawable(fill,color,radius));
-   if(theme.glass())v.setBackgroundTintList(null);
+   if(theme.glass()||theme.exactPicker())v.setBackgroundTintList(null);
    if(spacedTheme()||pickerOutline||theme.glass())v.setPadding(l,t,r,b);
   }
   float cornerFor(int color){return dp(theme.expressive()&&radius==8&&theme.expressiveSelected(color)?26:theme.radius(radius));}

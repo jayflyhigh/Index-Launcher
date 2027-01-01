@@ -39,6 +39,7 @@ enum LauncherTheme {
  static WallpaperPalette palette=WallpaperPalette.off();
  static void configure(LauncherTheme theme,WallpaperPalette value){paletteTheme=theme;palette=value==null?WallpaperPalette.off():value;}
  boolean wallpaperColors(){return paletteTheme==this&&palette.enabled();}
+ boolean exactPicker(){return this==DEFAULT&&wallpaperColors()&&palette.exactPicker();}
  private static int adaptiveTint=0xff353c57;
  LauncherTheme(String id,String label,String description){this(id,label,description,0,0,0,0);}
  LauncherTheme(String id,String label,String description,int tint,int alpha,int rim,int gloss){
@@ -164,6 +165,7 @@ enum LauncherTheme {
   int original=nativeSurface(color);
   if(!wallpaperColors())return original;
   if(this==DEFAULT&&(color==0xff20543d||color==0xff264f78))return palette.categorySurface(color,light());
+  if(exactPicker()&&color==0xff583780)return light()?0xffe6d8f8:0xff50336f;
   int role;
   switch(color){
    case 0xff0a0b0d:role=0;break;
@@ -255,7 +257,7 @@ enum LauncherTheme {
    default:return color;
   }
  }
- int divider(int color){return expressive()?0xffa59aaf:dex()?0xff61202d:pda()?0xff596644:neo()?0xff202020:ink()?0xff999994:color;}
+ int divider(int color){return exactPicker()?palette.controlEdge(light()):expressive()?0xffa59aaf:dex()?0xff61202d:pda()?0xff596644:neo()?0xff202020:ink()?0xff999994:color;}
  // Keep the two categories recognizable even on a selected key. Ink's
  // explicitly monochrome indicators and Lookup's purple/neutral marks stay unchanged.
  private static int categoryDot(int color,boolean darkInk){
@@ -263,6 +265,11 @@ enum LauncherTheme {
  }
  int dotColor(int color,boolean selected){
   boolean category=color==0xff91edba||color==0xff72deff;
+  if(exactPicker()&&!selected){
+   // Keep green/blue/purple category marks even on a similarly colored pick.
+   // The renderer supplies a contrasting rim on the exact solid face.
+   return category?categoryDot(color,light()):light()?0xff583780:color;
+  }
   if(wallpaperColors())return selected?(this==DEFAULT&&category?categoryDot(color,!light()):selectedText()):palette.accent(color,light());
   if(glass())return selected?(category?categoryDot(color,true):0xff172229):color==0xff72deff?GLASS_CONTACT_BLUE:color;
   if(expressive())return selected?(category?categoryDot(color,false):0xfff8f5ff):color==0xff72deff?0xff30567a:color==0xffd8acff?0xff65438d:0xff205746;
@@ -298,7 +305,14 @@ enum LauncherTheme {
  boolean colorPickerOutline(){return this==DEFAULT&&wallpaperColors();}
  boolean colorPickerOutlineToken(int token){
   if(!colorPickerOutline())return false;
-  switch(token){case 0xff202329:case 0xff383c43:case 0xff393d43:case 0xff24272e:return true;default:return false;}
+  switch(token){case 0xff202329:case 0xff383c43:case 0xff393d43:case 0xff24272e:return true;default:break;}
+  if(exactPicker())switch(token){
+   case 0xf5111418:case 0xbb101318:case 0xf41b2224:
+   case 0xff393f49:case 0xff494f59:case 0xff242631:case 0xff2b3037:case 0xff30343b:
+   case 0xff34413b:case 0xff293b33:case 0xeb192522:case 0xf529433a:case 0xff35413e:case 0xff53605c:
+   case 0xff36553e:case 0xff48335f:case 0xff635080:case 0xff49365d:case 0xff472830:return true;
+  }
+  return false;
  }
  int colorPickerEdge(int mapped){return palette.controlEdgeFor(mapped,light());}
  int borderColor(){if(wallpaperColors()&&!glass())return palette.edge(light()?0xff30343b:0xff9ca9b7,light());return glass()?glassEdge():expressive()?0xffa59aaf:dex()?0xff354346:pda()?0xff596644:0xff202020;}
