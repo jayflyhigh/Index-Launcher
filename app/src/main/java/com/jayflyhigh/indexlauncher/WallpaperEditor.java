@@ -90,7 +90,7 @@ public final class WallpaperEditor extends Activity {
   }
  }
  View content(){return page;}
- private LinearLayout box(boolean vertical){LinearLayout l=new LinearLayout(host);l.setOrientation(vertical?1:0);return l;}
+ private LinearLayout box(boolean vertical){LinearLayout l=new LinearLayout(host);l.setOrientation(vertical?1:0);if(!vertical)l.setBaselineAligned(false);return l;}
  private LinearLayout.LayoutParams params(int w,int h){return new LinearLayout.LayoutParams(w,h);}
  private Drawable surface(int color,int radius){
   GradientDrawable d=new GradientDrawable();d.setColor(theme.surface(color));d.setCornerRadius(dp(theme.radius(radius)));
@@ -104,6 +104,12 @@ public final class WallpaperEditor extends Activity {
   t.setOnClickListener(click);return t;
  }
  private void addEqual(LinearLayout row,TextView button){
+  // All mode buttons use a single centered line regardless of font scale.
+  button.setSingleLine(true);button.setHorizontallyScrolling(false);
+  button.setIncludeFontPadding(false);
+  button.setAutoSizeTextTypeUniformWithConfiguration(10,15,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+  button.setPadding(dp(4),dp(4),dp(4),dp(4));
+  row.setBaselineAligned(false);row.setGravity(Gravity.CENTER_VERTICAL);
   LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(48),1);
   if(row.getChildCount()>0)p.leftMargin=dp(8);
   row.addView(button,p);
@@ -136,9 +142,10 @@ public final class WallpaperEditor extends Activity {
   LinearLayout.LayoutParams screen=new LinearLayout.LayoutParams(-1,previewHeight);screen.topMargin=dp(12);screen.bottomMargin=dp(8);root.addView(preview,screen);
   hint=label("Choose an image to preview",13,muted);hint.setGravity(Gravity.CENTER);hint.setPadding(0,dp(4),0,dp(8));root.addView(hint,-1,-2);
   LinearLayout modes=box(false);
-  fill=button("Fill screen",false,v->{crop.reset(true);update();});
-  fit=button("Fit image",false,v->{crop.reset(false);update();});
+  fill=button("Fill",false,v->{crop.reset(true);update();});
+  fit=button("Fit",false,v->{crop.reset(false);update();});
   reset=button("Reset",false,v->{crop.reset(crop.fill);update();});
+  fill.setContentDescription("Fill screen");fit.setContentDescription("Fit entire image");reset.setContentDescription("Reset wallpaper adjustments");
   addEqual(modes,fill);addEqual(modes,fit);addEqual(modes,reset);root.addView(modes,-1,-2);
   LinearLayout scale=box(false);scale.setGravity(Gravity.CENTER_VERTICAL);
   TextView z=label("Zoom",14,fg);scale.addView(z,dp(56),-2);
@@ -221,7 +228,7 @@ public final class WallpaperEditor extends Activity {
   fill.setSelected(crop.fill);fit.setSelected(!crop.fill);
   fill.setBackground(surface(crop.fill?0xff20543d:0xff2b3037,14));
   fit.setBackground(surface(crop.fill?0xff2b3037:0xff20543d,14));
-  fill.setText(crop.fill?"✓ Fill screen":"Fill screen");fit.setText(crop.fill?"Fit image":"✓ Fit image");
+  fill.setText(crop.fill?"✓ Fill":"Fill");fit.setText(crop.fill?"Fit":"✓ Fit");
   settingZoom=true;zoom.setProgress(Math.round((crop.zoom-1)*100));settingZoom=false;
   hint.setText(applying?"Applying wallpaper…":loading?"Loading image…":image==null?"Choose an image to preview":"Drag to position · Pinch or slide to zoom");
   preview.invalidate();
