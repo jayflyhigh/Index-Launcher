@@ -15,10 +15,11 @@ final class ThemePicker {
  static void show(Home h){
   boolean ink=h.theme.light();
   boolean neo=h.theme.neo();
+  boolean pda=h.theme.pda();
   int foreground=h.WHITE,muted=h.MUTED,highlight=ink?0xff202020:0xff91edba;
   LinearLayout panel=h.box(true);
   panel.setPadding(h.dp(16),h.dp(12),h.dp(16),h.dp(16));
-  panel.setBackground(round(h.theme.surface(DARK),h.dp(neo?10:24),neo?Color.BLACK:0,neo?h.dp(2):0));
+  panel.setBackground(round(h.theme.surface(DARK),h.dp(neo||pda?10:24),neo||pda?h.theme.borderColor():0,neo||pda?h.dp(2):0));
 
   AlertDialog dialog=new AlertDialog.Builder(h).create();
   LinearLayout header=h.box(false);
@@ -46,9 +47,9 @@ final class ThemePicker {
    row.setPadding(h.dp(10),h.dp(10),h.dp(10),h.dp(10));
    int card=h.theme.surface(ink?0xff393f49:0xff30343b);
    if(neo&&selected)card=0xffffdc55;
-   int border=neo?Color.BLACK:selected?highlight:ink?0xffc4c4be:0xff454a53;
+   int border=neo?Color.BLACK:pda?h.theme.borderColor():selected?highlight:ink?0xffc4c4be:0xff454a53;
    row.setBackground(new RippleDrawable(ColorStateList.valueOf(ink?0x22000000:0x33ffffff),
-    round(card,h.dp(neo?8:17),border,h.dp(neo||selected?2:1)),null));
+    round(card,h.dp(neo||pda?8:17),border,h.dp(neo||selected?2:1)),null));
    row.setFocusable(true);
    row.setClickable(true);
    row.setSelected(selected);
@@ -120,22 +121,23 @@ final class ThemePicker {
  /** A tiny live-drawn sample of the real alphabet layout and search control. */
  private static final class Preview extends View {
   private final LauncherTheme theme;
+  private final Home home;
   private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
-  Preview(Home h,LauncherTheme theme){super(h);this.theme=theme;}
+  Preview(Home h,LauncherTheme theme){super(h);this.home=h;this.theme=theme;}
   void rect(Canvas c,float l,float t,float r,float b,float radius,int fill,boolean border){
-   p.setStyle(Paint.Style.FILL);p.setColor(fill);c.drawRoundRect(l,t,r,b,radius,radius,p);
-   if(border){p.setColor(0xff202020);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(theme.neo()?1.3f:.7f);c.drawRoundRect(l,t,r,b,radius,radius,p);}
+   p.setStyle(Paint.Style.FILL);p.setColor(fill);if(theme.pda()&&border)p.setShader(new LinearGradient(l,t,l,b,theme.bevel(fill),null,Shader.TileMode.CLAMP));c.drawRoundRect(l,t,r,b,radius,radius,p);p.setShader(null);
+   if(border){p.setColor(theme.borderColor());p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(theme.neo()?1.3f:.7f);c.drawRoundRect(l,t,r,b,radius,radius,p);}
    p.setStyle(Paint.Style.FILL);
   }
   void label(Canvas c,String text,float x,float y,float size,int color){
-   p.setStyle(Paint.Style.FILL);p.setColor(color);p.setTextSize(size);p.setTypeface(Typeface.create(theme.neo()?"sans-serif-black":"sans-serif-medium",Typeface.NORMAL));
+   p.setStyle(Paint.Style.FILL);p.setColor(color);p.setTextSize(size);p.setTypeface(theme.pda()?home.pocketTypeface():Typeface.create(theme.neo()?"sans-serif-black":"sans-serif-medium",Typeface.NORMAL));
    p.setTextAlign(Paint.Align.CENTER);c.drawText(text,x,y-(p.ascent()+p.descent())/2f,p);
   }
   @Override protected void onDraw(Canvas c){
    c.save();c.scale(getWidth()/100f,getHeight()/78f);
    boolean ink=theme.light();
    int fg=theme.foreground(0xfff4f5f7);
-   rect(c,.5f,.5f,99.5f,77.5f,8,theme.neo()?0xffe8cfa4:ink?0xffd6d6d0:0xff171a20,ink);
+   rect(c,.5f,.5f,99.5f,77.5f,8,theme.pda()?0xff879367:theme.neo()?0xffe8cfa4:ink?0xffd6d6d0:0xff171a20,ink);
    rect(c,5,5,95,17,5,theme.surface(0xf5111418),ink);
    label(c,"10:24  |  Thu  |  84%",50,11,6.5f,fg);
    rect(c,5,21,95,73,6,theme.surface(DARK),ink);

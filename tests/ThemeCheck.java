@@ -35,6 +35,15 @@ class ThemeCheck {
   assert !LauncherBackup.read(new ByteArrayInputStream(LauncherBackup.encode(Collections.emptyMap()))).containsKey(LauncherTheme.KEY);
   settings.put(LauncherTheme.KEY,neo.id);
   assert LauncherBackup.read(new ByteArrayInputStream(LauncherBackup.encode(settings))).get(LauncherTheme.KEY).equals(neo.id);
+  LauncherTheme pda=LauncherTheme.POCKET_PDA;
+  assert LauncherTheme.from("pocket-pda")==pda&&pda.light()&&pda.pda();
+  assert pda.surface(0xff383c43)==0xffb2be82;
+  assert pda.foreground(0xfff4f5f7)==0xff26311b;
+  assert pda.selectedKey(0xff91edba)==0xff39472a&&pda.selectedText()==0xffe1e8b7;
+  assert pda.dotColor(0xff91edba,false)==0xff26311b&&pda.dotColor(0xff91edba,true)==0xffe1e8b7;
+  assert pda.bevel(0xffb2be82).length==3&&pda.bevel(0xffb2be82)[1]==0xffb2be82;
+  settings.put(LauncherTheme.KEY,pda.id);
+  assert LauncherBackup.read(new ByteArrayInputStream(LauncherBackup.encode(settings))).get(LauncherTheme.KEY).equals(pda.id);
   System.out.println("Theme checks passed");
  }
 }
