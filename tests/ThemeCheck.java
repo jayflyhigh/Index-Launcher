@@ -12,6 +12,11 @@ class ThemeCheck {
   assert ink.surface(0xff383c43)==0xfffafaf7;
   assert ink.foreground(0xfff4f5f7)==0xff151515;
   assert ink.selectedKey(0xff91edba)==0xff202020&&ink.selectedText()==0xffffffff;
+  for(int original:new int[]{0xff91edba,0xff72deff,0xffd8acff}){
+   assert ink.dotColor(original,false)==0xff000000;
+   assert ink.dotColor(original,true)==0xffffffff;
+   assert normal.dotColor(original,false)==original&&normal.dotColor(original,true)==original;
+  }
   assert ink.bordered(0xff383c43)&&!normal.bordered(0xff383c43);
   Map<String,Object> settings=new HashMap<>();
   settings.put(LauncherTheme.KEY,"ink");

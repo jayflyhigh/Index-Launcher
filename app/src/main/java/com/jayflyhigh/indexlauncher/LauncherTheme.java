@@ -40,6 +40,7 @@ enum LauncherTheme {
   }
  }
  int divider(int color){return ink()?0xff999994:color;}
+ int dotColor(int color,boolean selected){return ink()?(selected?0xffffffff:0xff000000):color;}
  int selectedKey(int accent){return ink()?0xff202020:accent;}
  int selectedText(){return ink()?0xffffffff:0xff121616;}
  int outline(int color){return ink()&&color!=0?0xff202020:color;}

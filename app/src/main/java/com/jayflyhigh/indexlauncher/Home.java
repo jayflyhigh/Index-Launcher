@@ -706,19 +706,7 @@ public class Home extends Activity {
 
   settingsAccess=settingsGroup("Notifications & access");
  }
- void chooseTheme(){
-  LauncherTheme[] choices=LauncherTheme.values();
-  String[] labels=new String[choices.length];
-  for(int i=0;i<choices.length;i++)labels[i]=choices[i].label;
-  showDialogWindow(new AlertDialog.Builder(this).setTitle("Themes")
-   .setSingleChoiceItems(labels,theme.ordinal(),(dialog,which)->{
-    LauncherTheme next=choices[which];
-    dialog.dismiss();
-    if(next==theme)return;
-    prefs.edit().putString(LauncherTheme.KEY,next.id).apply();
-    recreate();
-   }).setNegativeButton("Cancel",null).create());
- }
+ void chooseTheme(){ThemePicker.show(this);}
  void finishSettingsDock(){
   settingsDivider(settingsAccess);
   settingsRow(settingsAccess,"Permissions and setup",SETTINGS_PERMISSIONS,v->setup.show(false));
@@ -1060,8 +1048,8 @@ public class Home extends Activity {
    if((dots&PanelState.CONTACT_DOT)!=0)drawDot(c,x,h*PanelState.dotY(PanelState.CONTACT_DOT),r,0xff72deff);
   }
   void drawDot(Canvas c,float x,float y,float r,int color){
-   if(pos==letter){p.setColor(theme.ink()?Color.WHITE:0xff172229);c.drawCircle(x,y,r*1.5f,p);}
-   p.setColor(color);c.drawCircle(x,y,r,p);
+   if(pos==letter&&!theme.ink()){p.setColor(0xff172229);c.drawCircle(x,y,r*1.5f,p);}
+   p.setColor(theme.dotColor(color,pos==letter));c.drawCircle(x,y,r,p);
   }
  }
  boolean allowed(){return checkSelfPermission(android.Manifest.permission.READ_CONTACTS)==0;}
