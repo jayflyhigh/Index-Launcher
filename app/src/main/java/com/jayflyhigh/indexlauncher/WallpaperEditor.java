@@ -13,9 +13,31 @@ import java.io.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** A private image editor, also available as an Android share target for images. */
+/** Android image share target. Launcher Settings opens the same editor in an in-app dialog. */
 public final class WallpaperEditor extends Activity {
- private static final int PICK=83, MATTE=0xff17191e, MAX_IMAGE=4096;
+ private Session session;
+ @Override public void onCreate(Bundle state){
+  super.onCreate(state);
+  Uri incoming=null;
+  if(Intent.ACTION_SEND.equals(getIntent().getAction())){
+   incoming=getIntent().getParcelableExtra(Intent.EXTRA_STREAM);
+   if(incoming==null&&getIntent().getClipData()!=null&&getIntent().getClipData().getItemCount()>0)incoming=getIntent().getClipData().getItemAt(0).getUri();
+  }
+  session=new Session(this,null,0,0,null,state,incoming);
+ }
+ @Override protected void onActivityResult(int request,int result,Intent data){
+  super.onActivityResult(request,result,data);
+  if(request==Session.PICK&&session!=null)session.picked(result,data);
+ }
+ @Override public void onBackPressed(){if(session==null||!session.isApplying())super.onBackPressed();}
+ @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);if(session!=null)session.save(b);}
+ @Override protected void onDestroy(){if(session!=null)session.destroy();super.onDestroy();}
+
+ static final class Session {
+ static final int PICK=83;
+ private static final int MATTE=0xff17191e, MAX_IMAGE=4096;
+ private final Activity host;
+ private final Dialog dialog;
  private final ExecutorService worker=Executors.newSingleThreadExecutor();
  private final WallpaperCrop crop=new WallpaperCrop();
  private Bitmap image,overlay;
@@ -29,34 +51,38 @@ public final class WallpaperEditor extends Activity {
  private volatile boolean dead;
  private int fg,muted,background;
  private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
- private int dp(float v){return Math.round(v*getResources().getDisplayMetrics().density);}
- @Override public void onCreate(Bundle state){
-  super.onCreate(state);
-  theme=LauncherTheme.from(getSharedPreferences("index",0).getString(LauncherTheme.KEY,"default"));
+ private int dp(float v){return Math.round(v*host.getResources().getDisplayMetrics().density);}
+ Session(Activity host,Dialog dialog,int width,int height,Bitmap overlay,Bundle state,Uri incoming){
+  this.host=host;this.dialog=dialog;this.overlay=overlay;
+  theme=LauncherTheme.from(host.getSharedPreferences("index",0).getString(LauncherTheme.KEY,"default"));
   fg=theme.foreground(0xfff4f5f7);muted=theme.foreground(0xffc6cbd3);background=theme.surface(0xff0a0b0d);
   android.util.DisplayMetrics metrics=new android.util.DisplayMetrics();
-  getWindowManager().getDefaultDisplay().getRealMetrics(metrics);
-  targetW=Math.max(1,Intent.ACTION_SEND.equals(getIntent().getAction())?metrics.widthPixels:getIntent().getIntExtra("screenWidth",metrics.widthPixels));
-  targetH=Math.max(1,Intent.ACTION_SEND.equals(getIntent().getAction())?metrics.heightPixels:getIntent().getIntExtra("screenHeight",metrics.heightPixels));
-  // Clamp sizes even when an external app supplies Intent extras.
+  host.getWindowManager().getDefaultDisplay().getRealMetrics(metrics);
+  targetW=Math.max(1,width>0?width:metrics.widthPixels);
+  targetH=Math.max(1,height>0?height:metrics.heightPixels);
   float limit=Math.min(1f,MAX_IMAGE/(float)Math.max(targetW,targetH));
   targetW=Math.max(1,Math.round(targetW*limit));targetH=Math.max(1,Math.round(targetH*limit));
-  if(!Intent.ACTION_SEND.equals(getIntent().getAction())&&getIntent().getBooleanExtra("overlay",false)){
-   overlay=BitmapFactory.decodeFile(new File(getCacheDir(),PanelImage.OVERLAY).getAbsolutePath());
-  }
   build();
   if(state!=null){
    crop.fill=state.getBoolean("fill",true);crop.zoom(state.getFloat("zoom",1));crop.x=state.getFloat("x");crop.y=state.getFloat("y");
    String saved=state.getString("source");
    if(saved!=null)load(Uri.parse(saved),false);
-  }else if(Intent.ACTION_SEND.equals(getIntent().getAction())){
-   Uri incoming=getIntent().getParcelableExtra(Intent.EXTRA_STREAM);
-   if(incoming==null&&getIntent().getClipData()!=null&&getIntent().getClipData().getItemCount()>0)incoming=getIntent().getClipData().getItemAt(0).getUri();
-   if(incoming!=null)load(incoming,true);
-  }
+  }else if(incoming!=null)load(incoming,true);
   update();
  }
- private LinearLayout box(boolean vertical){LinearLayout l=new LinearLayout(this);l.setOrientation(vertical?1:0);return l;}
+ private Window window(){return dialog==null?host.getWindow():dialog.getWindow();}
+ void overlay(Bitmap picture){if(dead){if(picture!=null)picture.recycle();return;}if(overlay!=null)overlay.recycle();overlay=picture;preview.invalidate();}
+ boolean isApplying(){return applying;}
+ void close(boolean applied){
+  if(dialog!=null){
+   dialog.dismiss();
+   if(applied&&host instanceof Home)((Home)host).closeSettings();
+  }else{
+   if(applied)host.setResult(Activity.RESULT_OK);
+   host.finish();
+  }
+ }
+ private LinearLayout box(boolean vertical){LinearLayout l=new LinearLayout(host);l.setOrientation(vertical?1:0);return l;}
  private LinearLayout.LayoutParams params(int w,int h){return new LinearLayout.LayoutParams(w,h);}
  private Drawable surface(int color,int radius){
   GradientDrawable d=new GradientDrawable();d.setColor(theme.surface(color));d.setCornerRadius(dp(theme.radius(radius)));
@@ -64,7 +90,7 @@ public final class WallpaperEditor extends Activity {
   return d;
  }
  private TextView button(String text,boolean primary,View.OnClickListener click){
-  TextView t=new TextView(this);t.setText(text);t.setGravity(Gravity.CENTER);t.setTextSize(15);t.setTypeface(Typeface.DEFAULT_BOLD);t.setTextColor(fg);
+  TextView t=new TextView(host);t.setText(text);t.setGravity(Gravity.CENTER);t.setTextSize(15);t.setTypeface(Typeface.DEFAULT_BOLD);t.setTextColor(fg);
   t.setPadding(dp(8),0,dp(8),0);t.setMaxLines(2);
   t.setBackground(new RippleDrawable(ColorStateList.valueOf(theme.light()?0x22000000:0x44ffffff),surface(primary?0xff20543d:0xff2b3037,16),null));
   t.setOnClickListener(click);return t;
@@ -75,23 +101,23 @@ public final class WallpaperEditor extends Activity {
   row.addView(button,p);
  }
  private TextView label(String text,int size,int color){
-  TextView t=new TextView(this);t.setText(text);t.setTextSize(size);t.setTextColor(color);return t;
+  TextView t=new TextView(host);t.setText(text);t.setTextSize(size);t.setTextColor(color);return t;
  }
  private void build(){
-  getWindow().setStatusBarColor(background);getWindow().setNavigationBarColor(background);
+  window().setStatusBarColor(background);window().setNavigationBarColor(background);
   LinearLayout root=box(true);root.setBackgroundColor(background);
   root.setPadding(dp(16),dp(12),dp(16),dp(12));
   if(Build.VERSION.SDK_INT>=30){
-   getWindow().setDecorFitsSystemWindows(false);
+   window().setDecorFitsSystemWindows(false);
    root.setOnApplyWindowInsetsListener((v,insets)->{
     Insets i=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
     v.setPadding(i.left+dp(16),i.top+dp(12),i.right+dp(16),i.bottom+dp(12));
     return WindowInsets.CONSUMED;
    });
-   if(getWindow().getInsetsController()!=null)getWindow().getInsetsController().setSystemBarsAppearance(theme.light()?WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS:0,WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+   if(window().getInsetsController()!=null)window().getInsetsController().setSystemBarsAppearance(theme.light()?WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS:0,WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
   }
   LinearLayout top=box(false);top.setGravity(Gravity.CENTER_VERTICAL);
-  TextView back=button("‹",false,v->{if(!applying)finish();});back.setContentDescription("Back without applying wallpaper");top.addView(back,dp(44),dp(44));
+  TextView back=button("‹",false,v->{if(!applying)close(false);});back.setContentDescription("Back without applying wallpaper");top.addView(back,dp(44),dp(44));
   TextView title=label("Change wallpaper",22,fg);title.setTypeface(Typeface.DEFAULT_BOLD);title.setPadding(dp(12),0,0,0);
   top.addView(title,new LinearLayout.LayoutParams(0,-2,1));root.addView(top,-1,dp(48));
   preview=new Preview();preview.setMinimumHeight(dp(160));preview.setContentDescription("Home screen wallpaper preview. Drag to position or pinch to zoom.");
@@ -104,7 +130,7 @@ public final class WallpaperEditor extends Activity {
   addEqual(modes,fill);addEqual(modes,fit);addEqual(modes,reset);root.addView(modes,-1,-2);
   LinearLayout scale=box(false);scale.setGravity(Gravity.CENTER_VERTICAL);
   TextView z=label("Zoom",14,fg);scale.addView(z,dp(56),-2);
-  zoom=new SeekBar(this);zoom.setMax(300);zoom.setContentDescription("Wallpaper zoom");zoom.setProgressTintList(ColorStateList.valueOf(theme.foreground(0xff91edba)));zoom.setThumbTintList(ColorStateList.valueOf(theme.foreground(0xff91edba)));
+  zoom=new SeekBar(host);zoom.setMax(300);zoom.setContentDescription("Wallpaper zoom");zoom.setProgressTintList(ColorStateList.valueOf(theme.foreground(0xff91edba)));zoom.setThumbTintList(ColorStateList.valueOf(theme.foreground(0xff91edba)));
   scale.addView(zoom,new LinearLayout.LayoutParams(0,dp(44),1));root.addView(scale,-1,-2);
   zoom.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
    public void onProgressChanged(SeekBar bar,int p,boolean user){if(!settingZoom){crop.zoom(1+p/100f);preview.invalidate();}}
@@ -113,20 +139,25 @@ public final class WallpaperEditor extends Activity {
   });
   LinearLayout buttons=box(false);
   choose=button("Choose image",false,v->pick());apply=button("Apply wallpaper",true,v->apply());addEqual(buttons,choose);addEqual(buttons,apply);root.addView(buttons,-1,-2);
-  ScrollView scroller=new ScrollView(this);scroller.setFillViewport(true);scroller.setBackgroundColor(background);scroller.addView(root,-1,-2);setContentView(scroller);
+  ScrollView scroller=new ScrollView(host);scroller.setFillViewport(true);scroller.setBackgroundColor(background);scroller.addView(root,-1,-2);if(dialog!=null){
+   dialog.setContentView(scroller);
+   dialog.show();
+   window().setLayout(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT);
+   window().setBackgroundDrawable(new ColorDrawable(background));
+   scroller.requestApplyInsets();
+  }else host.setContentView(scroller);
  }
  private void pick(){
   Intent intent=new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-  try{startActivityForResult(Intent.createChooser(intent,"Choose wallpaper from"),PICK);}
-  catch(ActivityNotFoundException e){toast("No image picker is available");}
+  try{host.startActivityForResult(Intent.createChooser(intent,"Choose wallpaper from"),PICK);}
+  catch(ActivityNotFoundException|SecurityException e){toast("No image picker is available");}
  }
- @Override protected void onActivityResult(int request,int result,Intent data){
-  super.onActivityResult(request,result,data);
-  if(request==PICK&&result==RESULT_OK&&data!=null&&data.getData()!=null)load(data.getData(),true);
+ void picked(int result,Intent data){
+  if(!dead&&result==Activity.RESULT_OK&&data!=null&&data.getData()!=null)load(data.getData(),true);
  }
  private Bitmap decode(Uri uri)throws IOException{
   if(Build.VERSION.SDK_INT>=28){
-   return ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(),uri),(d,info,s)->{
+   return ImageDecoder.decodeBitmap(ImageDecoder.createSource(host.getContentResolver(),uri),(d,info,s)->{
     int w=info.getSize().getWidth(),h=info.getSize().getHeight();
     float ratio=Math.min(1f,MAX_IMAGE/(float)Math.max(w,h));
     d.setTargetSize(Math.max(1,Math.round(w*ratio)),Math.max(1,Math.round(h*ratio)));
@@ -134,16 +165,16 @@ public final class WallpaperEditor extends Activity {
    });
   }
   BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;
-  try(InputStream in=getContentResolver().openInputStream(uri)){BitmapFactory.decodeStream(in,null,o);}
+  try(InputStream in=host.getContentResolver().openInputStream(uri)){BitmapFactory.decodeStream(in,null,o);}
   if(o.outWidth<=0||o.outHeight<=0)throw new IOException("Invalid image");
   o.inSampleSize=1;
   while(Math.max(o.outWidth,o.outHeight)/o.inSampleSize>MAX_IMAGE)o.inSampleSize*=2;
   o.inJustDecodeBounds=false;
   Bitmap bmp;
-  try(InputStream in=getContentResolver().openInputStream(uri)){bmp=BitmapFactory.decodeStream(in,null,o);}
+  try(InputStream in=host.getContentResolver().openInputStream(uri)){bmp=BitmapFactory.decodeStream(in,null,o);}
   if(bmp==null)throw new IOException("Invalid image");
   // Respect the orientation metadata on Android 8 as well.
-  try(InputStream in=getContentResolver().openInputStream(uri)){
+  try(InputStream in=host.getContentResolver().openInputStream(uri)){
    android.media.ExifInterface exif=new android.media.ExifInterface(in);
    int orient=exif.getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION,1);
    Matrix m=new Matrix();
@@ -158,12 +189,12 @@ public final class WallpaperEditor extends Activity {
   worker.execute(()->{
    try{
     Bitmap next=decode(uri);
-    runOnUiThread(()->{
+    host.runOnUiThread(()->{
      if(dead||id!=request){next.recycle();return;}
      if(image!=null)image.recycle();
      image=next;source=uri;if(resetCrop)crop.reset(true);loading=false;update();
     });
-   }catch(IOException|RuntimeException|OutOfMemoryError e){runOnUiThread(()->{if(!dead&&id==request){loading=false;update();toast("Could not open that image");}});}
+   }catch(IOException|RuntimeException|OutOfMemoryError e){host.runOnUiThread(()->{if(!dead&&id==request){loading=false;update();toast("Could not open that image");}});}
   });
  }
  private void update(){
@@ -181,9 +212,9 @@ public final class WallpaperEditor extends Activity {
  }
  private void apply(){
   if(image==null||loading||applying)return;
-  WallpaperManager manager=WallpaperManager.getInstance(this);
+  WallpaperManager manager=WallpaperManager.getInstance(host);
   if(!manager.isWallpaperSupported()||!manager.isSetWallpaperAllowed()){toast("This device does not allow wallpaper changes");return;}
-  applying=true;update();
+  applying=true;if(dialog!=null)dialog.setCancelable(false);update();
   final Bitmap original=image;
   final float[] r=crop.rect(original.getWidth(),original.getHeight(),targetW,targetH);
   worker.execute(()->{
@@ -194,19 +225,18 @@ public final class WallpaperEditor extends Activity {
     manager.setBitmap(result,null,true,WallpaperManager.FLAG_SYSTEM);success=true;
    }catch(IOException|RuntimeException|OutOfMemoryError ignored){}finally{if(result!=null)result.recycle();}
    final boolean ok=success;
-   runOnUiThread(()->{if(dead)return;applying=false;if(ok){toast("Home wallpaper applied");setResult(RESULT_OK);finish();}else{update();toast("Wallpaper could not be applied");}});
+   host.runOnUiThread(()->{if(dead)return;applying=false;if(dialog!=null)dialog.setCancelable(true);if(ok){toast("Home wallpaper applied");close(true);}else{update();toast("Wallpaper could not be applied");}});
   });
  }
- @Override public void onBackPressed(){if(!applying)super.onBackPressed();}
- @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);if(source!=null)b.putString("source",source.toString());b.putBoolean("fill",crop.fill);b.putFloat("zoom",crop.zoom);b.putFloat("x",crop.x);b.putFloat("y",crop.y);}
- @Override protected void onDestroy(){dead=true;request++;worker.shutdown();if(!applying&&image!=null)image.recycle();if(overlay!=null)overlay.recycle();super.onDestroy();}
- private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
+ void save(Bundle b){if(source!=null)b.putString("source",source.toString());b.putBoolean("fill",crop.fill);b.putFloat("zoom",crop.zoom);b.putFloat("x",crop.x);b.putFloat("y",crop.y);}
+ void destroy(){if(dead)return;dead=true;request++;worker.shutdown();if(!applying&&image!=null)image.recycle();if(overlay!=null)overlay.recycle();}
+ private void toast(String s){Toast.makeText(host,s,Toast.LENGTH_SHORT).show();}
  private final class Preview extends View {
   final RectF screen=new RectF();
   final ScaleGestureDetector pinch;
   float lastX,lastY;int active=-1;
-  Preview(){super(WallpaperEditor.this);
-   pinch=new ScaleGestureDetector(WallpaperEditor.this,new ScaleGestureDetector.SimpleOnScaleGestureListener(){
+  Preview(){super(host);
+   pinch=new ScaleGestureDetector(host,new ScaleGestureDetector.SimpleOnScaleGestureListener(){
     @Override public boolean onScale(ScaleGestureDetector detector){
      if(image!=null&&!applying&&!loading){crop.zoom(crop.zoom*detector.getScaleFactor());update();}
      return true;
@@ -261,4 +291,6 @@ public final class WallpaperEditor extends Activity {
   }
   @Override public boolean performClick(){super.performClick();return true;}
  }
+}
+
 }

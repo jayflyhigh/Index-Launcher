@@ -21,6 +21,7 @@ import static android.view.Gravity.*;
 import static android.view.View.*;
 
 public class Home extends Activity {
+ WallpaperEditor.Session wallpaperSession;
  LauncherTheme theme=LauncherTheme.DEFAULT;
  // Use the platform's antialiased, proportional letters rather than a pixel font.
  private final Typeface pocketRegular=Typeface.create("sans-serif",Typeface.NORMAL);
@@ -890,7 +891,7 @@ public class Home extends Activity {
  }
  @Override protected void onActivityResult(int request,int result,Intent data){
   super.onActivityResult(request,result,data);
-  if(request==PanelImage.REQUEST){if(result==RESULT_OK)closeSettings();return;}
+  if(request==WallpaperEditor.Session.PICK){if(wallpaperSession!=null)wallpaperSession.picked(result,data);return;}
   if(request==WebsiteEditor.PICK_ICON){
    if(result==RESULT_OK&&data!=null&&aliasPage!=null&&aliasPage.websiteEditor!=null)
     aliasPage.websiteEditor.picked(data.getData());
@@ -1246,7 +1247,7 @@ public class Home extends Activity {
   setSettingsVisible(false);
   returnHome(new PanelState.Choice(-1,0));
  }
- protected void onDestroy(){stopSettingsAnimation();dismissDialogs();worker.shutdownNow();sites.shutdownNow();super.onDestroy();}
+ protected void onDestroy(){if(wallpaperSession!=null){wallpaperSession.close(false);wallpaperSession=null;}stopSettingsAnimation();dismissDialogs();worker.shutdownNow();sites.shutdownNow();super.onDestroy();}
  void load(){
   int token=++generation,revision=favoriteRevision;
   worker.execute(()->{
