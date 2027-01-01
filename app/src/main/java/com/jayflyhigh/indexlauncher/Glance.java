@@ -37,7 +37,7 @@ final class Glance extends BaseAdapter {
   panel=new StackPanel();panel.setVisibility(GONE);
   LinearLayout row=h.box(false);
   TextView title=h.text("At a glance",19,h.WHITE);
-  title.setTypeface(Typeface.DEFAULT_BOLD);if(h.theme.ink())title.setTextColor(Color.WHITE);title.setShadowLayer(dp(5),0,1,Color.BLACK);
+  title.setTypeface(Typeface.DEFAULT_BOLD);if(h.theme.light())title.setTextColor(Color.WHITE);title.setShadowLayer(dp(5),0,1,Color.BLACK);
   title.setAutoSizeTextTypeUniformWithConfiguration(12,19,1,android.util.TypedValue.COMPLEX_UNIT_SP);
   title.setPadding(dp(5),0,0,0);
   h.grow(row,title);

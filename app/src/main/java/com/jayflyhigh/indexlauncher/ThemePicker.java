@@ -13,11 +13,12 @@ final class ThemePicker {
  private ThemePicker(){}
 
  static void show(Home h){
-  boolean ink=h.theme.ink();
+  boolean ink=h.theme.light();
+  boolean neo=h.theme.neo();
   int foreground=h.WHITE,muted=h.MUTED,highlight=ink?0xff202020:0xff91edba;
   LinearLayout panel=h.box(true);
   panel.setPadding(h.dp(16),h.dp(12),h.dp(16),h.dp(16));
-  panel.setBackground(round(ink?LIGHT:DARK,h.dp(24),0,0));
+  panel.setBackground(round(h.theme.surface(DARK),h.dp(neo?10:24),neo?Color.BLACK:0,neo?h.dp(2):0));
 
   AlertDialog dialog=new AlertDialog.Builder(h).create();
   LinearLayout header=h.box(false);
@@ -43,14 +44,15 @@ final class ThemePicker {
    boolean selected=choice==h.theme;
    LinearLayout row=h.box(false);
    row.setPadding(h.dp(10),h.dp(10),h.dp(10),h.dp(10));
-   int card=ink?0xfffafaf7:0xff30343b;
-   int border=selected?highlight:ink?0xffc4c4be:0xff454a53;
+   int card=h.theme.surface(ink?0xff393f49:0xff30343b);
+   if(neo&&selected)card=0xffffdc55;
+   int border=neo?Color.BLACK:selected?highlight:ink?0xffc4c4be:0xff454a53;
    row.setBackground(new RippleDrawable(ColorStateList.valueOf(ink?0x22000000:0x33ffffff),
-    round(card,h.dp(17),border,h.dp(selected?2:1)),null));
+    round(card,h.dp(neo?8:17),border,h.dp(neo||selected?2:1)),null));
    row.setFocusable(true);
    row.setClickable(true);
    row.setSelected(selected);
-   row.setContentDescription(choice.label+", "+(choice.ink()?"Black and white":"Original dark design")+(selected?", selected":""));
+   row.setContentDescription(choice.label+", "+choice.description+(selected?", selected":""));
    row.setOnClickListener(v->{
     dialog.dismiss();
     if(choice==h.theme)return;
@@ -63,9 +65,9 @@ final class ThemePicker {
    text.setGravity(Gravity.CENTER_VERTICAL);
    text.setPadding(h.dp(12),0,h.dp(6),0);
    TextView name=h.text(choice.label,17,foreground);
-   name.setTypeface(Typeface.DEFAULT_BOLD);
+   name.setTypeface(Typeface.DEFAULT_BOLD);name.setSingleLine(false);name.setMaxLines(2);
    text.addView(name,-1,-2);
-   TextView description=h.text(choice.ink()?"Black & white":"Original dark design",13,muted);
+   TextView description=h.text(choice.description,13,muted);
    description.setSingleLine(false);description.setMaxLines(2);
    LinearLayout.LayoutParams sub=h.lp(-1,-2);sub.topMargin=h.dp(5);
    text.addView(description,sub);
@@ -122,18 +124,18 @@ final class ThemePicker {
   Preview(Home h,LauncherTheme theme){super(h);this.theme=theme;}
   void rect(Canvas c,float l,float t,float r,float b,float radius,int fill,boolean border){
    p.setStyle(Paint.Style.FILL);p.setColor(fill);c.drawRoundRect(l,t,r,b,radius,radius,p);
-   if(border){p.setColor(0xff202020);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.7f);c.drawRoundRect(l,t,r,b,radius,radius,p);}
+   if(border){p.setColor(0xff202020);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(theme.neo()?1.3f:.7f);c.drawRoundRect(l,t,r,b,radius,radius,p);}
    p.setStyle(Paint.Style.FILL);
   }
   void label(Canvas c,String text,float x,float y,float size,int color){
-   p.setStyle(Paint.Style.FILL);p.setColor(color);p.setTextSize(size);p.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+   p.setStyle(Paint.Style.FILL);p.setColor(color);p.setTextSize(size);p.setTypeface(Typeface.create(theme.neo()?"sans-serif-black":"sans-serif-medium",Typeface.NORMAL));
    p.setTextAlign(Paint.Align.CENTER);c.drawText(text,x,y-(p.ascent()+p.descent())/2f,p);
   }
   @Override protected void onDraw(Canvas c){
    c.save();c.scale(getWidth()/100f,getHeight()/78f);
-   boolean ink=theme.ink();
-   int fg=ink?0xff151515:0xfff4f5f7;
-   rect(c,.5f,.5f,99.5f,77.5f,8,ink?0xffd6d6d0:0xff171a20,ink);
+   boolean ink=theme.light();
+   int fg=theme.foreground(0xfff4f5f7);
+   rect(c,.5f,.5f,99.5f,77.5f,8,theme.neo()?0xffe8cfa4:ink?0xffd6d6d0:0xff171a20,ink);
    rect(c,5,5,95,17,5,theme.surface(0xf5111418),ink);
    label(c,"10:24  |  Thu  |  84%",50,11,6.5f,fg);
    rect(c,5,21,95,73,6,theme.surface(DARK),ink);
@@ -144,7 +146,7 @@ final class ThemePicker {
     boolean selected=i==2;
     int fill=selected?theme.selectedKey(0xff91edba):theme.surface(0xff383c43);
     int label=selected?theme.selectedText():fg;
-    rect(c,x,y,x+width,y+10,1.8f,fill,ink);
+    rect(c,x,y,x+width,y+10,theme.neo()?1:1.8f,fill,ink);
     label(c,i==26?"#":String.valueOf((char)('A'+i)),x+width/2,y+5,5.8f,label);
     if(i==0||i==2||i==6||i==12||i==18){
      p.setColor(theme.dotColor(0xff91edba,selected));c.drawCircle(x+width/2,y+1.5f,.8f,p);
