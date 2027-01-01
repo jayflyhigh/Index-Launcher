@@ -62,6 +62,27 @@ class SearchCheck {
   assert SearchOrder.visibleTop(20,62,40)==0;
   for(int i=0;i<100;i++)assert SearchOrder.index(true,100,SearchOrder.index(true,100,i))==i;
   assert SearchOrder.index(false,5,0)==0;
-  System.out.println("Search checks passed");
+  for(int mode=0;mode<2;mode++){
+   SearchHeader h=SearchHeader.create(mode,false,true,false,42,false,false,false);
+   assert !h.empty&&h.title.equals(mode==0?"Apps":"Contacts")&&h.detail.equals("42 available");
+   h=SearchHeader.create(mode,false,true,false,1,true,false,false);
+   assert !h.empty&&h.detail.equals("1 match");
+   h=SearchHeader.create(mode,false,true,false,0,true,false,true);
+   assert h.empty&&h.title.equals(mode==0?"No matching apps":"No matching contacts");
+   assert h.detail.equals("Press Enter to search the web");
+   h=SearchHeader.create(mode,false,true,false,0,false,false,false);
+   assert h.empty&&h.title.equals(mode==0?"No apps found":"No contacts found")&&h.detail.isEmpty();
+   h=SearchHeader.create(mode,false,false,false,0,true,false,false);
+   assert !h.empty&&h.detail.equals("Loading…");
+  }
+  SearchHeader h=SearchHeader.create(1,false,true,true,0,true,false,true);
+  assert !h.empty&&h.title.equals("Contacts")&&h.detail.startsWith("Allow");
+  h=SearchHeader.create(0,true,true,false,0,false,false,false);
+  assert h.empty&&h.title.equals("No Lookup entries");
+  h=SearchHeader.create(0,true,true,false,0,true,false,true);
+  assert h.empty&&h.title.equals("No matching Lookup entries")&&h.detail.equals("Press Enter to search the web");
+  h=SearchHeader.create(0,false,true,false,3,true,true,false);
+  assert !h.empty&&h.detail.equals("Did you mean? · 3 suggestions");
+  System.out.println("Search and search prompt checks passed");
  }
 }

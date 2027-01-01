@@ -553,7 +553,11 @@ public class Home extends Activity {
   results=new LinearLayout(this);
   results.setOrientation(LinearLayout.VERTICAL);results.setGravity(BOTTOM);results.setPadding(0,0,0,dp(4));
   grow(root,results);
-  header=box(false);results.addView(header,-1,dp(62));
+  header=box(false);
+  header.setMinimumHeight(dp(56));
+  LinearLayout.LayoutParams headerLayout=lp(-1,-2);
+  headerLayout.bottomMargin=dp(7);
+  results.addView(header,headerLayout);
   // Keep the full tap target, rounded surface and text in the same measured view.
   emptyFavorites=box(true);
   emptyFavorites.setGravity(CENTER);
@@ -1121,6 +1125,37 @@ public class Home extends Activity {
   }
   return edit.commit();
  }
+ // Header text wraps inside the actual measured card instead of being
+ // squeezed into fixed-height rows, including large system font sizes.
+ TextView resultHeaderLine(String label,int size,int color,boolean bold,boolean centered){
+  TextView line=text(label,size,color);
+  line.setSingleLine(false);
+  line.setHorizontallyScrolling(false);
+  line.setMaxLines(2);
+  line.setIncludeFontPadding(true);
+  line.setGravity((centered?CENTER_HORIZONTAL:START)|CENTER_VERTICAL);
+  if(bold)line.setTypeface(theme.pda()||theme.dex()?pocketTypeface():Typeface.DEFAULT_BOLD);
+  return line;
+ }
+ void renderResultHeader(String title,String detail,boolean centered,boolean allowContacts){
+  header.removeAllViews();
+  LinearLayout titles=box(true);
+  titles.setGravity(CENTER_VERTICAL);
+  if(!title.isEmpty())titles.addView(resultHeaderLine(title,17,WHITE,true,centered),-1,-2);
+  if(!detail.isEmpty()){
+   LinearLayout.LayoutParams detailLayout=lp(-1,-2);
+   if(!title.isEmpty())detailLayout.topMargin=dp(2);
+   titles.addView(resultHeaderLine(detail,13,MUTED,false,centered),detailLayout);
+  }
+  header.addView(titles,new LinearLayout.LayoutParams(0,-2,1));
+  if(allowContacts){
+   TextView allow=action("Allow",v->setup.requestContacts());
+   allow.setAutoSizeTextTypeUniformWithConfiguration(10,15,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+   LinearLayout.LayoutParams buttonLayout=lp(dp(70),dp(42));
+   buttonLayout.leftMargin=dp(8);
+   header.addView(allow,buttonLayout);
+  }
+ }
  void updatePanel(){
   glance.sync();
   boolean popup=settingsPage.getVisibility()==VISIBLE;
@@ -1131,7 +1166,9 @@ public class Home extends Activity {
    view.setImportantForAccessibility(popup?IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS:IMPORTANT_FOR_ACCESSIBILITY_AUTO);
   // Only actual content gets a surface. Never darken the wallpaper when
   // going home, choosing a letter, searching, or editing favorites.
-  header.setBackground(header.getVisibility()==VISIBLE?shape(0xf5111418,14):null);
+  header.setBackground(header.getVisibility()==VISIBLE?surfaceDrawable(0xf5111418,14):null);
+  // Reapply the insets after assigning the drawable (including shadowed themes).
+  settingsFacePadding(header,14,9,14,9,14);
   safe.setBackgroundColor(separatePage&&colorsPage==null?theme.surface(0xff0a0b0d):Color.TRANSPARENT);
  }
  TextView lookupAddButton(String label,boolean website){
@@ -2022,26 +2059,24 @@ public class Home extends Activity {
   boolean displayHeader=alias==null&&(spelling()?need||!ready:aliasMode?PanelState.lookupHeader(search,letter,shown.isEmpty()):browsing ? need||!ready : search||edit||!prefs.getBoolean("usedFavorites",false));
   header.setVisibility(displayHeader?VISIBLE:GONE);
   if(displayHeader){
-   String category=mode==0?"Apps":"Contacts";
-   String title=search?category:edit?"Edit favorite "+(mode==0?"apps":"contacts"):letter<0?"Choose a letter":"";
-   String sub="";
-   if(need)sub="Allow access to choose contacts";
-   else if(!ready)sub="Loading…";
-   else if(search)sub=shown.isEmpty()?(canSearchWebOnEnter()?"No matches · Enter to search web":"No matches"):query.isEmpty()?"All "+(mode==0?"apps":"contacts")+" · "+shown.size():shown.size()+(shown.size()==1?" match":" matches");
-   else if(letter<0)sub=edit?(shown.isEmpty()?"No "+(mode==0?"apps":"contacts"):"All "+(mode==0?"apps":"contacts")+" · "+shown.size()):"Hold the search bar to edit favorites";
-   else if(edit&&shown.isEmpty())sub="No matches for this letter";
-   if(suggested)sub="Did you mean?  ·  "+shown.size()+(shown.size()==1?" suggestion":" suggestions");
-   if(favoritesLocked)sub="Press Back to choose favorites again";
-   if(aliasMode){
-    title="Lookup";
-    sub=!ready?"Loading…":shown.isEmpty()?(search&&!query.isEmpty()?(canSearchWebOnEnter()?"No matches · Enter to search web":"No matches"):"Set up Lookup in Launcher Settings"):
-     shown.size()+(shown.size()==1?" search option":" search options");
+   if(search){
+    SearchHeader heading=SearchHeader.create(mode,aliasMode,ready,need,shown.size(),!query.isEmpty(),suggested,canSearchWebOnEnter());
+    renderResultHeader(heading.title,heading.detail,heading.empty,need);
+   }else{
+    String title=edit?"Edit favorite "+(mode==0?"apps":"contacts"):letter<0?"Choose a letter":"";
+    String sub="";
+    if(need)sub="Allow access to choose contacts";
+    else if(!ready)sub="Loading…";
+    else if(letter<0)sub=edit?(shown.isEmpty()?"No "+(mode==0?"apps":"contacts"):"All "+(mode==0?"apps":"contacts")+" · "+shown.size()):"Hold the search bar to edit favorites";
+    else if(edit&&shown.isEmpty())sub="No matches for this letter";
+    if(favoritesLocked)sub="Press Back to choose favorites again";
+    if(aliasMode){
+     title="Lookup";
+     sub=!ready?"Loading…":shown.isEmpty()?"Set up Lookup in Launcher Settings":
+      shown.size()+(shown.size()==1?" search option":" search options");
+    }
+    renderResultHeader(title,sub,false,need);
    }
-   LinearLayout titles=box(true);titles.setGravity(CENTER_VERTICAL);
-   if(!title.isEmpty())titles.addView(text(title,17,WHITE),-1,dp(26));
-   if(!sub.isEmpty())titles.addView(text(sub,12,MUTED),-1,dp(21));
-   grow(header,titles);
-   if(need)header.addView(action("Allow",v->setup.requestContacts()),dp(70),dp(42));
   }
   updatePanel();
   if(selected!=null&&selected.app!=null)appShortcuts(selected);
