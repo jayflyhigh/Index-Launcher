@@ -81,9 +81,14 @@ public final class WallpaperEditor extends Activity {
    home.root.setVisibility(View.VISIBLE);
    home.root.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
    destroy();
-   if(applied)home.closeSettings();
+   boolean reopenPicker=home.pickerAfterWallpaper&&applied&&home.theme==LauncherTheme.DEFAULT;
+   home.pickerAfterWallpaper=false;
+   if(reopenPicker)home.setSettingsVisible(false);else if(applied)home.closeSettings();
    home.updatePanel();
    home.safe.requestApplyInsets();
+   if(applied)home.wallpaperPaletteChanged();
+   if(home.adaptiveRefreshPending)home.adaptiveWallpaperChanged();
+   else if(reopenPicker)home.safe.post(()->WallpaperColorsPage.show(home));
   }else{
    if(applied)host.setResult(Activity.RESULT_OK);
    host.finish();
@@ -245,7 +250,7 @@ public final class WallpaperEditor extends Activity {
    try{
     result=Bitmap.createBitmap(targetW,targetH,Bitmap.Config.ARGB_8888);
     Canvas c=new Canvas(result);c.drawColor(MATTE);c.drawBitmap(original,null,new RectF(r[0],r[1],r[2],r[3]),new Paint(Paint.FILTER_BITMAP_FLAG));
-    manager.setBitmap(result,null,true,WallpaperManager.FLAG_SYSTEM);success=true;
+    manager.setBitmap(result,null,true,WallpaperManager.FLAG_SYSTEM);success=true;WallpaperColorSource.remember(host,result);
    }catch(IOException|RuntimeException|OutOfMemoryError ignored){}finally{if(result!=null)result.recycle();}
    final boolean ok=success;
    host.runOnUiThread(()->{if(dead)return;applying=false;if(ok){toast("Home wallpaper applied");close(true);}else{update();toast("Wallpaper could not be applied");}});

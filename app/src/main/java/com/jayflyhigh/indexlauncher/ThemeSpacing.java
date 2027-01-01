@@ -33,6 +33,9 @@ final class ThemeSpacing {
  static int pickerPreviewWidth(int dialogWidth,int preferred,int minimum){
   return Math.min(preferred,Math.max(minimum,dialogWidth/4));
  }
+ static int pickerDialogHeight(int usableHeight,int margin,int fixedHeight,int rowsHeight){
+  return Math.max(1,Math.min(Math.max(1,usableHeight-margin),fixedHeight+rowsHeight));
+ }
  static int pickerScrollHeight(int screenHeight,int fixedHeight,int rowsHeight){
   return Math.max(1,Math.min(rowsHeight,Math.max(1,screenHeight-fixedHeight)));
  }

@@ -22,7 +22,27 @@ import static android.view.View.*;
 
 public class Home extends Activity {
  WallpaperEditor.Session wallpaperSession;
+ WallpaperColorsPage colorsPage;
+ boolean pickerAfterWallpaper;
+ WallpaperPalette wallpaperPalette=WallpaperPalette.off();
+ void wallpaperPaletteChanged(){
+  if(wallpaperPalette.mode!=WallpaperPalette.AUTOMATIC)return;
+  int[] colors=WallpaperColorSource.scan(this);
+  if(colors.length==0)return;
+  WallpaperPalette next=wallpaperPalette.withColors(colors);
+  if(next.encode().equals(wallpaperPalette.encode()))return;
+  wallpaperPalette=next;prefs.edit().putString(WallpaperPalette.KEY,next.encode()).apply();
+  adaptiveWallpaperChanged();
+ }
+
  LauncherTheme theme=LauncherTheme.DEFAULT;
+ android.app.WallpaperManager.OnColorsChangedListener glassWallpaperListener;
+ boolean adaptiveRefreshPending;
+ void adaptiveWallpaperChanged(){
+  if(wallpaperSession!=null||colorsPage!=null){adaptiveRefreshPending=true;return;}
+  adaptiveRefreshPending=false;
+  if(!isFinishing()&&!isDestroyed())recreate();
+ }
  // Use the platform's antialiased, proportional letters rather than a pixel font.
  private final Typeface pocketRegular=Typeface.create("sans-serif",Typeface.NORMAL);
  private final Typeface pocketMedium=Typeface.create("sans-serif-medium",Typeface.NORMAL);
@@ -31,6 +51,7 @@ public class Home extends Activity {
  final int TILE=0xff494f59, ROW=0xff393f49;
  int accent=0xffb8edac,tint=0xff36553e,mode,letter=-1;
  boolean edit,search,aliasMode;
+ SpellFilter spell;
  static final int PURPLE=0xffd8acff;
  LookupButton aliasButton;
  PanelState.Choice beforeAliases;
@@ -40,7 +61,7 @@ public class Home extends Activity {
  LinearLayout root,clock,header,actions,bar,settings,controls;
  FrameLayout safe;
  LinearLayout results,emptyFavorites,emptyLookup;
- TextView emptyTitle,emptyHint;
+ TextView emptyTitle,emptyHint,emptySpell;
  FrameLayout settingsPage;
  ScrollView settingsScroll;
  boolean settingsOutsideTouch;
@@ -180,10 +201,17 @@ public class Home extends Activity {
  void grow(LinearLayout l,View v){l.addView(v,l.getOrientation()==1?new LinearLayout.LayoutParams(-1,0,1):new LinearLayout.LayoutParams(0,-1,1));}
  TextView text(String s,int size,int color){TextView t=new TextView(this);t.setText(s);if(theme.pda())t.setTypeface(pocketRegular);t.setTextSize(size);t.setGravity(CENTER_VERTICAL);t.setTextColor(theme.foreground(color));t.setSingleLine();t.setEllipsize(TextUtils.TruncateAt.END);t.setIncludeFontPadding(false);return t;}
  void surfaceColor(GradientDrawable fill,int color,boolean bevel){
-  if(bevel){fill.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);fill.setColors(theme.bevel(color));}
+  if(theme.glass()&&(color>>>24)<255){fill.setOrientation((theme==LauncherTheme.AURORA_GLASS||theme==LauncherTheme.HOLOGRAPHIC_GLASS)?GradientDrawable.Orientation.TL_BR:GradientDrawable.Orientation.TOP_BOTTOM);fill.setColors(theme.glassGradient(color));}
+  else if(bevel){fill.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);fill.setColors(theme.bevel(color));}
   else fill.setColor(color);
  }
- GradientDrawable shape(int c,int r){GradientDrawable g=new GradientDrawable();boolean border=theme.bordered(c);surfaceColor(g,theme.surface(c),(theme.pda()||theme.dex())&&border);g.setCornerRadius(dp(theme.radius(r)));if(border)g.setStroke(Math.max(1,dp(theme.strokeWidth())),theme.borderColor());return g;}
+ GradientDrawable shape(int c,int r){
+  GradientDrawable g=new GradientDrawable();boolean border=theme.bordered(c);
+  int mapped=theme.surface(c);surfaceColor(g,mapped,(theme.pda()||theme.dex())&&border);g.setCornerRadius(dp(theme.radius(r)));
+  if(theme.colorPickerOutlineToken(c))g.setStroke(Math.max(1,dp(1)),theme.colorPickerEdge(mapped));
+  else if(border)g.setStroke(Math.max(1,dp(theme.strokeWidth())),theme.borderColor());
+  return g;
+ }
  Drawable surfaceDrawable(int c,int r){return surfaceDrawable(shape(c,r),c,r);}
  Drawable surfaceDrawable(GradientDrawable fill,int c,int r){
   if(!theme.neo()||!theme.bordered(c))return fill;
@@ -220,6 +248,7 @@ public class Home extends Activity {
  Entry beforeSelection;
  PanelState.Choice choice(){return new PanelState.Choice(letter,mode,edit);}
  void showChoice(PanelState.Choice next){
+  spell=null;
   letter=next.letter;mode=next.mode;selected=null;favoritesLocked=false;
   list.keepPlace=false;refresh();list.setSelection(0);
  }
@@ -234,7 +263,20 @@ public class Home extends Activity {
   }
   if(search)anchorBest();
  }
+ boolean spellAvailable(){return SpellFilter.available(letter,edit,search,aliasMode,alias!=null);}
+ boolean spelling(){return spell!=null&&spellAvailable();}
+ void toggleSpell(){
+  if(!spellAvailable())return;
+  cancelGlide();
+  spell=spell==null?new SpellFilter(letter,mode):null;
+  selected=null;list.keepPlace=false;tick();refresh();list.setSelection(0);
+ }
+ void spellKey(int key){
+  if(!spelling())return;
+  spell.press(key);selected=null;list.keepPlace=false;tick();refresh();list.setSelection(0);
+ }
  void tapLetter(int key){
+  if(spelling()){spellKey(key);return;}
   if(aliasMode){
    if(key==letter)showChoice(new PanelState.Choice(-1,0));
    else showChoice(new PanelState.Choice(key,0));
@@ -301,7 +343,7 @@ public class Home extends Activity {
  boolean glide(MotionEvent ev){
   int a=ev.getActionMasked(),x=(int)ev.getRawX(),y=(int)ev.getRawY();
   if(a==MotionEvent.ACTION_DOWN){
-   if(search||alias!=null||!keys.isShown())return false;
+   if(search||alias!=null||spelling()||!keys.isShown())return false;
    glideStart=keyAt(x,y);
    if(glideStart<0)return false;
    beforeGlide=choice();beforeSelection=selected;startX=x;startY=y;moved=false;
@@ -339,7 +381,7 @@ public class Home extends Activity {
   return true;
  }
  public boolean dispatchTouchEvent(MotionEvent ev){
-  if(wallpaperSession!=null)return super.dispatchTouchEvent(ev);
+  if(wallpaperSession!=null||colorsPage!=null)return super.dispatchTouchEvent(ev);
   int a=ev.getActionMasked();
   if(a==MotionEvent.ACTION_DOWN)settingsOutsideTouch=false;
   if(settingsOutsideTouch)return true;
@@ -392,6 +434,19 @@ public class Home extends Activity {
  public void onCreate(Bundle b){
   prefs=getSharedPreferences("index",0);
   theme=LauncherTheme.from(prefs.getString(LauncherTheme.KEY,"default"));
+  // Custom wallpaper colors belong to Default only. Keep them saved when switching away.
+  wallpaperPalette=theme==LauncherTheme.DEFAULT?WallpaperPalette.read(prefs.getString(WallpaperPalette.KEY,null)):WallpaperPalette.off();
+  if(wallpaperPalette.mode==WallpaperPalette.AUTOMATIC){
+   wallpaperPalette=new WallpaperPalette(WallpaperPalette.MANUAL,wallpaperPalette.style,wallpaperPalette.tone,wallpaperPalette.intensity,wallpaperPalette.index,wallpaperPalette.colors);
+   prefs.edit().putString(WallpaperPalette.KEY,wallpaperPalette.encode()).apply();
+  }
+  LauncherTheme.configure(theme,wallpaperPalette);
+  if(Build.VERSION.SDK_INT>=27){
+   try{
+    android.app.WallpaperColors colors=android.app.WallpaperManager.getInstance(this).getWallpaperColors(android.app.WallpaperManager.FLAG_SYSTEM);
+    if(colors!=null)LauncherTheme.adaptiveWallpaper(colors.getPrimaryColor().toArgb());
+   }catch(RuntimeException ignored){}
+  }
   if(theme.light()){
    int style=getResources().getIdentifier(theme.expressive()?"IndexExpressive":"IndexInk","style",getPackageName());
    if(style!=0)setTheme(style);
@@ -399,6 +454,16 @@ public class Home extends Activity {
    accent=theme.foreground(accent);tint=theme.surface(tint);
   }
   super.onCreate(b);
+  if(Build.VERSION.SDK_INT>=27&&(theme==LauncherTheme.ADAPTIVE_GLASS||wallpaperPalette.mode==WallpaperPalette.AUTOMATIC)){
+   glassWallpaperListener=(colors,which)->{
+    if((which&android.app.WallpaperManager.FLAG_SYSTEM)!=0&&colors!=null){
+     boolean changed=LauncherTheme.adaptiveWallpaper(colors.getPrimaryColor().toArgb());
+     if(wallpaperPalette.mode==WallpaperPalette.AUTOMATIC)wallpaperPaletteChanged();
+     else if(theme==LauncherTheme.ADAPTIVE_GLASS&&changed)adaptiveWallpaperChanged();
+    }
+   };
+   try{android.app.WallpaperManager.getInstance(this).addOnColorsChangedListener(glassWallpaperListener,new android.os.Handler(android.os.Looper.getMainLooper()));}catch(RuntimeException ignored){}
+  }
   if(!prefs.getBoolean("usedFavorites",false)){
    for(Map.Entry<String,?> entry:prefs.getAll().entrySet()){
     String key=entry.getKey();
@@ -495,6 +560,16 @@ public class Home extends Activity {
   emptyFavorites.addView(emptyHint,hintLayout);
   emptyFavorites.setVisibility(GONE);
   results.addView(emptyFavorites,-1,-2);
+  // A single measured text/card view keeps the label centered inside its
+  // rounded background, including themes with borders/shadows or large fonts.
+  emptySpell=emptyLine("",16);
+  emptySpell.setBackground(surfaceDrawable(0xbb101318,14));
+  emptySpell.setMinimumHeight(dp(62));
+  int spellBorder=themeBorder(),spellShadow=themeShadow(14);
+  emptySpell.setPadding(dp(16)+spellBorder,dp(12)+spellBorder,
+    dp(16)+spellBorder+spellShadow,dp(12)+spellBorder+spellShadow);
+  emptySpell.setVisibility(GONE);
+  results.addView(emptySpell,-1,-2);
   emptyLookup=box(false);
   emptyLookup.setVisibility(GONE);
   TextView addLookupApp=lookupAddButton("Add App",false);
@@ -511,7 +586,7 @@ public class Home extends Activity {
   list.setOnScrollListener(new AbsListView.OnScrollListener(){
    public void onScroll(AbsListView v,int first,int visible,int count){}
    public void onScrollStateChanged(AbsListView v,int state){
-    if((search||edit)&&state==SCROLL_STATE_TOUCH_SCROLL)list.keepPlace=true;
+    if((search||edit||spelling())&&state==SCROLL_STATE_TOUCH_SCROLL)list.keepPlace=true;
    }
   });
   list.addOnLayoutChangeListener((v,l,t,r,bottom,ol,ot,or,ob)->{
@@ -527,11 +602,12 @@ public class Home extends Activity {
    if(edit){
     tick();
     showChoice(choice().toggleEditor());
-   }else startSearch();
+   }else if(spellAvailable())toggleSpell();
+   else startSearch();
   });
   prompt.setOnLongClickListener(v->{
    pull.reset();
-   if(!edit&&!search&&!aliasMode&&alias==null){
+   if(!edit&&!search&&!aliasMode&&alias==null&&!spelling()){
     editCurrentFavorites();
    }
    return true;
@@ -564,6 +640,7 @@ public class Home extends Activity {
   clear=text("×",25,WHITE);clear.setGravity(CENTER);
   clear.setContentDescription("Clear search");
   clear.setOnClickListener(v->{
+   if(spelling()){spell.clear();selected=null;list.keepPlace=false;refresh();list.setSelection(0);return;}
    if(field.length()>0)field.getText().clear();
    focusSearch();
   });
@@ -594,7 +671,7 @@ public class Home extends Activity {
   done.setOnClickListener(v->{if(edit)returnHome(origin);});
   bar.addView(done,dp(52),-1);
   aliasButton=new LookupButton();
-  aliasButton.setOnClickListener(v->toggleAliases());
+  aliasButton.setOnClickListener(v->{if(spellAvailable())toggleSpell();else toggleAliases();});
   bar.addView(aliasButton,lookupWidth(),dp(48));
   controls=box(true);
   controls.setBackground(surfaceDrawable(theme.dex()?theme.shellColor():0xff202329,22));
@@ -613,7 +690,7 @@ public class Home extends Activity {
    TextView k=buttons[j]=new Key(j);k.setGravity(CENTER);if(theme.neo())k.setTypeface(Typeface.create("sans-serif-black",Typeface.NORMAL));else if(theme.pda()||theme.dex()||theme.expressive())k.setTypeface(pocketTypeface());
    k.setOnClickListener(v->tapLetter(j));
    k.setOnLongClickListener(v->{
-    if(search||alias!=null||!PanelState.canHoldToEdit(letter,j,edit,aliasMode,false))return false;
+    if(search||alias!=null||spelling()||!PanelState.canHoldToEdit(letter,j,edit,aliasMode,false))return false;
     editCurrentFavorites();
     return true;
    });
@@ -648,7 +725,7 @@ public class Home extends Activity {
   else setup.firstRun();
  }
  static final int SETTINGS_STATUS=0,SETTINGS_WALLPAPER=1,SETTINGS_APP=2,SETTINGS_WEB=3,
-    SETTINGS_GLANCE=4,SETTINGS_PERMISSIONS=5,SETTINGS_SAVE=6,SETTINGS_RESTORE=7,SETTINGS_THEMES=8;
+    SETTINGS_GLANCE=4,SETTINGS_PERMISSIONS=5,SETTINGS_SAVE=6,SETTINGS_RESTORE=7,SETTINGS_THEMES=8,SETTINGS_RESET_COLOR=9,SETTINGS_COLOR_PICKER=10;
  static final int SETTINGS_GREEN=0xffb8edac,SETTINGS_ICON_BG=0xff34413b;
  LinearLayout settingsAccess;
  void buildSettingsDock(){
@@ -678,7 +755,7 @@ public class Home extends Activity {
   grip.topMargin=dp(spacedTheme()?6:4);
   top.addView(handle,grip);
   TextView title=text("Launcher Settings",20,WHITE);
-  if(theme.dex())title.setTextColor(0xffffffff);
+  if(theme.dex()&&!theme.wallpaperColors())title.setTextColor(0xffffffff);
   title.setGravity(CENTER);
   title.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
   title.setAutoSizeTextTypeUniformWithConfiguration(14,20,1,android.util.TypedValue.COMPLEX_UNIT_SP);
@@ -748,6 +825,20 @@ public class Home extends Activity {
   settingsDivider(appearance);
   TextView themes=settingsRow(appearance,"Themes",SETTINGS_THEMES,v->chooseTheme());
   themes.setContentDescription("Themes, current: "+theme.label);
+  if(theme==LauncherTheme.DEFAULT){
+   settingsDivider(appearance);
+   TextView colors=settingsRow(appearance,"Color Picker",SETTINGS_COLOR_PICKER,v->WallpaperColorsPage.show(this));
+   colors.setContentDescription("Color Picker");
+   if(ColorPickerMath.showReset(theme,wallpaperPalette)){
+    settingsDivider(appearance);
+    TextView resetColor=settingsRow(appearance,"Reset Color back to default",SETTINGS_RESET_COLOR,v->resetWallpaperColor());
+    resetColor.setSingleLine(false);
+    resetColor.setHorizontallyScrolling(false);
+    resetColor.setMaxLines(2);
+    resetColor.setAutoSizeTextTypeUniformWithConfiguration(dp(10),Math.max(dp(11),dp(15)),1,android.util.TypedValue.COMPLEX_UNIT_PX);
+    resetColor.setContentDescription("Reset Color back to default");
+   }
+  }
 
   LinearLayout lookup=settingsGroup("Lookup");
   settingsRow(lookup,"Lookup Apps",SETTINGS_APP,v->openLookupSettings(false));
@@ -757,6 +848,17 @@ public class Home extends Activity {
   settingsAccess=settingsGroup("Notifications & access");
  }
  void chooseTheme(){ThemePicker.show(this);}
+ void resetWallpaperColor(){
+  if(theme!=LauncherTheme.DEFAULT)return;
+  if(!prefs.contains(WallpaperPalette.KEY)){
+   toast("Default colors are already active");return;
+  }
+  // Reset just the custom palette; keep the wallpaper cache, favorites and all other preferences.
+  prefs.edit().remove(WallpaperPalette.KEY).apply();
+  wallpaperPalette=WallpaperPalette.off();
+  toast("Default colors restored");
+  recreate();
+ }
  void finishSettingsDock(){
   settingsDivider(settingsAccess);
   settingsRow(settingsAccess,"Permissions and setup",SETTINGS_PERMISSIONS,v->setup.show(false));
@@ -781,7 +883,7 @@ public class Home extends Activity {
  }
  LinearLayout settingsGroup(String label){
   TextView heading=text(label,13,MUTED);
-  if(theme.dex())heading.setTextColor(0xffffffff);
+  if(theme.dex()&&!theme.wallpaperColors())heading.setTextColor(0xffffffff);
   heading.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
   if(Build.VERSION.SDK_INT>=28)heading.setAccessibilityHeading(true);
   heading.setPadding(dp(spacedTheme()?6:4),dp(spacedTheme()?10:6),dp(spacedTheme()?4:0),dp(spacedTheme()?8:6));
@@ -849,29 +951,52 @@ public class Home extends Activity {
     ink.setStrokeCap(Paint.Cap.ROUND);ink.setStrokeJoin(Paint.Join.ROUND);
     if(kind==-1){line(c,11,8,19,16);line(c,19,16,11,24);}
     else if(kind==SETTINGS_STATUS){
-     c.drawRoundRect(8,9,24,23,3,3,ink);line(c,8,13,24,13);line(c,11,11,14,11);
+     // Phone/status strip with time, signal and battery.
+     c.drawRoundRect(7,8,25,24,3,3,ink);line(c,7,14,25,14);
+     line(c,10,11,14,11);line(c,17,12,17,10);line(c,19,12,19,9.5f);
+     c.drawRoundRect(21,10,23.5f,12,0.5f,0.5f,ink);
     }else if(kind==SETTINGS_WALLPAPER){
      c.drawRoundRect(7,8,25,24,3,3,ink);c.drawCircle(13,13,2,ink);
      line(c,8,21,14,16);line(c,14,16,18,20);line(c,18,20,21,17);line(c,21,17,24,20);
     }else if(kind==SETTINGS_THEMES){
-     c.drawRoundRect(8,8,24,24,4,4,ink);line(c,16,8,16,24);
-     ink.setStyle(Paint.Style.FILL);c.drawRoundRect(17,10,22,22,2,2,ink);
+     // Artist palette: appearance and theme selection.
+     Path palette=new Path();palette.moveTo(16,7);
+     palette.cubicTo(10,7,6.5f,11,6.5f,16.5f);palette.cubicTo(6.5f,22,10.8f,25,15,25);
+     palette.cubicTo(18,25,19,23,17.5f,21);palette.cubicTo(16.2f,19.1f,17.5f,17.7f,19.6f,17.7f);
+     palette.lineTo(21,17.7f);palette.cubicTo(27.2f,17.5f,26,11,22,8.5f);palette.cubicTo(20.5f,7.5f,18.5f,7,16,7);palette.close();
+     c.drawPath(palette,ink);ink.setStyle(Paint.Style.FILL);
+     c.drawCircle(11.1f,13.7f,1.4f,ink);c.drawCircle(15.5f,10.7f,1.4f,ink);c.drawCircle(20,11.3f,1.4f,ink);c.drawCircle(10.8f,18.8f,1.4f,ink);
+    }else if(kind==SETTINGS_COLOR_PICKER){
+     // Eyedropper tip and diagonal bulb.
+     Path stem=new Path();stem.moveTo(17.5f,11.5f);stem.lineTo(9,20);stem.lineTo(8,24);
+     stem.lineTo(12,23);stem.lineTo(20.5f,14.5f);c.drawPath(stem,ink);
+     c.save();c.rotate(45,21,11);c.drawRoundRect(18.5f,5.5f,23.5f,16.5f,2,2,ink);c.restore();
+     line(c,15.5f,10,22,16.5f);
+    }else if(kind==SETTINGS_RESET_COLOR){
+     // Counterclockwise restore arrow, with a color sample in the center.
+     c.drawArc(7.5f,7.5f,24.5f,24.5f,215,300,false,ink);
+     line(c,7.8f,10.5f,7.8f,15);line(c,7.8f,15,12.2f,15);
+     c.drawCircle(16,16,2.5f,ink);
     }else if(kind==SETTINGS_APP){
-     for(int x=8;x<=18;x+=10)for(int y=8;y<=18;y+=10)c.drawRoundRect(x,y,x+6,y+6,1.4f,1.4f,ink);
+     // App tiles with search lens.
+     c.drawRoundRect(7,7,13,13,1.3f,1.3f,ink);c.drawRoundRect(16,7,22,13,1.3f,1.3f,ink);
+     c.drawRoundRect(7,16,13,22,1.3f,1.3f,ink);c.drawCircle(20,20,3.5f,ink);line(c,22.5f,22.5f,25,25);
     }else if(kind==SETTINGS_WEB){
-     c.drawCircle(16,16,9,ink);c.drawOval(12,7,20,25,ink);line(c,7,16,25,16);
+     c.drawCircle(16,16,9,ink);c.drawOval(12,7,20,25,ink);line(c,7,16,25,16);line(c,9,11.5f,23,11.5f);line(c,9,20.5f,23,20.5f);
     }else if(kind==SETTINGS_GLANCE){
-     Path bell=new Path();bell.moveTo(9,21);bell.lineTo(23,21);
-     bell.quadTo(21,17,21,13);bell.cubicTo(21,7,11,7,11,13);
-     bell.quadTo(11,17,9,21);c.drawPath(bell,ink);c.drawArc(13,20,19,25,10,160,false,ink);
+     // At-a-glance notification card.
+     c.drawRoundRect(7,8,25,24,3,3,ink);c.drawCircle(11.5f,13,1.6f,ink);
+     line(c,15.5f,12.5f,21,12.5f);line(c,10.5f,17,21.5f,17);line(c,10.5f,20.5f,18,20.5f);
     }else if(kind==SETTINGS_PERMISSIONS){
      Path shield=new Path();shield.moveTo(16,7);shield.lineTo(24,10);shield.lineTo(23,18);
      shield.quadTo(22,23,16,26);shield.quadTo(10,23,9,18);shield.lineTo(8,10);
      shield.close();c.drawPath(shield,ink);line(c,12,16,15,19);line(c,15,19,20,13);
     }else{
-     c.drawRoundRect(8,17,24,25,2,2,ink);line(c,16,7,16,19);
+     // Backup/export and restore/import use opposing arrows with an archive tray.
+     c.drawRoundRect(7,18,25,25,2,2,ink);line(c,10,21.5f,12,21.5f);
+     line(c,16,7,16,17);
      if(kind==SETTINGS_SAVE){line(c,12,11,16,7);line(c,16,7,20,11);}
-     else{line(c,12,15,16,19);line(c,16,19,20,15);}
+     else{line(c,12,13,16,17);line(c,16,17,20,13);}
     }
     c.restore();
    }
@@ -997,6 +1122,7 @@ public class Home extends Activity {
   for(View view:new View[]{clock,results,actions,keys,bar})
    view.setImportantForAccessibility(popup?IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS:IMPORTANT_FOR_ACCESSIBILITY_AUTO);
   header.setBackground(!opaque&&header.getVisibility()==VISIBLE?shape(0xbb101318,14):null);
+  if(colorsPage!=null){safe.setBackgroundColor(0x00000000);return;}
   safe.setBackgroundColor(opaque?theme.surface(0xff0a0b0d):shown.isEmpty()?0x33000000:0x88000000);
  }
  TextView lookupAddButton(String label,boolean website){
@@ -1142,7 +1268,9 @@ public class Home extends Activity {
    if((dots&PanelState.CONTACT_DOT)!=0)drawDot(c,x,bottom,r,0xff72deff);
   }
   void drawDot(Canvas c,float x,float y,float r,int color){
-   if(pos==letter&&!theme.light()){p.setColor(0xff172229);c.drawCircle(x,y,r*1.5f,p);}
+   if((pos==letter&&!theme.light()&&!theme.glass()&&!theme.wallpaperColors())||(theme.glass()&&pos!=letter)){
+    p.setColor(0xff172229);c.drawCircle(x,y,r*(theme.glass()?1.40f:1.5f),p);
+   }
    p.setColor(theme.dotColor(color,pos==letter));c.drawCircle(x,y,r,p);
   }
  }
@@ -1238,18 +1366,19 @@ public class Home extends Activity {
  }
  protected void onPause(){glance.pause();cancelGlide();super.onPause();}
  protected void onStop(){unregisterReceiver(installed);unregisterReceiver(charge);super.onStop();}
- protected void onResume(){super.onResume();setup.refresh();glance.resume();load();}
+ protected void onResume(){super.onResume();setup.refresh();glance.resume();load();if(wallpaperPalette.mode==WallpaperPalette.AUTOMATIC)wallpaperPaletteChanged();}
  protected void onNewIntent(Intent i){
   super.onNewIntent(i);
   if(!i.hasCategory(Intent.CATEGORY_HOME)&&!Intent.ACTION_MAIN.equals(i.getAction()))return;
   // Home always leaves the whole interaction. Back still unwinds one level.
+  if(colorsPage!=null)colorsPage.close(false);
   if(wallpaperSession!=null){if(wallpaperSession.isApplying())return;wallpaperSession.close(false);}
   cancelGlide();dismissDialogs();setup.close();
   if(aliasPage!=null)aliasPage.close();
   setSettingsVisible(false);
   returnHome(new PanelState.Choice(-1,0));
  }
- protected void onDestroy(){if(wallpaperSession!=null){wallpaperSession.destroy();wallpaperSession=null;}stopSettingsAnimation();dismissDialogs();worker.shutdownNow();sites.shutdownNow();super.onDestroy();}
+ protected void onDestroy(){if(colorsPage!=null){colorsPage.destroy();colorsPage=null;}if(Build.VERSION.SDK_INT>=27&&glassWallpaperListener!=null){try{android.app.WallpaperManager.getInstance(this).removeOnColorsChangedListener(glassWallpaperListener);}catch(RuntimeException ignored){}}if(wallpaperSession!=null){wallpaperSession.destroy();wallpaperSession=null;}stopSettingsAnimation();dismissDialogs();worker.shutdownNow();sites.shutdownNow();super.onDestroy();}
  void load(){
   int token=++generation,revision=favoriteRevision;
   worker.execute(()->{
@@ -1391,12 +1520,14 @@ public class Home extends Activity {
  }
  void updateGlobe(){
   boolean active=field.length()>0;
-  globe.setVisibility(active&&alias==null?VISIBLE:GONE);clear.setVisibility(active?VISIBLE:GONE);
+  globe.setVisibility(active&&alias==null&&!spelling()?VISIBLE:GONE);
+  clear.setVisibility((spelling()?spell.hasInput():active)?VISIBLE:GONE);
  }
  // Keep a 48dp touch target around the compact pill.
  static final int LOOKUP_WIDTH=88;
  class LookupButton extends View {
-  static final String LABEL="Lookup";
+  String label="Lookup";
+  boolean spellLabel;
   final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
   final Rect bounds=new Rect();
   float left,baseline,iconCenter;
@@ -1406,25 +1537,32 @@ public class Home extends Activity {
    ink.setTypeface((theme.pda()||theme.dex())?pocketTypeface():Typeface.create(theme.neo()?"sans-serif-black":"sans-serif-medium",Typeface.NORMAL));
    showMode(false);
   }
-  void showMode(boolean active){
-   if(getBackground()!=null&&isSelected()==active)return;
+  void showMode(boolean active){showMode(active,false);}
+  void showSpell(boolean active){showMode(active,true);}
+  void showMode(boolean active,boolean spellingButton){
+   if(getBackground()!=null&&isSelected()==active&&spellLabel==spellingButton)return;
+   spellLabel=spellingButton;label=spellLabel?"Spell Mode":"Lookup";
    setSelected(active);
-   ink.setColor(active?((theme.pda()||theme.dex()||theme.expressive())?theme.selectedText():theme.ink()?Color.WHITE:theme.neo()?Color.BLACK:0xff251534):theme.foreground(Color.WHITE));
-   Drawable fill=surfaceDrawable(active?((theme.pda()||theme.dex()||theme.expressive())?theme.selectedKey(accent):theme.ink()?0xff202020:theme.neo()?0xffd9b9ff:PURPLE):0xff24272e,18);
+   ink.setColor(active&&theme.wallpaperColors()?theme.selectedText():active?((theme.pda()||theme.dex()||theme.expressive())?theme.selectedText():theme.ink()?Color.WHITE:theme.neo()?Color.BLACK:0xff251534):theme.foreground(Color.WHITE));
+   if(spellLabel)ink.setColor(active?theme.spellKeyText():theme.foreground(Color.WHITE));
+   Drawable fill=surfaceDrawable(spellLabel&&active?theme.spellKeyColor(mode):active&&theme.wallpaperColors()?theme.selectedKey(theme.foreground(PURPLE)):active?((theme.pda()||theme.dex()||theme.expressive())?theme.selectedKey(accent):theme.ink()?0xff202020:theme.neo()?0xffd9b9ff:PURPLE):0xff24272e,18);
    Drawable ripple=new RippleDrawable(android.content.res.ColorStateList.valueOf(active||theme.light()?0x33000000:0x44ffffff),fill,null);
    setBackground(new InsetDrawable(ripple,dp(4),dp(7),dp(4),dp(7)));
-   setContentDescription(active?"Exit Lookup":"Lookup apps and websites");
+   setContentDescription(spellLabel?(active?"Exit Spell Mode":"Enter Spell Mode"):(active?"Exit Lookup":"Lookup apps and websites"));
+   if(getWidth()>0&&getHeight()>0)measureInk(getWidth(),getHeight());
    invalidate();
   }
   protected void onSizeChanged(int w,int h,int oldWidth,int oldHeight){
-   super.onSizeChanged(w,h,oldWidth,oldHeight);
+   super.onSizeChanged(w,h,oldWidth,oldHeight);measureInk(w,h);
+  }
+  void measureInk(int w,int h){
    // Fit the complete word using the actual font, including bold accessibility fonts.
    int available=Math.max(1,w-2*dp(11)-dp(13)-dp(5)-(spacedTheme()?themeShadow(18):0));
    float preferred=android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,13,getResources().getDisplayMetrics());
    ink.setTextSize(Math.min(preferred,dp(15)));
    while(ink.getTextSize()>1){
-    ink.getTextBounds(LABEL,0,LABEL.length(),bounds);
-    if(Math.max(ink.measureText(LABEL),bounds.width())<=available)break;
+    ink.getTextBounds(label,0,label.length(),bounds);
+    if(Math.max(ink.measureText(label),bounds.width())<=available)break;
     ink.setTextSize(ink.getTextSize()-1);
    }
    left=(w-dp(13)-dp(5)-bounds.width()-(spacedTheme()?themeShadow(18):0))/2f;
@@ -1433,11 +1571,19 @@ public class Home extends Activity {
   }
   protected void onDraw(Canvas c){
    float unit=dp(13)/8f,top=iconCenter-dp(13)/2f;
-   for(int x=0;x<2;x++)for(int y=0;y<2;y++){
+   if(spellLabel){
+    // Letter A with a short underline: a compact spelling/text-entry symbol.
+    ink.setStyle(Paint.Style.STROKE);ink.setStrokeWidth(dp(1.45f));ink.setStrokeCap(Paint.Cap.ROUND);
+    c.drawLine(left+unit,top+6*unit,left+4*unit,top+unit,ink);
+    c.drawLine(left+4*unit,top+unit,left+7*unit,top+6*unit,ink);
+    c.drawLine(left+2.3f*unit,top+4.3f*unit,left+5.7f*unit,top+4.3f*unit,ink);
+    c.drawLine(left+unit,top+8*unit,left+7*unit,top+8*unit,ink);
+    ink.setStyle(Paint.Style.FILL);
+   }else for(int x=0;x<2;x++)for(int y=0;y<2;y++){
     float l=left+x*5*unit,t=top+y*5*unit;
     c.drawRoundRect(l,t,l+3*unit,t+3*unit,unit*.8f,unit*.8f,ink);
    }
-   c.drawText(LABEL,left+dp(13)+dp(5)-bounds.left,baseline,ink);
+   c.drawText(label,left+dp(13)+dp(5)-bounds.left,baseline,ink);
   }
  }
  Intent aliasIntent(Entry app,String url){
@@ -1465,16 +1611,21 @@ public class Home extends Activity {
  class Surface {
   int target,current;
   boolean bevel;
+  final boolean pickerOutline;
+  final View view;
   final int radius;float corner;
   android.animation.ValueAnimator animation;
   GradientDrawable fill;
   Surface(View v,int color,int radius){
-   this.radius=radius;
+   this.radius=radius;view=v;
+   pickerOutline=theme.colorPickerOutline()&&(v==bar||v instanceof Key);
    current=target=theme.surface(color);bevel=(theme.pda()||theme.dex())&&theme.bordered(color);fill=shape(color,radius);
    corner=cornerFor(current);fill.setCornerRadius(corner);
+   if(pickerOutline)fill.setStroke(Math.max(1,dp(1)),theme.colorPickerEdge(current));
    int l=v.getPaddingLeft(),t=v.getPaddingTop(),r=v.getPaddingRight(),b=v.getPaddingBottom();
    v.setBackground(surfaceDrawable(fill,color,radius));
-   if(spacedTheme())v.setPadding(l,t,r,b);
+   if(theme.glass())v.setBackgroundTintList(null);
+   if(spacedTheme()||pickerOutline||theme.glass())v.setPadding(l,t,r,b);
   }
   float cornerFor(int color){return dp(theme.expressive()&&radius==8&&theme.expressiveSelected(color)?26:theme.radius(radius));}
   void color(int color){
@@ -1482,11 +1633,24 @@ public class Home extends Activity {
    if(color==target)return;
    target=color;
    if(animation!=null)animation.cancel();
+   if(theme.glass()){
+    // A GradientDrawable can hold a previous gradient shader when switching
+    // between translucent glass and opaque category fills. Install a new face
+    // instead of mutating the drawable across those states.
+    current=color;corner=cornerFor(color);
+    GradientDrawable next=new GradientDrawable();
+    surfaceColor(next,color,false);next.setCornerRadius(corner);
+    if((color>>>24)<255)next.setStroke(Math.max(1,dp(theme.strokeWidth())),theme.borderColor());
+    int l=view.getPaddingLeft(),t=view.getPaddingTop(),r=view.getPaddingRight(),b=view.getPaddingBottom();
+    fill=next;view.setBackgroundTintList(null);view.setBackground(next);view.setPadding(l,t,r,b);
+    view.invalidate();return;
+   }
    animation=android.animation.ValueAnimator.ofArgb(current,color);
    animation.setDuration(theme.expressive()?200:115);
    float from=corner,to=cornerFor(color);
    animation.addUpdateListener(a->{
     surfaceColor(fill,current=(Integer)a.getAnimatedValue(),bevel);
+    if(pickerOutline)fill.setStroke(Math.max(1,dp(1)),theme.colorPickerEdge(current));
     if(theme.expressive()){corner=from+(to-from)*a.getAnimatedFraction();fill.setCornerRadius(corner);}
    });
    animation.start();
@@ -1498,18 +1662,29 @@ public class Home extends Activity {
  }
  void styleSearchBar(){
   boolean scoped=alias!=null,neutral=!edit&&!search&&!scoped&&!aliasMode&&letter<0;
-  String hint=neutral?"Start Searching":edit?"Edit Favorites":scoped?"Search in "+alias.name:aliasMode?"Lookup anything":mode==0?"Search apps":"Search contacts";
-  prompt.setText(hint);field.setHint(hint);
+  boolean spellOption=spellAvailable(),activeSpell=spelling();
+  String hint=neutral?"Start Searching":edit?"Edit Favorites":scoped?"Search in "+alias.name:aliasMode?"Lookup anything":spellOption?"Spell Mode":mode==0?"Search apps":"Search contacts";
+  String spellText=activeSpell?(spell.hasInput()?spell.display():"Type letters"):hint;
+  prompt.setText(spellText);field.setHint(hint);
+  prompt.setContentDescription(activeSpell?"Spell Mode, "+(spell.hasInput()?spell.display():"type part of a name in order")+", tap to exit":hint);
   boolean typing=search||scoped;
   prompt.setVisibility(typing?GONE:VISIBLE);field.setVisibility(typing?VISIBLE:GONE);
-  paintSurface(bar,scoped?Color.WHITE:neutral?0xff393d43:tint,26);
-  int foreground=scoped&&!theme.pda()?Color.BLACK:WHITE;
-  field.setTextColor(foreground);field.setHintTextColor(scoped&&!theme.pda()?Color.BLACK:theme.foreground(0xffd7dbe2));
+  paintSurface(bar,scoped?theme.lookupSearchSurface():neutral?0xff393d43:tint,26);
+  int foreground=scoped?theme.lookupSearchText():WHITE;
+  field.setTextColor(foreground);field.setHintTextColor(scoped?theme.lookupSearchHint():theme.foreground(0xffd7dbe2));
   clear.setTextColor(foreground);
-  if(Build.VERSION.SDK_INT>=29&&field.getTextCursorDrawable()!=null)
-   field.getTextCursorDrawable().mutate().setTint(foreground);
+  if(Build.VERSION.SDK_INT>=29&&field.getTextCursorDrawable()!=null){
+   Drawable cursor=field.getTextCursorDrawable().mutate();
+   cursor.setTint(foreground);
+   field.setTextCursorDrawable(cursor);
+  }
   aliasButton.setVisibility(edit||typing?GONE:VISIBLE);
-  aliasButton.showMode(aliasMode);
+  int buttonWidth=spellOption?dp(116):lookupWidth();
+  if(aliasButton.getLayoutParams().width!=buttonWidth){aliasButton.getLayoutParams().width=buttonWidth;aliasButton.requestLayout();}
+  if(spellOption)aliasButton.showSpell(activeSpell);else aliasButton.showMode(aliasMode);
+  int clearWidth=dp(activeSpell?36:48);
+  if(clear.getLayoutParams().width!=clearWidth){clear.getLayoutParams().width=clearWidth;clear.requestLayout();}
+  clear.setContentDescription(activeSpell?"Clear typed letters":"Clear search");
   done.setVisibility(edit?VISIBLE:GONE);
   if(scoped)bindAppIcon(send,alias);
   else {send.setTag(null);send.setImageDrawable(null);}
@@ -1586,7 +1761,7 @@ public class Home extends Activity {
   origin=choice();edit=true;showChoice(origin);
  }
  void startSearch(){
-  origin=choice();
+  spell=null;origin=choice();
   list.keepPlace=false;favoritesLocked=edit=false;search=true;selected=null;refresh();anchorBest();focusSearch();
  }
  void focusSearch(){
@@ -1602,6 +1777,7 @@ public class Home extends Activity {
   refresh();
  }
  public void onBackPressed(){
+  if(colorsPage!=null){colorsPage.close(false);return;}
   if(wallpaperSession!=null){if(!wallpaperSession.isApplying())wallpaperSession.close(false);return;}
   if(setup.visible()){setup.close();return;}
   if(glideStart>=0){cancelGlide();consumedPull=true;return;}
@@ -1617,6 +1793,7 @@ public class Home extends Activity {
   }
   else if(search)returnHome(new PanelState.Choice(-1,0));
   else if(aliasMode)toggleAliases();
+  else if(spelling())toggleSpell();
   else if(edit)returnHome(origin);
   else if(letter>=0)returnHome(new PanelState.Choice(-1,0));
  }
@@ -1757,7 +1934,7 @@ public class Home extends Activity {
      if(international>=0&&(e.rank<0||international<e.rank))e.rank=international;
     }
     if(e.rank>=0)shown.add(e);
-   }else if(PanelState.matches(letter,e.initial,edit,favorite))shown.add(e);
+   }else if(PanelState.matches(letter,e.initial,edit,favorite)&&(spell==null||spell.matches(e.initial,e.type,favorite,e.norm)))shown.add(e);
   }
   boolean suggested=false;
   if(search&&!aliasMode&&shown.isEmpty()&&(mode==0||contactsVisible)&&SearchOrder.canSuggest(q)){
@@ -1789,21 +1966,24 @@ public class Home extends Activity {
   LinearLayout.LayoutParams viewport=(LinearLayout.LayoutParams)list.getLayoutParams();
   // The unfiltered editor can contain hundreds of rows. Give it a bounded,
   // scrollable viewport above the letters rather than sizing it to its contents.
-  boolean fillViewport=search||(edit&&letter<0);
+  boolean fillViewport=search||spell!=null||(edit&&letter<0);
   viewport.height=fillViewport?0:ViewGroup.LayoutParams.WRAP_CONTENT;
   viewport.weight=fillViewport?1:0;
   list.setVisibility(display.isEmpty()?GONE:VISIBLE);
   list.restorePending=list.keepPlace;
-  list.setVerticalScrollBarEnabled(search||edit||aliasMode);
+  list.setVerticalScrollBarEnabled(search||edit||aliasMode||spell!=null);
   list.setScrollBarStyle(View.SCROLLBARS_INSIDE_INSET);
-  list.setStackFromBottom(search);
+  list.setStackFromBottom(search||spelling());
   if(!search&&alias==null)for(int i=0;i<GridSpec.COUNT;i++){
-   Key k=(Key)buttons[i];k.dots=dots[i];
-   paintSurface(k,i==letter?theme.selectedKey(accent):0xff383c43,8);
-   k.setTextColor(i==letter?theme.selectedText():WHITE);
-   k.setSelected(i==letter);
-   k.setLongClickable(PanelState.canHoldToEdit(letter,i,edit,aliasMode,false));
-   k.setContentDescription((i==GridSpec.HASH?"Numbers and symbols":k.getText())+
+   boolean typingSpell=spelling(),chosen=!typingSpell&&i==letter;
+   Key k=(Key)buttons[i];k.dots=typingSpell?0:dots[i];
+   String keyLabel=i==GridSpec.HASH?(typingSpell?"⌫":"#"):String.valueOf((char)('A'+i));
+   if(!keyLabel.contentEquals(k.getText()))k.setText(keyLabel);
+   paintSurface(k,typingSpell?theme.spellKeyColor(mode):chosen?theme.selectedKey(accent):0xff383c43,8);
+   k.setTextColor(typingSpell?theme.spellKeyText():chosen?theme.selectedText():WHITE);
+   k.setSelected(chosen);
+   k.setLongClickable(!typingSpell&&PanelState.canHoldToEdit(letter,i,edit,aliasMode,false));
+   k.setContentDescription((i==GridSpec.HASH?(typingSpell?"Delete last typed letter":"Numbers and symbols"):typingSpell?"Type "+keyLabel:k.getText())+
      ((k.dots&PanelState.APP_DOT)!=0?", favorite apps":"")+
      ((k.dots&PanelState.CONTACT_DOT)!=0?", favorite contacts":"")+
      ((k.dots&PanelState.ALIAS_DOT)!=0?", Lookup available":""));
@@ -1812,9 +1992,12 @@ public class Home extends Activity {
   styleSearchBar();
   header.removeAllViews();actions.removeAllViews();
   boolean need=!aliasMode&&mode==1&&!contactsVisible;
-  boolean browsing=!search&&!edit&&letter>=0;
+  boolean browsing=!search&&!edit&&letter>=0&&!spelling();
   boolean addHere=!aliasMode&&alias==null&&PanelState.canAddHere(browsing,ready,need,shown.isEmpty());
   emptyFavorites.setVisibility(addHere?VISIBLE:GONE);
+  boolean spellEmpty=SpellFilter.showEmpty(spelling(),ready,need,shown.isEmpty());
+  emptySpell.setVisibility(spellEmpty?VISIBLE:GONE);
+  if(spellEmpty)emptySpell.setText(SpellFilter.emptyMessage(mode));
   emptyLookup.setVisibility(PanelState.canAddLookup(aliasMode,search,alias!=null,ready,letter,shown.isEmpty())?VISIBLE:GONE);
   if(addHere){
    emptyTitle.setText(mode==0?"No favorite apps":"No favorite contacts");
@@ -1824,7 +2007,7 @@ public class Home extends Activity {
     if(v.isShown()&&!edit&&!search&&alias==null&&letter==key&&mode==categoryAtTap&&shown.isEmpty())editCurrentFavorites();
    });
   }
-  boolean displayHeader=alias==null&&(aliasMode?PanelState.lookupHeader(search,letter,shown.isEmpty()):browsing ? need||!ready : search||edit||!prefs.getBoolean("usedFavorites",false));
+  boolean displayHeader=alias==null&&(spelling()?need||!ready:aliasMode?PanelState.lookupHeader(search,letter,shown.isEmpty()):browsing ? need||!ready : search||edit||!prefs.getBoolean("usedFavorites",false));
   header.setVisibility(displayHeader?VISIBLE:GONE);
   if(displayHeader){
    String category=mode==0?"Apps":"Contacts";
