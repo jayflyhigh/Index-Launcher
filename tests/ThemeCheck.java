@@ -2,6 +2,12 @@ package com.jayflyhigh.indexlauncher;
 import java.io.*;
 import java.util.*;
 class ThemeCheck {
+ private static double luminance(int c){
+  double result=0;double[] weights={.2126,.7152,.0722};
+  for(int i=0;i<3;i++){double x=((c>>(16-i*8))&255)/255.0;result+=weights[i]*(x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4));}
+  return result;
+ }
+ private static double contrast(int a,int b){double x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
  public static void main(String[] args)throws IOException{
   LauncherTheme normal=LauncherTheme.DEFAULT,ink=LauncherTheme.INK;
   assert LauncherTheme.from(null)==normal;
@@ -38,7 +44,11 @@ class ThemeCheck {
   LauncherTheme pda=LauncherTheme.POCKET_PDA;
   assert LauncherTheme.from("pocket-pda")==pda&&pda.light()&&pda.pda();
   assert pda.surface(0xff383c43)==0xffb2be82;
-  assert pda.foreground(0xfff4f5f7)==0xff26311b;
+  assert pda.foreground(0xfff4f5f7)==0xff1e2815;
+  assert pda.foreground(0xffc6cbd3)==0xff303c24;
+  assert contrast(pda.foreground(0xffc6cbd3),pda.surface(0xff2b3037))>=4.5;
+  assert contrast(pda.foreground(0xfff4f5f7),pda.surface(0xff383c43))>=4.5;
+  assert contrast(pda.selectedText(),pda.selectedKey(0xff91edba))>=4.5;
   assert pda.selectedKey(0xff91edba)==0xff39472a&&pda.selectedText()==0xffe1e8b7;
   assert pda.dotColor(0xff91edba,false)==0xff26311b&&pda.dotColor(0xff91edba,true)==0xffe1e8b7;
   assert pda.bevel(0xffb2be82).length==3&&pda.bevel(0xffb2be82)[1]==0xffb2be82;

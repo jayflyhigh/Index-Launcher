@@ -22,14 +22,10 @@ import static android.view.View.*;
 
 public class Home extends Activity {
  LauncherTheme theme=LauncherTheme.DEFAULT;
- Typeface pocketFont;
- Typeface pocketTypeface(){
-  if(pocketFont==null){
-   int id=getResources().getIdentifier("pocket_pixel","font",getPackageName());
-   pocketFont=id==0?Typeface.MONOSPACE:getResources().getFont(id);
-  }
-  return pocketFont;
- }
+ // Use the platform's antialiased, proportional letters rather than a pixel font.
+ private final Typeface pocketRegular=Typeface.create("sans-serif",Typeface.NORMAL);
+ private final Typeface pocketMedium=Typeface.create("sans-serif-medium",Typeface.NORMAL);
+ Typeface pocketTypeface(){return pocketMedium;}
  int WHITE=0xfff4f5f7, MUTED=0xffc6cbd3;
  final int TILE=0xff494f59, ROW=0xff393f49;
  int accent=0xffb8edac,tint=0xff36553e,mode,letter=-1;
@@ -181,7 +177,7 @@ public class Home extends Activity {
  LinearLayout box(boolean vertical){LinearLayout l=new LinearLayout(this);l.setOrientation(vertical?1:0);l.setGravity(vertical?CENTER_HORIZONTAL:CENTER_VERTICAL);return l;}
  LinearLayout.LayoutParams lp(int w,int h){return new LinearLayout.LayoutParams(w,h);}
  void grow(LinearLayout l,View v){l.addView(v,l.getOrientation()==1?new LinearLayout.LayoutParams(-1,0,1):new LinearLayout.LayoutParams(0,-1,1));}
- TextView text(String s,int size,int color){TextView t=new TextView(this);t.setText(s);if(theme.pda())t.setTypeface(pocketTypeface());t.setTextSize(size);t.setGravity(CENTER_VERTICAL);t.setTextColor(theme.foreground(color));t.setSingleLine();t.setEllipsize(TextUtils.TruncateAt.END);t.setIncludeFontPadding(false);return t;}
+ TextView text(String s,int size,int color){TextView t=new TextView(this);t.setText(s);if(theme.pda())t.setTypeface(pocketRegular);t.setTextSize(size);t.setGravity(CENTER_VERTICAL);t.setTextColor(theme.foreground(color));t.setSingleLine();t.setEllipsize(TextUtils.TruncateAt.END);t.setIncludeFontPadding(false);return t;}
  void surfaceColor(GradientDrawable fill,int color,boolean bevel){
   if(bevel){fill.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);fill.setColors(theme.bevel(color));}
   else fill.setColor(color);
@@ -518,7 +514,7 @@ public class Home extends Activity {
   actions=box(false);actions.setPadding(dp(4),0,dp(4),0);root.addView(actions,-1,dp(48));
   bar=box(false);bar.setLayoutDirection(LAYOUT_DIRECTION_LTR);
   if(spacedTheme())bar.setPadding(dp(2),dp(2),dp(2)+themeShadow(26),dp(2)+themeShadow(26));
-  prompt=text("",17,WHITE);if(theme.neo())prompt.setTypeface(Typeface.DEFAULT_BOLD);prompt.setPadding(dp(spacedTheme()?12:18),0,dp(spacedTheme()?3:0),0);
+  prompt=text("",17,WHITE);if(theme.neo())prompt.setTypeface(Typeface.DEFAULT_BOLD);else if(theme.pda())prompt.setTypeface(pocketTypeface());prompt.setPadding(dp(spacedTheme()?12:18),0,dp(spacedTheme()?3:0),0);
   prompt.setAutoSizeTextTypeUniformWithConfiguration(12,17,1,android.util.TypedValue.COMPLEX_UNIT_SP);
   prompt.setOnClickListener(v->{
    if(search||alias!=null)return;
@@ -547,7 +543,7 @@ public class Home extends Activity {
    }
   });
   grow(bar,prompt);
-  field=new SearchField();field.setSingleLine();field.setTextSize(16);field.setTextColor(WHITE);field.setHintTextColor(theme.foreground(0xffd7dbe2));field.setBackground(null);field.setPadding(dp(spacedTheme()?12:14),0,dp(spacedTheme()?3:0),0);field.setImeOptions(EditorInfo.IME_ACTION_SEARCH|EditorInfo.IME_FLAG_NO_EXTRACT_UI);grow(bar,field);
+  field=new SearchField();field.setSingleLine();if(theme.pda())field.setTypeface(pocketRegular);field.setTextSize(16);field.setTextColor(WHITE);field.setHintTextColor(theme.foreground(0xffd7dbe2));field.setBackground(null);field.setPadding(dp(spacedTheme()?12:14),0,dp(spacedTheme()?3:0),0);field.setImeOptions(EditorInfo.IME_ACTION_SEARCH|EditorInfo.IME_FLAG_NO_EXTRACT_UI);grow(bar,field);
   field.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int b,int c){}public void onTextChanged(CharSequence s,int a,int b,int c){}public void afterTextChanged(Editable e){
    updateGlobe();
    if(alias!=null)return;
@@ -721,7 +717,7 @@ public class Home extends Activity {
   panel.addView(divider,line);
   LinearLayout appearance=settingsGroup("Appearance");
   Switch status=new Switch(this);
-  status.setText("Show status bar");status.setTextSize(spacedTheme()?14:15);
+  status.setText("Show status bar");status.setTextSize(theme.pda()?15:spacedTheme()?14:15);
   status.setTextColor(WHITE);status.setChecked(prefs.getBoolean("showStatus",true));
   status.setSingleLine(true);status.setEllipsize(TextUtils.TruncateAt.END);
   status.setPadding(dp(10),0,dp(10),0);status.setCompoundDrawablePadding(dp(10));
@@ -736,7 +732,7 @@ public class Home extends Activity {
    status.setCompoundDrawablePadding(dp(7));
    status.setSingleLine(false);status.setMaxLines(2);
    status.setGravity(CENTER_VERTICAL);
-   status.setAutoSizeTextTypeUniformWithConfiguration(11,14,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+   status.setAutoSizeTextTypeUniformWithConfiguration(theme.pda()?12:11,theme.pda()?15:14,1,android.util.TypedValue.COMPLEX_UNIT_SP);
   }
   status.setOnCheckedChangeListener((button,on)->{prefs.edit().putBoolean("showStatus",on).apply();applyStatus();});
   appearance.addView(status,-1,settingsRowHeight());
@@ -808,7 +804,7 @@ public class Home extends Activity {
    settingsFacePadding(row,8,4,8,4,12);
    row.setCompoundDrawablePadding(dp(7));
    row.setSingleLine(false);row.setMaxLines(2);
-   row.setAutoSizeTextTypeUniformWithConfiguration(11,15,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+   row.setAutoSizeTextTypeUniformWithConfiguration(theme.pda()?12:11,theme.pda()?16:15,1,android.util.TypedValue.COMPLEX_UNIT_SP);
   }
   row.setOnClickListener(listener);
   group.addView(row,-1,settingsRowHeight());return row;
@@ -1939,14 +1935,15 @@ public class Home extends Activity {
    }
    LinearLayout lines=box(true);lines.setGravity(CENTER_VERTICAL);lines.setPadding(dp(12),0,dp(5),0);
    TextView name=text(e.name,16,WHITE);
+   if(theme.pda())name.setTypeface(pocketTypeface());
    name.setAutoSizeTextTypeUniformWithConfiguration(dp(12),dp(16),1,android.util.TypedValue.COMPLEX_UNIT_PX);
    if(e.type!=1){name.setSingleLine(false);name.setMaxLines(2);name.setEllipsize(TextUtils.TruncateAt.END);}
    if(aliasMode)name.setSingleLine(true);
    lines.addView(name,-1,dp(!aliasMode&&e.type==0?48:26));
    if(aliasMode)lines.addView(text(e.website==null?"App":"Website",13,MUTED),-1,dp(22));
    if(e.type==1){
-    TextView number=text(e.formatted,13,MUTED);
-    number.setAutoSizeTextTypeUniformWithConfiguration(dp(10),dp(13),1,android.util.TypedValue.COMPLEX_UNIT_PX);
+    TextView number=text(e.formatted,theme.pda()?14:13,MUTED);
+    number.setAutoSizeTextTypeUniformWithConfiguration(dp(theme.pda()?12:10),dp(theme.pda()?14:13),1,android.util.TypedValue.COMPLEX_UNIT_PX);
     lines.addView(number,-1,dp(22));
    }
    grow(r,lines);

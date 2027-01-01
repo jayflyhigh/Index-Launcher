@@ -22,10 +22,10 @@ enum LauncherTheme {
  int strokeWidth(){return neo()?2:1;}
  int foreground(int color){
   if(pda())switch(color){
-   case 0xfff4f5f7:case 0xffffffff:return 0xff26311b;
-   case 0xffc6cbd3:case 0xffd7dbe2:case 0xffdce1e2:return 0xff465438;
-   case 0xffb8edac:case 0xff91edba:case 0xff92f5be:case 0xff61dc93:return 0xff34492a;
-   case 0xff72deff:return 0xff2b4540;
+   case 0xfff4f5f7:case 0xffffffff:return 0xff1e2815;
+   case 0xffc6cbd3:case 0xffd7dbe2:case 0xffdce1e2:return 0xff303c24;
+   case 0xffb8edac:case 0xff91edba:case 0xff92f5be:case 0xff61dc93:return 0xff293b20;
+   case 0xff72deff:return 0xff243b35;
    case 0xffd8acff:return 0xff493f30;
    case 0xffffb8bc:return 0xff783c2c;
    default:return color;
