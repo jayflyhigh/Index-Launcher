@@ -39,7 +39,7 @@ final class AliasSettings extends BaseAdapter {
    filter.requestFocus();
    home.getSystemService(InputMethodManager.class).showSoftInput(filter,InputMethodManager.SHOW_IMPLICIT);
   });
-  find.addView(lookup,dp(Home.LOOKUP_WIDTH),dp(48));
+  find.addView(lookup,home.lookupWidth(),dp(48));
   filter.setSingleLine();
   filter.setImeOptions(EditorInfo.IME_ACTION_DONE|EditorInfo.IME_FLAG_NO_EXTRACT_UI);
   home.grow(find,filter);

@@ -167,6 +167,12 @@ public class Home extends Activity {
  }
  String fold(String s){return Normalizer.normalize(s,Normalizer.Form.NFD).replaceAll("\\p{M}","").toLowerCase(Locale.ROOT).replaceAll("\\s+","");}
  int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}
+ boolean spacedTheme(){return theme!=LauncherTheme.DEFAULT;}
+ int themeShadow(int radius){return theme.neo()?dp(radius<=8?2:3):0;}
+ int themeBorder(){return spacedTheme()?Math.max(1,dp(theme.strokeWidth())):0;}
+ int lookupWidth(){return dp(theme.pda()?96:spacedTheme()?92:LOOKUP_WIDTH);}
+ int clockHeight(){return dp(spacedTheme()?52:48);}
+ int barHeight(){return dp(spacedTheme()?60:52);}
  LinearLayout box(boolean vertical){LinearLayout l=new LinearLayout(this);l.setOrientation(vertical?1:0);l.setGravity(vertical?CENTER_HORIZONTAL:CENTER_VERTICAL);return l;}
  LinearLayout.LayoutParams lp(int w,int h){return new LinearLayout.LayoutParams(w,h);}
  void grow(LinearLayout l,View v){l.addView(v,l.getOrientation()==1?new LinearLayout.LayoutParams(-1,0,1):new LinearLayout.LayoutParams(0,-1,1));}
@@ -182,7 +188,7 @@ public class Home extends Activity {
   GradientDrawable shadow=new GradientDrawable();
   shadow.setColor(Color.BLACK);shadow.setCornerRadius(dp(theme.radius(r)));
   LayerDrawable layers=new LayerDrawable(new Drawable[]{shadow,fill});
-  int offset=dp(r<=8?2:3);
+  int offset=themeShadow(r);
   layers.setLayerInset(0,offset,offset,0,0);
   layers.setLayerInset(1,0,0,offset,offset);
   layers.setPaddingMode(LayerDrawable.PADDING_MODE_STACK);
@@ -195,12 +201,12 @@ public class Home extends Activity {
  void shortcutButton(TextView button,int labelColor){
   button.setTextColor(theme.foreground(labelColor));
   button.setTextSize(13);
-  button.setAutoSizeTextTypeUniformWithConfiguration(10,13,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+  button.setAutoSizeTextTypeUniformWithConfiguration(spacedTheme()?9:10,13,1,android.util.TypedValue.COMPLEX_UNIT_SP);
   bg(button,tint,11);
   button.setBackground(new InsetDrawable(button.getBackground(),0,dp(6),0,dp(6)));
-  button.setPadding(dp(3),0,dp(3),0);
+  button.setPadding(dp(3),0,dp(3)+themeShadow(11),themeShadow(11));
   LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(48),1);
-  if(actions.getChildCount()>0)p.leftMargin=dp(10);
+  if(actions.getChildCount()>0)p.leftMargin=dp(spacedTheme()?6:10);
   actions.addView(button,p);
  }
  // Own the entire pointer stream only when it began on a browsing key.
@@ -408,12 +414,12 @@ public class Home extends Activity {
     LinearLayout.LayoutParams dock=(LinearLayout.LayoutParams)bar.getLayoutParams();
     int room=Math.max(0,h-dock.height-keyGap-panelMargin-controls.getPaddingTop()-controls.getPaddingBottom());
     int reserve=Math.min(dp(6+62+68+48),room/2);
-    keys.spec=new GridSpec(innerWidth,room-reserve,dp(3),dp(56));
+    keys.spec=new GridSpec(innerWidth,room-reserve,dp(spacedTheme()?4:3),dp(56));
     keys.forceLayout();controls.forceLayout();
     clock.setVisibility(!edit&&!search&&alias==null&&room-keys.spec.height>=dp(220)?VISIBLE:GONE);
     setPadding(0,clock.getVisibility()==VISIBLE?0:dp(6),0,0);
     if(settingsPage!=null&&settingsPage.getVisibility()==VISIBLE){
-     int clockHeight=clock.getVisibility()==VISIBLE?dp(48+8+6):0;
+     int clockHeight=clock.getVisibility()==VISIBLE?(spacedTheme()?clockHeight()+dp(8+6):dp(48+8+6)):0;
      int actionHeight=actions.getVisibility()==VISIBLE?dp(48):0;
      // Use only the space above the existing keys and bar. Their size and
      // bottom position never change while the same dock grows upward.
@@ -442,7 +448,7 @@ public class Home extends Activity {
   }
   clock=box(false);
   clock.setBackground(surfaceDrawable(0xf5111418,24));
-  clock.setPadding(dp(12),0,dp(12),0);
+  clock.setPadding(dp(spacedTheme()?10:12),spacedTheme()?themeBorder():0,dp(spacedTheme()?10:12)+themeShadow(24),themeShadow(24));
   TextClock time=new TextClock(this);
   time.setFormat12Hour("h:mm a");time.setFormat24Hour("HH:mm");
   time.setTypeface(theme.pda()?pocketTypeface():Typeface.DEFAULT_BOLD);
@@ -455,11 +461,11 @@ public class Home extends Activity {
   addClockDivider();
   battery=text("—",17,Color.WHITE);
   battery.setTypeface(theme.pda()?pocketTypeface():Typeface.DEFAULT_BOLD);
-  batteryIcon.setBounds(0,0,dp(34),dp(34));
+  batteryIcon.setBounds(0,0,dp(spacedTheme()?28:34),dp(spacedTheme()?28:34));
   battery.setCompoundDrawablePadding(dp(4));
   battery.setCompoundDrawablesRelative(batteryIcon,null,null,null);
   addClockItem(battery,17,32);
-  LinearLayout.LayoutParams clockLayout=lp(-1,dp(48));
+  LinearLayout.LayoutParams clockLayout=lp(-1,clockHeight());
   clockLayout.topMargin=dp(8);clockLayout.bottomMargin=dp(6);
   root.addView(clock,clockLayout);
   results=new LinearLayout(this);
@@ -490,7 +496,7 @@ public class Home extends Activity {
   emptyLookup.addView(addLookupWebsite,websiteButton);
   results.addView(emptyLookup,-1,-2);
   list=new ResultList();
-  list.setDivider(new ColorDrawable(0));list.setDividerHeight(dp(7));
+  list.setDivider(new ColorDrawable(0));list.setDividerHeight(dp(spacedTheme()?8:7));
   list.setPadding(0,0,0,0);list.setAdapter(adapter);
   results.addView(list,new LinearLayout.LayoutParams(-1,0,1));
   list.setOnScrollListener(new AbsListView.OnScrollListener(){
@@ -504,7 +510,8 @@ public class Home extends Activity {
   });
   actions=box(false);actions.setPadding(dp(4),0,dp(4),0);root.addView(actions,-1,dp(48));
   bar=box(false);bar.setLayoutDirection(LAYOUT_DIRECTION_LTR);
-  prompt=text("",17,WHITE);if(theme.neo())prompt.setTypeface(Typeface.DEFAULT_BOLD);prompt.setPadding(dp(18),0,0,0);
+  if(spacedTheme())bar.setPadding(dp(2),dp(2),dp(2)+themeShadow(26),dp(2)+themeShadow(26));
+  prompt=text("",17,WHITE);if(theme.neo())prompt.setTypeface(Typeface.DEFAULT_BOLD);prompt.setPadding(dp(spacedTheme()?12:18),0,dp(spacedTheme()?3:0),0);
   prompt.setAutoSizeTextTypeUniformWithConfiguration(12,17,1,android.util.TypedValue.COMPLEX_UNIT_SP);
   prompt.setOnClickListener(v->{
    if(search||alias!=null)return;
@@ -533,7 +540,7 @@ public class Home extends Activity {
    }
   });
   grow(bar,prompt);
-  field=new SearchField();field.setSingleLine();field.setTextSize(16);field.setTextColor(WHITE);field.setHintTextColor(theme.foreground(0xffd7dbe2));field.setBackground(null);field.setPadding(dp(14),0,0,0);field.setImeOptions(EditorInfo.IME_ACTION_SEARCH|EditorInfo.IME_FLAG_NO_EXTRACT_UI);grow(bar,field);
+  field=new SearchField();field.setSingleLine();field.setTextSize(16);field.setTextColor(WHITE);field.setHintTextColor(theme.foreground(0xffd7dbe2));field.setBackground(null);field.setPadding(dp(spacedTheme()?12:14),0,dp(spacedTheme()?3:0),0);field.setImeOptions(EditorInfo.IME_ACTION_SEARCH|EditorInfo.IME_FLAG_NO_EXTRACT_UI);grow(bar,field);
   field.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int b,int c){}public void onTextChanged(CharSequence s,int a,int b,int c){}public void afterTextChanged(Editable e){
    updateGlobe();
    if(alias!=null)return;
@@ -579,16 +586,17 @@ public class Home extends Activity {
   bar.addView(done,dp(52),-1);
   aliasButton=new LookupButton();
   aliasButton.setOnClickListener(v->toggleAliases());
-  bar.addView(aliasButton,dp(LOOKUP_WIDTH),dp(48));
+  bar.addView(aliasButton,lookupWidth(),dp(48));
   controls=box(true);
   controls.setBackground(surfaceDrawable(0xff202329,22));
-  controls.setPadding(dp(8),dp(8),dp(8),dp(8));
+  int pad=dp(spacedTheme()?10:8);
+  controls.setPadding(pad,pad,pad+themeShadow(22),pad+themeShadow(22));
   LinearLayout.LayoutParams panelLayout=lp(-1,-2);
   panelLayout.topMargin=dp(6);
   root.addView(controls,panelLayout);
   keys=new Pad();
   LinearLayout.LayoutParams keyLayout=lp(-1,-2);
-  keyLayout.bottomMargin=dp(8);
+  keyLayout.bottomMargin=dp(spacedTheme()?10:8);
   controls.addView(keys,keyLayout);
   for(int i=0;i<GridSpec.COUNT;i++){
 
@@ -603,7 +611,7 @@ public class Home extends Activity {
    k.setText(j==GridSpec.HASH?"#":""+(char)(65+j));
    keys.addView(k,new ViewGroup.LayoutParams(-2,-2));
   }
-  controls.addView(bar,lp(-1,dp(52)));
+  controls.addView(bar,lp(-1,barHeight()));
   time.setOnClickListener(v->launch(new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)));
   date.setOnClickListener(v->clockShortcut(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN,Intent.CATEGORY_APP_CALENDAR),
      new Intent(Intent.ACTION_VIEW,ContentUris.withAppendedId(android.provider.CalendarContract.CONTENT_URI.buildUpon().appendPath("time").build(),System.currentTimeMillis()))));
@@ -754,7 +762,7 @@ public class Home extends Activity {
   settings.addView(heading,-1,-2);
   LinearLayout group=box(true);
   group.setBackground(surfaceDrawable(0xff2b3037,17));
-  group.setPadding(dp(3),dp(3),dp(3),dp(3));
+  group.setPadding(dp(3),dp(3),dp(3)+themeShadow(17),dp(3)+themeShadow(17));
   LinearLayout.LayoutParams item=lp(-1,-2);item.bottomMargin=dp(5);
   settings.addView(group,item);
   return group;
@@ -1047,7 +1055,14 @@ public class Home extends Activity {
    for(int i=0;i<getChildCount();i++){
     TextView key=(TextView)getChildAt(i);
     if(key.getVisibility()==GONE)continue;
-    float font=Math.min(dp(19),Math.min(spec.width(i)*.54f,spec.keyHeight*.58f));
+    float font=spacedTheme()?ThemeSpacing.keyFont(spec.width(i),spec.keyHeight,themeBorder(),themeShadow(8),dp(19)):
+     Math.min(dp(19),Math.min(spec.width(i)*.54f,spec.keyHeight*.58f));
+    if(spacedTheme()){
+     int border=themeBorder(),shadow=themeShadow(8);
+     key.setIncludeFontPadding(false);
+     if(key.getPaddingLeft()!=border||key.getPaddingRight()!=border+shadow||key.getPaddingTop()!=border||key.getPaddingBottom()!=border+shadow)
+      key.setPadding(border,border,border+shadow,border+shadow);
+    }
     if(key.getTextSize()!=font)key.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,font);
     key.measure(MeasureSpec.makeMeasureSpec(spec.width(i),MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(spec.keyHeight,MeasureSpec.EXACTLY));
    }
@@ -1068,9 +1083,18 @@ public class Home extends Activity {
    super.onDraw(c);
    if(dots==0)return;
    float x=getWidth()/2f,h=getHeight(),r=Math.min(getWidth(),h)*.052f;
-   if((dots&PanelState.ALIAS_DOT)!=0)drawDot(c,x,h*PanelState.dotY(PanelState.ALIAS_DOT),r*1.18f,PURPLE);
-   if((dots&PanelState.APP_DOT)!=0)drawDot(c,x,h*PanelState.dotY(PanelState.APP_DOT),r,0xff91edba);
-   if((dots&PanelState.CONTACT_DOT)!=0)drawDot(c,x,h*PanelState.dotY(PanelState.CONTACT_DOT),r,0xff72deff);
+   float top=h*PanelState.dotY(PanelState.APP_DOT),bottom=h*PanelState.dotY(PanelState.CONTACT_DOT);
+   if(spacedTheme()){
+    int shadow=themeShadow(8),border=themeBorder();
+    x=ThemeSpacing.face(getWidth(),shadow)/2f;
+    r=ThemeSpacing.dotRadius(getWidth(),getHeight(),border,shadow);
+    top=ThemeSpacing.dotY(getHeight(),shadow,border,r*1.18f,true);
+    bottom=ThemeSpacing.dotY(getHeight(),shadow,border,r*1.18f,false);
+   }
+   if(r<=0)return;
+   if((dots&PanelState.ALIAS_DOT)!=0)drawDot(c,x,bottom,r*1.18f,PURPLE);
+   if((dots&PanelState.APP_DOT)!=0)drawDot(c,x,top,r,0xff91edba);
+   if((dots&PanelState.CONTACT_DOT)!=0)drawDot(c,x,bottom,r,0xff72deff);
   }
   void drawDot(Canvas c,float x,float y,float r,int color){
    if(pos==letter&&!theme.light()){p.setColor(0xff172229);c.drawCircle(x,y,r*1.5f,p);}
@@ -1094,7 +1118,7 @@ public class Home extends Activity {
   View line=new View(this);
   line.setBackgroundColor(theme.light()?0xff777777:0xbbffffff);
   LinearLayout.LayoutParams params=lp(dp(1),dp(22));
-  params.leftMargin=params.rightMargin=dp(6);
+  params.leftMargin=params.rightMargin=dp(spacedTheme()?4:6);
   clock.addView(line,params);
  }
  void addClockItem(TextView v,int maxSize,int weight){
@@ -1329,7 +1353,7 @@ public class Home extends Activity {
   static final String LABEL="Lookup";
   final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
   final Rect bounds=new Rect();
-  float left,baseline;
+  float left,baseline,iconCenter;
   LookupButton(){
    super(Home.this);
    setFocusable(true);
@@ -1349,7 +1373,7 @@ public class Home extends Activity {
   protected void onSizeChanged(int w,int h,int oldWidth,int oldHeight){
    super.onSizeChanged(w,h,oldWidth,oldHeight);
    // Fit the complete word using the actual font, including bold accessibility fonts.
-   int available=Math.max(1,w-2*dp(11)-dp(13)-dp(5));
+   int available=Math.max(1,w-2*dp(11)-dp(13)-dp(5)-(spacedTheme()?themeShadow(18):0));
    float preferred=android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,13,getResources().getDisplayMetrics());
    ink.setTextSize(Math.min(preferred,dp(15)));
    while(ink.getTextSize()>1){
@@ -1357,11 +1381,12 @@ public class Home extends Activity {
     if(Math.max(ink.measureText(LABEL),bounds.width())<=available)break;
     ink.setTextSize(ink.getTextSize()-1);
    }
-   left=(w-dp(13)-dp(5)-bounds.width())/2f;
-   baseline=(h-ink.ascent()-ink.descent())/2f;
+   left=(w-dp(13)-dp(5)-bounds.width()-(spacedTheme()?themeShadow(18):0))/2f;
+   iconCenter=(h-(spacedTheme()?themeShadow(18):0))/2f;
+   baseline=iconCenter-(ink.ascent()+ink.descent())/2f;
   }
   protected void onDraw(Canvas c){
-   float unit=dp(13)/8f,top=(getHeight()-dp(13))/2f;
+   float unit=dp(13)/8f,top=iconCenter-dp(13)/2f;
    for(int x=0;x<2;x++)for(int y=0;y<2;y++){
     float l=left+x*5*unit,t=top+y*5*unit;
     c.drawRoundRect(l,t,l+3*unit,t+3*unit,unit*.8f,unit*.8f,ink);
@@ -1397,7 +1422,10 @@ public class Home extends Activity {
   android.animation.ValueAnimator animation;
   GradientDrawable fill;
   Surface(View v,int color,int radius){
-   current=target=theme.surface(color);bevel=theme.pda()&&theme.bordered(color);fill=shape(color,radius);v.setBackground(surfaceDrawable(fill,color,radius));
+   current=target=theme.surface(color);bevel=theme.pda()&&theme.bordered(color);fill=shape(color,radius);
+   int l=v.getPaddingLeft(),t=v.getPaddingTop(),r=v.getPaddingRight(),b=v.getPaddingBottom();
+   v.setBackground(surfaceDrawable(fill,color,radius));
+   if(spacedTheme())v.setPadding(l,t,r,b);
   }
   void color(int color){
    color=theme.surface(color);
@@ -1855,7 +1883,7 @@ public class Home extends Activity {
   public Object getItem(int i){return display.get(i);}
   public long getItemId(int i){return i;}
   public View getView(int i,View old,ViewGroup parent){
-   Entry e=display.get(i);LinearLayout r=box(false);r.setTag(e);r.setPadding(dp(10),dp(6),dp(4),dp(6));r.setLayoutParams(new AbsListView.LayoutParams(-1,dp(62)));
+   Entry e=display.get(i);LinearLayout r=box(false);r.setTag(e);r.setPadding(dp(10),dp(6),dp(spacedTheme()?7:4)+themeShadow(16),dp(6)+themeShadow(16));r.setLayoutParams(new AbsListView.LayoutParams(-1,dp(spacedTheme()?68:62)));
    int fill=e==selected?tint:ROW;
    int outline=theme.outline(PanelState.resultOutline(e.type,aliasMode||alias!=null));
    if(outline==0)bg(r,fill,16);
@@ -1921,7 +1949,7 @@ public class Home extends Activity {
     button.showMode(AliasSearch.isTarget(alias==null?null:alias.id,e.id));
     button.setContentDescription("Lookup in "+e.name);
     button.setOnClickListener(v->startAlias(e));
-    r.addView(button,dp(LOOKUP_WIDTH),dp(48));
+    r.addView(button,lookupWidth(),dp(48));
    }
    r.setOnClickListener(v->open(e));
    return r;
