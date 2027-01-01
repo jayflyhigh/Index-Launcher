@@ -1,4 +1,9 @@
 <resources><style name="Index" parent="android:style/Theme.Material.NoActionBar">
 <item name="android:windowShowWallpaper">true</item>
 <item name="android:windowBackground">@android:color/transparent</item><item name="android:statusBarColor">@android:color/transparent</item><item name="android:navigationBarColor">@android:color/transparent</item><item name="android:colorAccent">#B8EDAC</item><item name="android:fontFamily">sans</item>
+</style>
+<style name="IndexInk" parent="android:style/Theme.Material.Light.NoActionBar">
+<item name="android:windowShowWallpaper">true</item>
+<item name="android:windowBackground">@android:color/transparent</item><item name="android:statusBarColor">@android:color/transparent</item><item name="android:navigationBarColor">@android:color/transparent</item>
+<item name="android:windowLightStatusBar">false</item><item name="android:windowLightNavigationBar">false</item><item name="android:colorAccent">#202020</item><item name="android:fontFamily">sans</item>
 </style></resources>

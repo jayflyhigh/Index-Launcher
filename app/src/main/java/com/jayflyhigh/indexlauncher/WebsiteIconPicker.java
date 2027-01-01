@@ -157,7 +157,7 @@ final class WebsiteIconPicker {
   search();
  }
  private void styleAction(TextView view){
-  home.bg(view,0xff48335f,12);view.setTextColor(Home.PURPLE);
+  home.bg(view,0xff48335f,12);view.setTextColor(home.theme.foreground(Home.PURPLE));
   view.setAutoSizeTextTypeUniformWithConfiguration(11,15,1,android.util.TypedValue.COMPLEX_UNIT_SP);
  }
  private void search(){
@@ -385,7 +385,7 @@ final class WebsiteIconPicker {
   card.setGravity(Gravity.CENTER);card.setPadding(dp(8),dp(8),dp(8),dp(6));
   card.setLayoutParams(new AbsListView.LayoutParams(-1,dp(116)));
   GradientDrawable background=home.shape(active?0xff49365d:0xff30343b,12);
-  if(active)background.setStroke(dp(2),Home.PURPLE);
+  if(active)background.setStroke(dp(2),home.theme.foreground(Home.PURPLE));
   card.setBackground(background);
   FrameLayout preview=new FrameLayout(home);preview.setBackground(new Checker());
   preview.setClipToOutline(true);

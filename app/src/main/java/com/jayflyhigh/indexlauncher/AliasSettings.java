@@ -20,6 +20,7 @@ final class AliasSettings extends BaseAdapter {
  private final ListView list;
  private final TextView count;
  private LinearLayout editor;
+ private boolean directEdit;
 
  AliasSettings(Home home,boolean websites,boolean returnToLookup){
   this.websites=websites;this.returnToLookup=returnToLookup;
@@ -87,18 +88,25 @@ final class AliasSettings extends BaseAdapter {
   return field;
  }
  void show(){
-  home.settingsPage.setVisibility(GONE);
+  home.setSettingsVisible(false);
   home.root.setVisibility(GONE);
   home.safe.addView(picker,-1,-1);
   picker.requestFocus();
   home.updatePanel();
-  reload();
+  if(!directEdit)reload();
+ }
+ // Opening from a held Lookup result skips the picker. Back, Cancel and
+ // Save use the existing return-to-Lookup path instead of the settings list.
+ void showEntry(Home.Entry entry){
+  directEdit=true;
+  show();
+  edit(entry);
  }
  private void hideKeyboard(){
   home.getSystemService(InputMethodManager.class).hideSoftInputFromWindow(picker.getWindowToken(),0);
  }
  void back(){
-  if(editor==null){close();return;}
+  if(directEdit||editor==null){close();return;}
   hideKeyboard();
   home.safe.removeView(editor);editor=null;websiteEditor=null;
   picker.setVisibility(VISIBLE);picker.requestFocus();
@@ -108,8 +116,8 @@ final class AliasSettings extends BaseAdapter {
   if(editor!=null)home.safe.removeView(editor);
   home.safe.removeView(picker);
   home.aliasPage=null;
-  home.settingsPage.setVisibility(returnToLookup?GONE:VISIBLE);
-  home.root.setVisibility(returnToLookup?VISIBLE:GONE);
+  home.setSettingsVisible(!returnToLookup);
+  home.root.setVisibility(VISIBLE);
   home.updatePanel();
   home.safe.requestApplyInsets();
  }
@@ -121,7 +129,7 @@ final class AliasSettings extends BaseAdapter {
  void appsChanged(){
   appGeneration++;
   defaults.clear();
-  reload();
+  if(!directEdit)reload();
  }
  void reload(){
   int generation=appGeneration;
@@ -245,7 +253,7 @@ final class AliasSettings extends BaseAdapter {
   body.addView(note("Tap Lookup beside "+app.name+" in Apps search or your letter favorites.",home.MUTED),-1,-2);
   if(saved!=null){
    TextView remove=home.action("Remove from Lookup",v->save(key,null));
-   home.bg(remove,0xff472830,13);remove.setTextColor(0xffffb8bc);
+   home.bg(remove,0xff472830,13);remove.setTextColor(home.theme.foreground(0xffffb8bc));
    body.addView(remove,-1,dp(50));
   }
   scroll.addView(body,-1,-2);home.grow(editor,scroll);
@@ -268,6 +276,8 @@ final class AliasSettings extends BaseAdapter {
    home.all.sort(Comparator.comparing(e->e.norm));
    home.load();
   }
-  back();reload();home.refresh();
+  back();
+  if(!directEdit)reload();
+  home.refresh();
  }
 }

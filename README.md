@@ -29,19 +29,20 @@ https://github.com/user-attachments/assets/9e61f38b-bb77-4742-b18c-2fb94e900687
 
 ## Features
 
-- **A–Z Favorites** — Tap a letter for apps, tap it again for contacts. Green and blue dots mark your favorites.
+- **A–Z Favorites** — Tap a letter for apps, tap it again for contacts. In Default, green and blue dots mark your favorites.
 - **Glide to launch** — Press a letter, slide to a favorite and release.
 - **Smart Search** — Find apps or contacts, switch categories and search the web from the bottom bar.
-- **Lookup** — Search directly within your favorite apps and websites using custom search shortcuts.
+- **Lookup** — Search directly within your favorite apps and websites using custom search shortcuts. Hold a Lookup entry to edit it.
 - **Quick actions** — Hold an app to rename or manage it. Tap a contact to call, message or open WhatsApp.
 - **At a glance** — View, expand and dismiss individual notifications from your home screen.
+- **Themes** — Choose Default, Ink, Neo Brutalism or Pocket PDA, with visual previews.
 - **Backup & Restore** — Save and restore favorites, custom names, Lookup shortcuts and settings.
 
 ## Getting started
 
 1. Install the APK and choose Index Launcher as your default Home app.
 2. Hold the search bar to edit your favorites.
-3. Hold the clock, date or battery to open Launcher Settings, configure Lookup and enable optional features.
+3. Hold an empty area, clock, date or battery to expand Launcher Settings. Tap or swipe down on the handle to collapse it. Themes are under Appearance.
 
 Contact and notification access are optional. Favorites are stored locally; website setup may contact external icon and search services. At a glance keeps no notification history, and Android may retain protected notifications in its system shade. Exported backups are unencrypted; store them privately.
 
