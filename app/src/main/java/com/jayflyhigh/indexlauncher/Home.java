@@ -182,7 +182,7 @@ public class Home extends Activity {
   if(bevel){fill.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);fill.setColors(theme.bevel(color));}
   else fill.setColor(color);
  }
- GradientDrawable shape(int c,int r){GradientDrawable g=new GradientDrawable();boolean border=theme.bordered(c);surfaceColor(g,theme.surface(c),theme.pda()&&border);g.setCornerRadius(dp(theme.radius(r)));if(border)g.setStroke(Math.max(1,dp(theme.strokeWidth())),theme.borderColor());return g;}
+ GradientDrawable shape(int c,int r){GradientDrawable g=new GradientDrawable();boolean border=theme.bordered(c);surfaceColor(g,theme.surface(c),(theme.pda()||theme.dex())&&border);g.setCornerRadius(dp(theme.radius(r)));if(border)g.setStroke(Math.max(1,dp(theme.strokeWidth())),theme.borderColor());return g;}
  Drawable surfaceDrawable(int c,int r){return surfaceDrawable(shape(c,r),c,r);}
  Drawable surfaceDrawable(GradientDrawable fill,int c,int r){
   if(!theme.neo()||!theme.bordered(c))return fill;
@@ -450,7 +450,11 @@ public class Home extends Activity {
    });
   }
   clock=box(false);
-  clock.setBackground(surfaceDrawable(0xf5111418,24));
+  if(theme.dex()){
+   GradientDrawable screen=shape(0xf5111418,24);
+   screen.setStroke(dp(4),theme.shellColor());
+   clock.setBackground(screen);
+  }else clock.setBackground(surfaceDrawable(0xf5111418,24));
   clock.setPadding(dp(spacedTheme()?10:12),spacedTheme()?themeBorder():0,dp(spacedTheme()?10:12)+themeShadow(24),themeShadow(24));
   TextClock time=new TextClock(this);
   time.setFormat12Hour("h:mm a");time.setFormat24Hour("HH:mm");
@@ -514,7 +518,7 @@ public class Home extends Activity {
   actions=box(false);actions.setPadding(dp(4),0,dp(4),0);root.addView(actions,-1,dp(48));
   bar=box(false);bar.setLayoutDirection(LAYOUT_DIRECTION_LTR);
   if(spacedTheme())bar.setPadding(dp(2),dp(2),dp(2)+themeShadow(26),dp(2)+themeShadow(26));
-  prompt=text("",17,WHITE);if(theme.neo())prompt.setTypeface(Typeface.DEFAULT_BOLD);else if(theme.pda())prompt.setTypeface(pocketTypeface());prompt.setPadding(dp(spacedTheme()?12:18),0,dp(spacedTheme()?3:0),0);
+  prompt=text("",17,WHITE);if(theme.neo())prompt.setTypeface(Typeface.DEFAULT_BOLD);else if(theme.pda()||theme.dex())prompt.setTypeface(pocketTypeface());prompt.setPadding(dp(spacedTheme()?12:18),0,dp(spacedTheme()?3:0),0);
   prompt.setAutoSizeTextTypeUniformWithConfiguration(12,17,1,android.util.TypedValue.COMPLEX_UNIT_SP);
   prompt.setOnClickListener(v->{
    if(search||alias!=null)return;
@@ -591,7 +595,7 @@ public class Home extends Activity {
   aliasButton.setOnClickListener(v->toggleAliases());
   bar.addView(aliasButton,lookupWidth(),dp(48));
   controls=box(true);
-  controls.setBackground(surfaceDrawable(0xff202329,22));
+  controls.setBackground(surfaceDrawable(theme.dex()?theme.shellColor():0xff202329,22));
   int pad=dp(spacedTheme()?10:8);
   controls.setPadding(pad,pad,pad+themeShadow(22),pad+themeShadow(22));
   LinearLayout.LayoutParams panelLayout=lp(-1,-2);
@@ -604,7 +608,7 @@ public class Home extends Activity {
   for(int i=0;i<GridSpec.COUNT;i++){
 
    final int j=i;
-   TextView k=buttons[j]=new Key(j);k.setGravity(CENTER);if(theme.neo())k.setTypeface(Typeface.create("sans-serif-black",Typeface.NORMAL));else if(theme.pda())k.setTypeface(pocketTypeface());
+   TextView k=buttons[j]=new Key(j);k.setGravity(CENTER);if(theme.neo())k.setTypeface(Typeface.create("sans-serif-black",Typeface.NORMAL));else if(theme.pda()||theme.dex())k.setTypeface(pocketTypeface());
    k.setOnClickListener(v->tapLetter(j));
    k.setOnLongClickListener(v->{
     if(search||alias!=null||!PanelState.canHoldToEdit(letter,j,edit,aliasMode,false))return false;
@@ -672,6 +676,7 @@ public class Home extends Activity {
   grip.topMargin=dp(spacedTheme()?6:4);
   top.addView(handle,grip);
   TextView title=text("Launcher Settings",20,WHITE);
+  if(theme.dex())title.setTextColor(0xffffffff);
   title.setGravity(CENTER);
   title.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
   title.setAutoSizeTextTypeUniformWithConfiguration(14,20,1,android.util.TypedValue.COMPLEX_UNIT_SP);
@@ -774,6 +779,7 @@ public class Home extends Activity {
  }
  LinearLayout settingsGroup(String label){
   TextView heading=text(label,13,MUTED);
+  if(theme.dex())heading.setTextColor(0xffffffff);
   heading.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
   if(Build.VERSION.SDK_INT>=28)heading.setAccessibilityHeading(true);
   heading.setPadding(dp(spacedTheme()?6:4),dp(spacedTheme()?10:6),dp(spacedTheme()?4:0),dp(spacedTheme()?8:6));
@@ -788,7 +794,7 @@ public class Home extends Activity {
   return group;
  }
  void settingsDivider(LinearLayout group){
-  if(theme.neo()||theme.pda()){group.addView(new Space(this),-1,dp(6));return;}
+  if(theme.neo()||theme.pda()||theme.dex()){group.addView(new Space(this),-1,dp(6));return;}
   View divider=new View(this);divider.setBackgroundColor(theme.divider(0xff3d424b));
   LinearLayout.LayoutParams line=lp(-1,dp(1));line.leftMargin=dp(spacedTheme()?44:52);line.rightMargin=dp(11);
   if(spacedTheme()){line.topMargin=dp(3);line.bottomMargin=dp(3);}
@@ -1393,14 +1399,14 @@ public class Home extends Activity {
   LookupButton(){
    super(Home.this);
    setFocusable(true);
-   ink.setTypeface(theme.pda()?pocketTypeface():Typeface.create(theme.neo()?"sans-serif-black":"sans-serif-medium",Typeface.NORMAL));
+   ink.setTypeface((theme.pda()||theme.dex())?pocketTypeface():Typeface.create(theme.neo()?"sans-serif-black":"sans-serif-medium",Typeface.NORMAL));
    showMode(false);
   }
   void showMode(boolean active){
    if(getBackground()!=null&&isSelected()==active)return;
    setSelected(active);
-   ink.setColor(active?(theme.pda()?theme.selectedText():theme.ink()?Color.WHITE:theme.neo()?Color.BLACK:0xff251534):theme.foreground(Color.WHITE));
-   Drawable fill=surfaceDrawable(active?(theme.pda()?theme.selectedKey(accent):theme.ink()?0xff202020:theme.neo()?0xffd9b9ff:PURPLE):0xff24272e,18);
+   ink.setColor(active?((theme.pda()||theme.dex())?theme.selectedText():theme.ink()?Color.WHITE:theme.neo()?Color.BLACK:0xff251534):theme.foreground(Color.WHITE));
+   Drawable fill=surfaceDrawable(active?((theme.pda()||theme.dex())?theme.selectedKey(accent):theme.ink()?0xff202020:theme.neo()?0xffd9b9ff:PURPLE):0xff24272e,18);
    Drawable ripple=new RippleDrawable(android.content.res.ColorStateList.valueOf(active||theme.light()?0x33000000:0x44ffffff),fill,null);
    setBackground(new InsetDrawable(ripple,dp(4),dp(7),dp(4),dp(7)));
    setContentDescription(active?"Exit Lookup":"Lookup apps and websites");
@@ -1458,7 +1464,7 @@ public class Home extends Activity {
   android.animation.ValueAnimator animation;
   GradientDrawable fill;
   Surface(View v,int color,int radius){
-   current=target=theme.surface(color);bevel=theme.pda()&&theme.bordered(color);fill=shape(color,radius);
+   current=target=theme.surface(color);bevel=(theme.pda()||theme.dex())&&theme.bordered(color);fill=shape(color,radius);
    int l=v.getPaddingLeft(),t=v.getPaddingTop(),r=v.getPaddingRight(),b=v.getPaddingBottom();
    v.setBackground(surfaceDrawable(fill,color,radius));
    if(spacedTheme())v.setPadding(l,t,r,b);
