@@ -24,7 +24,7 @@ final class LauncherSetup {
   // Device-specific setup is separate from backup and restore.
   state=h.getSharedPreferences("launcher_setup",0);
   page=h.box(true);
-  page.setBackgroundColor(0xff0a0b0d);
+  page.setBackgroundColor(home.theme.surface(0xff0a0b0d));
   page.setVisibility(GONE);
   scroll=new ScrollView(h);
   content=h.box(true);
@@ -74,7 +74,7 @@ final class LauncherSetup {
   body.setPadding(0,home.dp(6),0,home.dp(12));
   card.addView(body,-1,-2);
   TextView button=home.action("",onClick);
-  button.setTextColor(color);
+  button.setTextColor(home.theme.foreground(color));
   button.setSingleLine(false);
   button.setMinHeight(home.dp(48));
   button.setPadding(home.dp(8),home.dp(6),home.dp(8),home.dp(6));
@@ -134,7 +134,7 @@ final class LauncherSetup {
  private void status(TextView button,boolean active,String enabled,String action){
   button.setEnabled(!active);
   button.setText(active?"✓  "+enabled:action);
-  button.setTextColor(active?green:button==defaultHome?green:blue);
+  button.setTextColor(home.theme.foreground(active?green:button==defaultHome?green:blue));
   home.bg(button,active?0xff293b33:button==defaultHome?0xff20543d:0xff264f78,14);
  }
  void refresh(){

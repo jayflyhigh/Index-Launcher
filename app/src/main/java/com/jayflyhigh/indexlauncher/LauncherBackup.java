@@ -16,6 +16,8 @@ final class LauncherBackup {
   Map<String,Object> data=new TreeMap<>();
   data.put("mode",prefs.containsKey("mode")?prefs.get("mode"):0);
   for(String key:FLAGS)data.put(key,prefs.containsKey(key)?prefs.get(key):key.equals("showStatus"));
+  Object theme=prefs.get(LauncherTheme.KEY);
+  if(theme instanceof String&&LauncherTheme.valid((String)theme))data.put(LauncherTheme.KEY,theme);
   for(Map.Entry<String,?> entry:prefs.entrySet()){
    String key=entry.getKey();
    if(key.startsWith(WebsiteAlias.PREFIX)||key.startsWith("alias:app:")||key.startsWith("rename:app:")||((key.startsWith("app:")||key.startsWith("tel:"))&&Boolean.TRUE.equals(entry.getValue())))
@@ -61,6 +63,8 @@ final class LauncherBackup {
    if(key.equals("mode")){
     require(value.equals("0")||value.equals("1"));
     data.put(key,Integer.valueOf(value));
+   }else if(key.equals(LauncherTheme.KEY)){
+    require(LauncherTheme.valid(value));data.put(key,value);
    }else if(key.startsWith(WebsiteAlias.PREFIX)){
     require(key.length()>WebsiteAlias.PREFIX.length()&&WebsiteAlias.decode(value)!=null);
     data.put(key,value);

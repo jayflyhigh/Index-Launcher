@@ -29,7 +29,7 @@ final class Glance extends BaseAdapter {
  private String expanded,animateKey;
  private int dp(int n){return h.dp(n);}
  private TextView button(String label,OnClickListener click){
-  TextView b=h.action(label,click);b.setTextColor(MINT);b.setTextSize(13);
+  TextView b=h.action(label,click);b.setTextColor(h.theme.foreground(MINT));b.setTextSize(13);
   h.bg(b,0xeb192522,20);b.setPadding(dp(12),0,dp(12),0);return b;
  }
  Glance(Home home){
@@ -37,7 +37,7 @@ final class Glance extends BaseAdapter {
   panel=new StackPanel();panel.setVisibility(GONE);
   LinearLayout row=h.box(false);
   TextView title=h.text("At a glance",19,h.WHITE);
-  title.setTypeface(Typeface.DEFAULT_BOLD);title.setShadowLayer(dp(5),0,1,Color.BLACK);
+  title.setTypeface(Typeface.DEFAULT_BOLD);if(h.theme.ink())title.setTextColor(Color.WHITE);title.setShadowLayer(dp(5),0,1,Color.BLACK);
   title.setAutoSizeTextTypeUniformWithConfiguration(12,19,1,android.util.TypedValue.COMPLEX_UNIT_SP);
   title.setPadding(dp(5),0,0,0);
   h.grow(row,title);
@@ -51,7 +51,7 @@ final class Glance extends BaseAdapter {
    final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
    final Path outline=new Path();
    {ink.setStyle(Paint.Style.STROKE);ink.setStrokeWidth(1.8f);ink.setStrokeCap(Paint.Cap.ROUND);
-    ink.setStrokeJoin(Paint.Join.ROUND);ink.setColor(Color.WHITE);
+    ink.setStrokeJoin(Paint.Join.ROUND);ink.setColor(h.theme.foreground(Color.WHITE));
     outline.moveTo(4,17);outline.lineTo(20,17);outline.quadTo(18,14,18,10);
     outline.cubicTo(18,1,6,1,6,10);outline.quadTo(6,14,4,17);
     outline.moveTo(10,20);outline.quadTo(12,22,14,20);}
@@ -61,7 +61,7 @@ final class Glance extends BaseAdapter {
     c.drawPath(outline,ink);c.restore();
    }
   };
-  bell.setColorFilter(Color.WHITE);bell.setContentDescription("Open notification shade");
+  bell.setColorFilter(h.theme.foreground(Color.WHITE));bell.setContentDescription("Open notification shade");
   h.bg(bell,0xeb192522,24);bell.setPadding(dp(11),dp(11),dp(11),dp(11));
   bell.setOnClickListener(v->h.openShade());
   lp=h.lp(dp(44),dp(44));lp.leftMargin=dp(6);row.addView(bell,lp);
@@ -88,7 +88,7 @@ final class Glance extends BaseAdapter {
    int layers=GlancePolicy.layers(items.size(),all);
    for(int i=layers;i>0;i--){
     int inset=dp(12*i),top=cards.getTop()-dp(7*i);
-    paint.setColor(i==2?0xff35413e:0xff53605c);
+    paint.setColor(h.theme.surface(i==2?0xff35413e:0xff53605c));
     canvas.drawRoundRect(inset,top,getWidth()-inset,top+dp(38),dp(18),dp(18),paint);
    }
    super.dispatchDraw(canvas);

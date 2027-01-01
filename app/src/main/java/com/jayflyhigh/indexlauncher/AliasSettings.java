@@ -253,7 +253,7 @@ final class AliasSettings extends BaseAdapter {
   body.addView(note("Tap Lookup beside "+app.name+" in Apps search or your letter favorites.",home.MUTED),-1,-2);
   if(saved!=null){
    TextView remove=home.action("Remove from Lookup",v->save(key,null));
-   home.bg(remove,0xff472830,13);remove.setTextColor(0xffffb8bc);
+   home.bg(remove,0xff472830,13);remove.setTextColor(home.theme.foreground(0xffffb8bc));
    body.addView(remove,-1,dp(50));
   }
   scroll.addView(body,-1,-2);home.grow(editor,scroll);
