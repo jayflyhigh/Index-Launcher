@@ -16,6 +16,7 @@ final class ThemePicker {
   boolean ink=h.theme.light();
   boolean neo=h.theme.neo();
   boolean pda=h.theme.pda()||h.theme.dex();
+  boolean expressive=h.theme.expressive();
   int screen=h.getResources().getDisplayMetrics().widthPixels;
   int dialogWidth=Math.min(h.dp(420),Math.max(1,screen-h.dp(32)));
   float fontScale=h.getResources().getConfiguration().fontScale;
@@ -24,7 +25,7 @@ final class ThemePicker {
   int previewHeight=Math.round(previewWidth*.78f);
   int usableHeight=h.safe.getHeight()>0?h.safe.getHeight():h.getResources().getDisplayMetrics().heightPixels;
   int optionsHeight=h.dp(4)+LauncherTheme.values().length*(rowHeight+h.dp(8));
-  int foreground=h.WHITE,muted=h.MUTED,highlight=ink?0xff202020:0xff91edba;
+  int foreground=h.WHITE,muted=h.MUTED,highlight=expressive?0xff65438d:ink?0xff202020:0xff91edba;
   LinearLayout panel=h.box(true);
   panel.setPadding(h.dp(16),h.dp(12),h.dp(16),h.dp(16));
   panel.setBackground(round(h.theme.surface(DARK),h.dp(neo||pda?10:24),neo||pda?h.theme.borderColor():0,neo||pda?h.dp(2):0));
@@ -55,9 +56,10 @@ final class ThemePicker {
    row.setPadding(h.dp(10),h.dp(10),h.dp(10),h.dp(10));
    int card=h.theme.surface(ink?0xff393f49:0xff30343b);
    if(neo&&selected)card=0xffffdc55;
+   if(expressive&&selected)card=0xffd9caf6;
    int border=neo?Color.BLACK:pda?h.theme.borderColor():selected?highlight:ink?0xffc4c4be:0xff454a53;
    row.setBackground(new RippleDrawable(ColorStateList.valueOf(ink?0x22000000:0x33ffffff),
-    round(card,h.dp(neo||pda?8:17),border,h.dp(neo||selected?2:1)),null));
+    round(card,h.dp(expressive?24:neo||pda?8:17),border,h.dp(expressive&&!selected?0:neo||selected?2:1)),null));
    row.setFocusable(true);
    row.setClickable(true);
    row.setSelected(selected);
@@ -142,9 +144,9 @@ final class ThemePicker {
   }
   @Override protected void onDraw(Canvas c){
    c.save();c.scale(getWidth()/100f,getHeight()/78f);
-   boolean ink=theme.light();
+   boolean ink=theme.light()&&!theme.expressive();
    int fg=theme.foreground(0xfff4f5f7);
-   rect(c,.5f,.5f,99.5f,77.5f,8,theme.dex()?0xffd9c9c2:theme.pda()?0xff879367:theme.neo()?0xffe8cfa4:ink?0xffd6d6d0:0xff171a20,ink);
+   rect(c,.5f,.5f,99.5f,77.5f,8,theme.expressive()?0xffdcd1ed:theme.dex()?0xffd9c9c2:theme.pda()?0xff879367:theme.neo()?0xffe8cfa4:ink?0xffd6d6d0:0xff171a20,ink);
    if(theme.dex())rect(c,4,4,96,18,5,theme.shellColor(),true);
    rect(c,theme.dex()?7:5,5,theme.dex()?93:95,17,5,theme.surface(0xf5111418),ink);
    label(c,"10:24  |  Thu  |  84%",50,11,6.5f,fg);
@@ -154,9 +156,9 @@ final class ThemePicker {
     int row=i/9,col=i%9;
     float x=7+col*(width+gap),y=23+row*11;
     boolean selected=i==2;
-    int fill=selected?theme.selectedKey(0xff91edba):theme.surface(0xff383c43);
+    int fill=selected?theme.selectedKey(theme.foreground(0xff91edba)):theme.surface(0xff383c43);
     int label=selected?theme.selectedText():fg;
-    rect(c,x,y,x+width,y+10,theme.neo()?1:1.8f,fill,ink);
+    rect(c,x,y,x+width,y+10,theme.expressive()?(selected?5:3):theme.neo()?1:1.8f,fill,ink);
     label(c,i==26?"#":String.valueOf((char)('A'+i)),x+width/2,y+5,5.8f,label);
     if(i==0||i==2||i==6||i==12||i==18){
      p.setColor(theme.dotColor(0xff91edba,selected));c.drawCircle(x+width/2,y+1.5f,.8f,p);

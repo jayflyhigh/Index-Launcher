@@ -322,15 +322,15 @@ final class Glance extends BaseAdapter {
   row.addView(icon,dp(themed()?38:42),dp(themed()?38:42));row.addView(new Space(h),dp(themed()?10:12),1);
   LinearLayout copy=h.box(true);
   LinearLayout meta=h.box(false);
-  TextView label=h.text(app,h.theme.pda()?12:themed()?11:12,h.MUTED);
+  TextView label=h.text(app,(h.theme.pda()||h.theme.expressive())?12:themed()?11:12,h.MUTED);
   if(themed()){label.setTypeface(Typeface.DEFAULT);meta.addView(label,new LinearLayout.LayoutParams(0,-2,1));}
   else h.grow(meta,label);
   long minutes=Math.max(0,System.currentTimeMillis()-item.getPostTime())/60000;
   String elapsed=minutes==0?"now":minutes<60?minutes+"m":minutes<1440?(minutes/60)+"h":(minutes/1440)+"d";
-  TextView age=h.text(elapsed,h.theme.pda()?12:themed()?11:12,h.MUTED);
+  TextView age=h.text(elapsed,(h.theme.pda()||h.theme.expressive())?12:themed()?11:12,h.MUTED);
   if(themed()){age.setTypeface(Typeface.DEFAULT);age.setPadding(dp(6),0,0,0);}
   meta.addView(age,-2,themed()?-2:-1);
-  View dot=new View(h);dot.setBackground(h.shape(MINT,4));
+  View dot=new View(h);dot.setBackground(h.shape(h.theme.expressive()?h.theme.foreground(MINT):MINT,4));
   LinearLayout.LayoutParams dotLayout=h.lp(dp(6),dp(6));dotLayout.leftMargin=dp(7);meta.addView(dot,dotLayout);
   copy.addView(meta,-1,themed()?-2:dp(20));
   String title=show?content(n,Notification.EXTRA_TITLE):"Content hidden";
@@ -345,13 +345,13 @@ final class Glance extends BaseAdapter {
    if(msg.isEmpty())msg=content(n,Notification.EXTRA_SUMMARY_TEXT);
    if(title.isEmpty()&&msg.isEmpty())title="Notification";
   }
-  TextView name=h.text(title.isEmpty()?app:title,h.theme.pda()?16:themed()?15:16,h.WHITE);name.setTypeface(Typeface.DEFAULT_BOLD);
+  TextView name=h.text(title.isEmpty()?app:title,(h.theme.pda()||h.theme.expressive())?16:themed()?15:16,h.WHITE);name.setTypeface(Typeface.DEFAULT_BOLD);
   if(full||themed()){name.setSingleLine(false);name.setMaxLines(full?3:2);}
   LinearLayout.LayoutParams nameLayout=h.lp(-1,-2);
   if(themed()){nameLayout.topMargin=dp(4);name.setLineSpacing(dp(1),1f);}
   copy.addView(name,nameLayout);
   if(!msg.isEmpty()){
-   TextView text=h.text(msg,h.theme.pda()?14:themed()?13:14,0xffdce1e2);
+   TextView text=h.text(msg,(h.theme.pda()||h.theme.expressive())?14:themed()?13:14,0xffdce1e2);
    if(full||themed()){text.setSingleLine(false);text.setMaxLines(full?10:2);}
    LinearLayout.LayoutParams msgLayout=h.lp(-1,-2);
    if(themed()){text.setTypeface(Typeface.DEFAULT);text.setLineSpacing(dp(2),1f);msgLayout.topMargin=dp(3);}

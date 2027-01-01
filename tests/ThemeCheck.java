@@ -65,6 +65,20 @@ class ThemeCheck {
   assert contrast(0xffffffff,dex.shellColor())>=4.5;
   settings.put(LauncherTheme.KEY,dex.id);
   assert LauncherBackup.read(new ByteArrayInputStream(LauncherBackup.encode(settings))).get(LauncherTheme.KEY).equals(dex.id);
+  LauncherTheme expressive=LauncherTheme.MATERIAL_EXPRESSIVE;
+  assert LauncherTheme.from("material-expressive")==expressive&&expressive.light();
+  assert !expressive.bordered(0xff383c43)&&expressive.strokeWidth()==0;
+  assert expressive.radius(8)==12;
+  assert contrast(expressive.foreground(0xfff4f5f7),expressive.surface(0xff383c43))>=4.5;
+  assert contrast(expressive.foreground(0xffc6cbd3),expressive.surface(0xff2b3037))>=4.5;
+  for(int original:new int[]{0xff91edba,0xff72deff,0xffd8acff}){
+   int selected=expressive.selectedKey(expressive.foreground(original));
+   assert expressive.expressiveSelected(selected);
+   assert contrast(expressive.selectedText(),selected)>=4.5;
+   assert contrast(expressive.dotColor(original,false),expressive.surface(0xff383c43))>=4.5;
+  }
+  settings.put(LauncherTheme.KEY,expressive.id);
+  assert LauncherBackup.read(new ByteArrayInputStream(LauncherBackup.encode(settings))).get(LauncherTheme.KEY).equals(expressive.id);
   System.out.println("Theme checks passed");
  }
 }

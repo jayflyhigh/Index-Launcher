@@ -165,7 +165,7 @@ public class Home extends Activity {
  int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}
  boolean spacedTheme(){return theme!=LauncherTheme.DEFAULT;}
  int themeShadow(int radius){return theme.neo()?dp(radius<=8?2:3):0;}
- int themeBorder(){return spacedTheme()?Math.max(1,dp(theme.strokeWidth())):0;}
+ int themeBorder(){return spacedTheme()&&!theme.expressive()?Math.max(1,dp(theme.strokeWidth())):0;}
  int lookupWidth(){return dp(theme.pda()?96:spacedTheme()?92:LOOKUP_WIDTH);}
  int clockHeight(){return dp(spacedTheme()?52:48);}
  int settingsRowHeight(){return dp(spacedTheme()?ThemeSpacing.settingsRowHeight(getResources().getConfiguration().fontScale):50);}
@@ -391,7 +391,7 @@ public class Home extends Activity {
   prefs=getSharedPreferences("index",0);
   theme=LauncherTheme.from(prefs.getString(LauncherTheme.KEY,"default"));
   if(theme.light()){
-   int style=getResources().getIdentifier("IndexInk","style",getPackageName());
+   int style=getResources().getIdentifier(theme.expressive()?"IndexExpressive":"IndexInk","style",getPackageName());
    if(style!=0)setTheme(style);
    WHITE=theme.foreground(WHITE);MUTED=theme.foreground(MUTED);
    accent=theme.foreground(accent);tint=theme.surface(tint);
@@ -518,7 +518,7 @@ public class Home extends Activity {
   actions=box(false);actions.setPadding(dp(4),0,dp(4),0);root.addView(actions,-1,dp(48));
   bar=box(false);bar.setLayoutDirection(LAYOUT_DIRECTION_LTR);
   if(spacedTheme())bar.setPadding(dp(2),dp(2),dp(2)+themeShadow(26),dp(2)+themeShadow(26));
-  prompt=text("",17,WHITE);if(theme.neo())prompt.setTypeface(Typeface.DEFAULT_BOLD);else if(theme.pda()||theme.dex())prompt.setTypeface(pocketTypeface());prompt.setPadding(dp(spacedTheme()?12:18),0,dp(spacedTheme()?3:0),0);
+  prompt=text("",17,WHITE);if(theme.neo()||theme.expressive())prompt.setTypeface(Typeface.DEFAULT_BOLD);else if(theme.pda()||theme.dex())prompt.setTypeface(pocketTypeface());prompt.setPadding(dp(spacedTheme()?12:18),0,dp(spacedTheme()?3:0),0);
   prompt.setAutoSizeTextTypeUniformWithConfiguration(12,17,1,android.util.TypedValue.COMPLEX_UNIT_SP);
   prompt.setOnClickListener(v->{
    if(search||alias!=null)return;
@@ -608,7 +608,7 @@ public class Home extends Activity {
   for(int i=0;i<GridSpec.COUNT;i++){
 
    final int j=i;
-   TextView k=buttons[j]=new Key(j);k.setGravity(CENTER);if(theme.neo())k.setTypeface(Typeface.create("sans-serif-black",Typeface.NORMAL));else if(theme.pda()||theme.dex())k.setTypeface(pocketTypeface());
+   TextView k=buttons[j]=new Key(j);k.setGravity(CENTER);if(theme.neo())k.setTypeface(Typeface.create("sans-serif-black",Typeface.NORMAL));else if(theme.pda()||theme.dex()||theme.expressive())k.setTypeface(pocketTypeface());
    k.setOnClickListener(v->tapLetter(j));
    k.setOnLongClickListener(v->{
     if(search||alias!=null||!PanelState.canHoldToEdit(letter,j,edit,aliasMode,false))return false;
@@ -731,7 +731,7 @@ public class Home extends Activity {
   status.setThumbTintList(android.content.res.ColorStateList.valueOf(WHITE));
   status.setTrackTintList(new android.content.res.ColorStateList(new int[][]{
    new int[]{android.R.attr.state_checked},new int[]{}},new int[]{0xff719d6b,theme.divider(0xff555c65)}));
-  bg(status,0xff2b3037,12);
+  bg(status,theme.expressive()?0xff383c43:0xff2b3037,12);
   if(spacedTheme()){
    settingsFacePadding(status,8,4,8,4,12);
    status.setCompoundDrawablePadding(dp(7));
@@ -794,7 +794,7 @@ public class Home extends Activity {
   return group;
  }
  void settingsDivider(LinearLayout group){
-  if(theme.neo()||theme.pda()||theme.dex()){group.addView(new Space(this),-1,dp(6));return;}
+  if(theme.neo()||theme.pda()||theme.dex()||theme.expressive()){group.addView(new Space(this),-1,dp(6));return;}
   View divider=new View(this);divider.setBackgroundColor(theme.divider(0xff3d424b));
   LinearLayout.LayoutParams line=lp(-1,dp(1));line.leftMargin=dp(spacedTheme()?44:52);line.rightMargin=dp(11);
   if(spacedTheme()){line.topMargin=dp(3);line.bottomMargin=dp(3);}
@@ -805,7 +805,7 @@ public class Home extends Activity {
   row.setPadding(dp(10),0,dp(12),0);row.setCompoundDrawablePadding(dp(10));
   row.setCompoundDrawablesRelative(settingsIcon(icon),null,settingsIcon(-1),null);
   row.setAutoSizeTextTypeUniformWithConfiguration(12,15,1,android.util.TypedValue.COMPLEX_UNIT_SP);
-  bg(row,0xff2b3037,12);
+  bg(row,theme.expressive()?0xff393f49:0xff2b3037,12);
   if(spacedTheme()){
    settingsFacePadding(row,8,4,8,4,12);
    row.setCompoundDrawablePadding(dp(7));
@@ -1405,8 +1405,8 @@ public class Home extends Activity {
   void showMode(boolean active){
    if(getBackground()!=null&&isSelected()==active)return;
    setSelected(active);
-   ink.setColor(active?((theme.pda()||theme.dex())?theme.selectedText():theme.ink()?Color.WHITE:theme.neo()?Color.BLACK:0xff251534):theme.foreground(Color.WHITE));
-   Drawable fill=surfaceDrawable(active?((theme.pda()||theme.dex())?theme.selectedKey(accent):theme.ink()?0xff202020:theme.neo()?0xffd9b9ff:PURPLE):0xff24272e,18);
+   ink.setColor(active?((theme.pda()||theme.dex()||theme.expressive())?theme.selectedText():theme.ink()?Color.WHITE:theme.neo()?Color.BLACK:0xff251534):theme.foreground(Color.WHITE));
+   Drawable fill=surfaceDrawable(active?((theme.pda()||theme.dex()||theme.expressive())?theme.selectedKey(accent):theme.ink()?0xff202020:theme.neo()?0xffd9b9ff:PURPLE):0xff24272e,18);
    Drawable ripple=new RippleDrawable(android.content.res.ColorStateList.valueOf(active||theme.light()?0x33000000:0x44ffffff),fill,null);
    setBackground(new InsetDrawable(ripple,dp(4),dp(7),dp(4),dp(7)));
    setContentDescription(active?"Exit Lookup":"Lookup apps and websites");
@@ -1461,22 +1461,30 @@ public class Home extends Activity {
  class Surface {
   int target,current;
   boolean bevel;
+  final int radius;float corner;
   android.animation.ValueAnimator animation;
   GradientDrawable fill;
   Surface(View v,int color,int radius){
+   this.radius=radius;
    current=target=theme.surface(color);bevel=(theme.pda()||theme.dex())&&theme.bordered(color);fill=shape(color,radius);
+   corner=cornerFor(current);fill.setCornerRadius(corner);
    int l=v.getPaddingLeft(),t=v.getPaddingTop(),r=v.getPaddingRight(),b=v.getPaddingBottom();
    v.setBackground(surfaceDrawable(fill,color,radius));
    if(spacedTheme())v.setPadding(l,t,r,b);
   }
+  float cornerFor(int color){return dp(theme.expressive()&&radius==8&&theme.expressiveSelected(color)?26:theme.radius(radius));}
   void color(int color){
    color=theme.surface(color);
    if(color==target)return;
    target=color;
    if(animation!=null)animation.cancel();
    animation=android.animation.ValueAnimator.ofArgb(current,color);
-   animation.setDuration(115);
-   animation.addUpdateListener(a->surfaceColor(fill,current=(Integer)a.getAnimatedValue(),bevel));
+   animation.setDuration(theme.expressive()?200:115);
+   float from=corner,to=cornerFor(color);
+   animation.addUpdateListener(a->{
+    surfaceColor(fill,current=(Integer)a.getAnimatedValue(),bevel);
+    if(theme.expressive()){corner=from+(to-from)*a.getAnimatedFraction();fill.setCornerRadius(corner);}
+   });
    animation.start();
   }
  }
@@ -1941,7 +1949,7 @@ public class Home extends Activity {
    }
    LinearLayout lines=box(true);lines.setGravity(CENTER_VERTICAL);lines.setPadding(dp(12),0,dp(5),0);
    TextView name=text(e.name,16,WHITE);
-   if(theme.pda())name.setTypeface(pocketTypeface());
+   if(theme.pda()||theme.expressive())name.setTypeface(pocketTypeface());
    name.setAutoSizeTextTypeUniformWithConfiguration(dp(12),dp(16),1,android.util.TypedValue.COMPLEX_UNIT_PX);
    if(e.type!=1){name.setSingleLine(false);name.setMaxLines(2);name.setEllipsize(TextUtils.TruncateAt.END);}
    if(aliasMode)name.setSingleLine(true);
