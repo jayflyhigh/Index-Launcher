@@ -1,34 +1,35 @@
 package com.jayflyhigh.indexlauncher;
 
-import android.app.Dialog;
-import android.content.Intent;
+import android.app.AlertDialog;
 import android.graphics.*;
 import android.graphics.drawable.Drawable;
 import android.view.View;
-import android.widget.Toast;
 
-/** Open a real modal editor on Home; no activity/task transition is required. */
+/** Attach the wallpaper page directly to the same root container as Lookup Settings. */
 final class PanelImage {
  static void choose(Home home){
   if(home.wallpaperSession!=null)return;
-  Dialog dialog=new Dialog(home,android.R.style.Theme_Material_NoActionBar);
-  dialog.setCanceledOnTouchOutside(false);
+  Bitmap overlay=null;
+  int originalChildren=home.safe.getChildCount();
   try{
    int w=home.safe.getWidth(),h=home.safe.getHeight();
-   WallpaperEditor.Session session=new WallpaperEditor.Session(home,dialog,w,h,null,null,null);
-   home.wallpaperSession=session;
-   dialog.setOnDismissListener(d->{
-    session.destroy();
-    if(home.wallpaperSession==session)home.wallpaperSession=null;
-   });
-   // Show the editor first, then add the current launcher's controls on a transparent layer.
-   home.safe.post(()->{if(home.wallpaperSession==session)session.overlay(capture(home,w,h));});
+   overlay=capture(home,w,h);
+   home.wallpaperSession=new WallpaperEditor.Session(home,w,h,overlay,null,null);
+   home.updatePanel();
   }catch(RuntimeException|OutOfMemoryError error){
    android.util.Log.e("IndexWallpaper","Unable to open wallpaper editor",error);
-   if(dialog.isShowing())dialog.dismiss();
-   Toast.makeText(home,"Opening Android wallpaper picker",Toast.LENGTH_SHORT).show();
-   try{home.startActivity(new Intent(Intent.ACTION_SET_WALLPAPER));}
-   catch(android.content.ActivityNotFoundException|SecurityException e){Toast.makeText(home,"Choose a wallpaper in Android Settings",Toast.LENGTH_LONG).show();}
+   if(home.wallpaperSession!=null)home.wallpaperSession.close(false);
+   else{
+    if(overlay!=null&&!overlay.isRecycled())overlay.recycle();
+    while(home.safe.getChildCount()>originalChildren)home.safe.removeViewAt(home.safe.getChildCount()-1);
+    home.root.setVisibility(View.VISIBLE);
+    home.root.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+   }
+   // Do not silently route to the system wallpaper menu.
+   home.showDialogWindow(new AlertDialog.Builder(home)
+    .setTitle("Wallpaper editor could not open")
+    .setMessage("Please try again. Error: "+error.getClass().getSimpleName())
+    .setPositiveButton("OK",null).create());
   }
  }
  private static Bitmap capture(Home home,int w,int h){

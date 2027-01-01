@@ -339,6 +339,7 @@ public class Home extends Activity {
   return true;
  }
  public boolean dispatchTouchEvent(MotionEvent ev){
+  if(wallpaperSession!=null)return super.dispatchTouchEvent(ev);
   int a=ev.getActionMasked();
   if(a==MotionEvent.ACTION_DOWN)settingsOutsideTouch=false;
   if(settingsOutsideTouch)return true;
@@ -1242,12 +1243,13 @@ public class Home extends Activity {
   super.onNewIntent(i);
   if(!i.hasCategory(Intent.CATEGORY_HOME)&&!Intent.ACTION_MAIN.equals(i.getAction()))return;
   // Home always leaves the whole interaction. Back still unwinds one level.
+  if(wallpaperSession!=null){if(wallpaperSession.isApplying())return;wallpaperSession.close(false);}
   cancelGlide();dismissDialogs();setup.close();
   if(aliasPage!=null)aliasPage.close();
   setSettingsVisible(false);
   returnHome(new PanelState.Choice(-1,0));
  }
- protected void onDestroy(){if(wallpaperSession!=null){wallpaperSession.close(false);wallpaperSession=null;}stopSettingsAnimation();dismissDialogs();worker.shutdownNow();sites.shutdownNow();super.onDestroy();}
+ protected void onDestroy(){if(wallpaperSession!=null){wallpaperSession.destroy();wallpaperSession=null;}stopSettingsAnimation();dismissDialogs();worker.shutdownNow();sites.shutdownNow();super.onDestroy();}
  void load(){
   int token=++generation,revision=favoriteRevision;
   worker.execute(()->{
@@ -1600,6 +1602,7 @@ public class Home extends Activity {
   refresh();
  }
  public void onBackPressed(){
+  if(wallpaperSession!=null){if(!wallpaperSession.isApplying())wallpaperSession.close(false);return;}
   if(setup.visible()){setup.close();return;}
   if(glideStart>=0){cancelGlide();consumedPull=true;return;}
   if(aliasPage!=null){aliasPage.back();return;}
