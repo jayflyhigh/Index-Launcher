@@ -33,6 +33,9 @@ class ThemeSpacingCheck {
     cases++;
    }
   }
+  assert ThemeSpacing.pickerRowHeight(1f)==84;
+  assert ThemeSpacing.pickerRowHeight(1.5f)==126;
+  assert ThemeSpacing.pickerRowHeight(1f)*LauncherTheme.pickerOrder().length+6*LauncherTheme.pickerOrder().length+4<=600;
   assert ThemeSpacing.pickerPreviewWidth(288,100,62)==72;
   assert ThemeSpacing.pickerPreviewWidth(420,100,62)==100;
   assert ThemeSpacing.pickerScrollHeight(320,108,468)==212;

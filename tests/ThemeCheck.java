@@ -79,6 +79,10 @@ class ThemeCheck {
   }
   settings.put(LauncherTheme.KEY,expressive.id);
   assert LauncherBackup.read(new ByteArrayInputStream(LauncherBackup.encode(settings))).get(LauncherTheme.KEY).equals(expressive.id);
+  LauncherTheme[] menu=LauncherTheme.pickerOrder();
+  assert menu.length==LauncherTheme.values().length;
+  assert menu[0]==LauncherTheme.DEFAULT&&menu[1]==LauncherTheme.MATERIAL_EXPRESSIVE;
+  assert new HashSet<>(Arrays.asList(menu)).equals(EnumSet.allOf(LauncherTheme.class));
   System.out.println("Theme checks passed");
  }
 }

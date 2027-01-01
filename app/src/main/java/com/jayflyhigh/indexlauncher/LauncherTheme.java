@@ -9,6 +9,14 @@ enum LauncherTheme {
  POKEDEX("pokedex","Pokedex","Red handheld, green LCD & blue controls"),
  MATERIAL_EXPRESSIVE("material-expressive","Material 3 Expressive","Tonal color & playful shapes");
  static final String KEY="theme";
+ // Keep Material near the top, independent of persisted theme IDs.
+ static LauncherTheme[] pickerOrder(){
+  LauncherTheme[] choices=values();
+  for(int i=1;i<choices.length;i++)if(choices[i]==MATERIAL_EXPRESSIVE){
+   System.arraycopy(choices,1,choices,2,i-1);choices[1]=MATERIAL_EXPRESSIVE;break;
+  }
+  return choices;
+ }
  final String id,label,description;
  LauncherTheme(String id,String label,String description){this.id=id;this.label=label;this.description=description;}
  static LauncherTheme from(String value){

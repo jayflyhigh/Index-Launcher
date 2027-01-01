@@ -27,6 +27,9 @@ final class ThemeSpacing {
  static int glanceTopMargin(int layers,boolean themed){
   return (themed?8:0)+7*Math.max(0,layers);
  }
+ static int pickerRowHeight(float fontScale){
+  return Math.round(84*Math.max(1f,Math.min(1.6f,fontScale)));
+ }
  static int pickerPreviewWidth(int dialogWidth,int preferred,int minimum){
   return Math.min(preferred,Math.max(minimum,dialogWidth/4));
  }

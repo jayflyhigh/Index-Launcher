@@ -20,11 +20,12 @@ final class ThemePicker {
   int screen=h.getResources().getDisplayMetrics().widthPixels;
   int dialogWidth=Math.min(h.dp(420),Math.max(1,screen-h.dp(32)));
   float fontScale=h.getResources().getConfiguration().fontScale;
-  int rowHeight=h.dp((h.spacedTheme()?108:100)*Math.min(1.5f,Math.max(1f,fontScale)));
-  int previewWidth=ThemeSpacing.pickerPreviewWidth(dialogWidth,h.dp(100),h.dp(62));
+  int rowHeight=h.dp(ThemeSpacing.pickerRowHeight(fontScale));
+  int previewWidth=ThemeSpacing.pickerPreviewWidth(dialogWidth,h.dp(78),h.dp(62));
   int previewHeight=Math.round(previewWidth*.78f);
   int usableHeight=h.safe.getHeight()>0?h.safe.getHeight():h.getResources().getDisplayMetrics().heightPixels;
-  int optionsHeight=h.dp(4)+LauncherTheme.values().length*(rowHeight+h.dp(8));
+  LauncherTheme[] choices=LauncherTheme.pickerOrder();
+  int optionsHeight=h.dp(4)+choices.length*(rowHeight+h.dp(6));
   int foreground=h.WHITE,muted=h.MUTED,highlight=expressive?0xff65438d:ink?0xff202020:0xff91edba;
   LinearLayout panel=h.box(true);
   panel.setPadding(h.dp(16),h.dp(12),h.dp(16),h.dp(16));
@@ -46,14 +47,15 @@ final class ThemePicker {
   ScrollView scroll=new ScrollView(h);
   scroll.setFillViewport(false);
   scroll.setVerticalScrollBarEnabled(true);
+  scroll.setScrollbarFadingEnabled(false);
   LinearLayout options=h.box(true);
   options.setPadding(0,h.dp(4),0,0);
   scroll.addView(options,-1,-2);
   panel.addView(scroll,-1,ThemeSpacing.pickerScrollHeight(usableHeight,h.dp(108),optionsHeight));
-  for(LauncherTheme choice:LauncherTheme.values()){
+  for(LauncherTheme choice:choices){
    boolean selected=choice==h.theme;
    LinearLayout row=h.box(false);
-   row.setPadding(h.dp(10),h.dp(10),h.dp(10),h.dp(10));
+   row.setPadding(h.dp(10),h.dp(6),h.dp(10),h.dp(6));
    int card=h.theme.surface(ink?0xff393f49:0xff30343b);
    if(neo&&selected)card=0xffffdc55;
    if(expressive&&selected)card=0xffd9caf6;
@@ -75,12 +77,12 @@ final class ThemePicker {
    LinearLayout text=h.box(true);
    text.setGravity(Gravity.CENTER_VERTICAL);
    text.setPadding(h.dp(9),0,h.dp(5),0);
-   TextView name=h.text(choice.label,17,foreground);
+   TextView name=h.text(choice.label,16,foreground);
    name.setTypeface(Typeface.DEFAULT_BOLD);name.setSingleLine(false);name.setMaxLines(2);name.setEllipsize(android.text.TextUtils.TruncateAt.END);
    text.addView(name,-1,-2);
    TextView description=h.text(choice.description,13,muted);
    description.setSingleLine(false);description.setMaxLines(2);description.setEllipsize(android.text.TextUtils.TruncateAt.END);
-   LinearLayout.LayoutParams sub=h.lp(-1,-2);sub.topMargin=h.dp(5);
+   LinearLayout.LayoutParams sub=h.lp(-1,-2);sub.topMargin=h.dp(3);
    text.addView(description,sub);
    h.grow(row,text);
    View indicator=new Selection(h,selected,highlight,ink?0xff777777:0xff98a0aa);
@@ -88,7 +90,7 @@ final class ThemePicker {
    // The whole card is a single accessible selection target.
    for(int i=0;i<row.getChildCount();i++)
     row.getChildAt(i).setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-   LinearLayout.LayoutParams item=h.lp(-1,rowHeight);item.topMargin=h.dp(8);
+   LinearLayout.LayoutParams item=h.lp(-1,rowHeight);item.topMargin=h.dp(6);
    options.addView(row,item);
   }
   dialog.setView(panel,0,0,0,0);
