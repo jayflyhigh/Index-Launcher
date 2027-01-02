@@ -10,6 +10,7 @@ import android.graphics.*;
 import android.graphics.drawable.*;
 import android.provider.Settings;
 import android.service.notification.StatusBarNotification;
+import android.service.notification.NotificationListenerService;
 import android.util.LruCache;
 import android.view.*;
 import android.widget.*;
@@ -81,6 +82,8 @@ final class Glance extends BaseAdapter {
   count=h.text("",themed()?12:13,MINT);count.setGravity(Gravity.CENTER);
   if(themed())count.setTypeface(Typeface.DEFAULT_BOLD);
   count.setBackground(h.shape(0xf529433a,16));count.setPadding(dp(themed()?8:9),0,dp(themed()?8:9),0);
+  count.setOnClickListener(v->showSources());
+  title.setOnClickListener(v->showSources());
   row.addView(count,-2,dp(themed()?30:28));
   LinearLayout.LayoutParams lp;
   bell=new ImageButton(h){
@@ -112,13 +115,14 @@ final class Glance extends BaseAdapter {
   body.addView(cards,-1,-1);
   empty=h.text("No Notifications",16,h.MUTED);empty.setGravity(Gravity.CENTER);
   empty.setAutoSizeTextTypeUniformWithConfiguration(11,16,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+  empty.setOnClickListener(v->{if(!access)manage();});
   body.addView(empty,-1,-1);
   body.setPadding(0,dp(6),0,dp(4));
   h.grow(panel,body);
   panel.addView(row,-1,dp(52));
   panel.setPadding(0,0,0,dp(4));
   setting=h.settingsRow(h.settingsAccess,"At a glance",Home.SETTINGS_GLANCE,v->manage());
-  h.settingsNote(h.settingsAccess,"Swipe down anywhere on Home to open the dashboard. Swipe up or tap empty space to close it. Tap A–Z in the search bar to show or hide the letters. Enable notification access to show alerts. Dismissing a notification also clears it from Android’s notification panel. Protected alerts may stay there.");
+  h.settingsNote(h.settingsAccess,"Swipe down anywhere on Home to open the dashboard. Swipe up or tap empty space to close it. Tap A–Z in the search bar to show or hide the letters. Enable notification access to see current and incoming notifications. Tap Notifications to find an app. Swipe to dismiss from Android’s panel. Protected alerts stay visible in both places.");
  }
  private void detail(LinearLayout row,TextView label,int weight){
   label.setGravity(Gravity.CENTER);label.setTextColor(h.theme.foreground(h.MUTED));
@@ -165,7 +169,7 @@ final class Glance extends BaseAdapter {
  }
  boolean canScrollUpward(){return cards.canScrollVertically(1);}
  boolean backgroundAt(int x,int y){
-  if(h.hit(bell,x,y))return false;
+  if(h.hit((View)bell.getParent(),x,y))return false;
   for(int i=0;i<h.clockRow.getChildCount();i++){
    View child=h.clockRow.getChildAt(i);
    if(child.isClickable()&&h.hit(child,x,y))return false;
@@ -244,6 +248,38 @@ final class Glance extends BaseAdapter {
   panel.setVisibility(GONE);
   items.clear();notifyDataSetInvalidated();
  }
+ void focusReturned(){
+  sync();
+  if(opened){access=granted();schedule();}
+ }
+ private void showSources(){
+  access=granted();
+  if(!access){manage();return;}
+  render(false);
+  if(!opened||items.isEmpty())return;
+  Map<String,Integer> totals=new LinkedHashMap<>();
+  for(StatusBarNotification item:items)totals.merge(item.getPackageName(),1,Integer::sum);
+  ArrayList<String> packages=new ArrayList<>(totals.keySet());
+  packages.sort((a,b)->app(a).label.compareToIgnoreCase(app(b).label));
+  String[] labels=new String[packages.size()];
+  for(int i=0;i<labels.length;i++){
+   String pkg=packages.get(i);
+   labels[i]=app(pkg).label+"  ·  "+totals.get(pkg);
+  }
+  h.showDialogWindow(new AlertDialog.Builder(h).setTitle("Notifications by app")
+    .setItems(labels,(dialog,index)->jumpTo(packages.get(index)))
+    .setNeutralButton("Notification access",(dialog,index)->manage()).create());
+ }
+ void jumpTo(String pkg){
+  if(!opened)return;
+  for(int i=items.size()-1;i>=0;i--)if(pkg.equals(items.get(i).getPackageName())){
+   expanded=items.get(i).getKey();
+   notifyDataSetChanged();
+   cards.setSelectionFromTop(i,0);
+   return;
+  }
+  h.toast("Notification no longer available");
+ }
  void sync(){
   if(!opened)return;
   if(!active||h.root.getVisibility()!=VISIBLE||settingsOpen()||
@@ -263,13 +299,19 @@ final class Glance extends BaseAdapter {
   }
   panel.removeCallbacks(refreshTime);
   StatusBarNotification[] snapshot=access?GlanceService.current():null;
+  if(access&&snapshot==null){
+   try{NotificationListenerService.requestRebind(component());}
+   catch(SecurityException unavailable){access=granted();}
+  }
+  empty.setText(!access?"Tap to enable notification access":snapshot==null?"Connecting to notifications…":"No Notifications");
+  empty.setClickable(!access);
   boolean follow=incoming&&!cards.canScrollVertically(1);
   Set<String> previous=new HashSet<>();
   if(follow)for(StatusBarNotification item:items)previous.add(item.getKey());
   items.clear();
   // Android decides which profiles and notifications the listener may see.
   if(snapshot!=null)for(StatusBarNotification item:snapshot){
-   if(item==null||summary(item))continue;
+   if(item==null)continue;
    items.add(item);
   }
   items.sort(Comparator.comparingLong(StatusBarNotification::getPostTime));
@@ -279,7 +321,8 @@ final class Glance extends BaseAdapter {
   boolean found=false;
   for(StatusBarNotification item:items)if(item.getKey().equals(expanded))found=true;
   if(!found)expanded=null;
-  count.setText(String.valueOf(items.size()));
+  count.setText(String.valueOf(items.size())+" ▾");
+  count.setContentDescription(items.size()+" notifications. Find by app");
   count.setVisibility(items.isEmpty()?GONE:VISIBLE);
   empty.setVisibility(items.isEmpty()?VISIBLE:GONE);
   cards.setVisibility(items.isEmpty()?GONE:VISIBLE);
@@ -292,9 +335,6 @@ final class Glance extends BaseAdapter {
   if(n.extras==null)return "";
   CharSequence value=n.extras.getCharSequence(field);
   return value==null?"":value.subSequence(0,Math.min(value.length(),1500)).toString().trim();
- }
- private boolean summary(StatusBarNotification item){
-  return (item.getNotification().flags&Notification.FLAG_GROUP_SUMMARY)!=0;
  }
  private boolean unlocked(StatusBarNotification item){
   if(item.getUser().equals(android.os.Process.myUserHandle()))return true;
@@ -313,7 +353,7 @@ final class Glance extends BaseAdapter {
   for(StatusBarNotification item:items)keys.add(item.getKey());
   if(keys.isEmpty())return;
   h.showDialogWindow(new AlertDialog.Builder(h).setTitle("Clear all notifications?")
-   .setMessage("Clear "+keys.size()+" notifications from Index and Android’s notification panel? Protected alerts may stay in the panel.")
+   .setMessage("Clear "+keys.size()+" notifications from Index and Android’s notification panel? Protected alerts may stay in both places.")
    .setNegativeButton("Cancel",null).setPositiveButton("Clear all",(d,w)->{
     StatusBarNotification[] current=GlanceService.current();
     ArrayList<StatusBarNotification> targets=new ArrayList<>();
@@ -353,6 +393,11 @@ final class Glance extends BaseAdapter {
    }catch(PackageManager.NameNotFoundException|RuntimeException ignored){}
   }
  }
+ private AppInfo app(String pkg){
+  AppInfo info=appInfo.get(pkg);
+  if(info==null){info=new AppInfo(pkg);appInfo.put(pkg,info);}
+  return info;
+ }
  @Override public View getView(int pos,View recycled,ViewGroup parent){
   StatusBarNotification item=getItem(pos);
   String key=item.getKey(),pkg=item.getPackageName();
@@ -365,8 +410,7 @@ final class Glance extends BaseAdapter {
   if(themed())row.setPadding(dp(12)+h.themeBorder(),dp(12)+h.themeBorder(),dp(12)+h.themeBorder()+h.themeShadow(20),dp(12)+h.themeBorder()+h.themeShadow(20));
   else row.setPadding(dp(14),dp(12),dp(14),dp(12));
   ImageView icon=new ImageView(h);
-  AppInfo info=appInfo.get(pkg);
-  if(info==null){info=new AppInfo(pkg);appInfo.put(pkg,info);}
+  AppInfo info=app(pkg);
   String app=info.label;
   if(info.icon!=null)icon.setImageDrawable(info.icon.newDrawable(h.getResources()));
   else icon.setImageResource(android.R.drawable.ic_dialog_info);

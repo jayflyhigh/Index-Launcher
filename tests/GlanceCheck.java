@@ -20,20 +20,6 @@ class GlanceCheck {
   assert GlancePolicy.dismiss(100,400)&&GlancePolicy.dismiss(-101,400);
   assert !GlancePolicy.dismiss(99,400)&&!GlancePolicy.dismiss(-30,400);
   assert !GlancePolicy.dismiss(0,0);
-  GlancePolicy.Dismissals hidden=new GlancePolicy.Dismissals();
-  assert hidden.visible("ongoing")&&hidden.visible("regular");
-  hidden.requested("ongoing",false);
-  assert !hidden.visible("ongoing")&&hidden.visible("regular");
-  hidden.retainActive(java.util.Set.of("ongoing","regular"));
-  assert !hidden.visible("ongoing"); // updates to the same active notification stay hidden
-  hidden.requested("regular",true);
-  assert hidden.visible("regular"); // An unconfirmed cancellation must not hide a card.
-  hidden.requested("regular",false);
-  assert !hidden.visible("regular");
-  hidden.removed("regular");
-  assert hidden.visible("regular")&&!hidden.visible("ongoing");
-  hidden.retainActive(java.util.Set.of("regular"));
-  assert hidden.visible("ongoing"); // no longer active: a future post can appear
   System.out.println("At a Glance checks passed");
  }
 }

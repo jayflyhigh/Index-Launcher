@@ -1835,7 +1835,7 @@ public class Home extends Activity {
   }
   safe.requestApplyInsets();
  }
- public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus&&setup!=null){applyStatus();setup.refresh();glance.sync();}}
+ public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus&&setup!=null){applyStatus();setup.refresh();glance.focusReturned();}}
  boolean resizeHeight(View view,int height){
   if(view.getLayoutParams().height==height)return false;
   view.getLayoutParams().height=height;view.forceLayout();return true;
