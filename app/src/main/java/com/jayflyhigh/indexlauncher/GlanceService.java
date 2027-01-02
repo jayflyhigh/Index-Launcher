@@ -2,45 +2,58 @@ package com.jayflyhigh.indexlauncher;
 
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
-import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.Collection;
-import java.util.Set;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 
 // Android delivers these callbacks on the main thread on all supported versions.
-// Keep only session-local keys for dismissed active cards; no notification content or history.
 public final class GlanceService extends NotificationListenerService {
  private static GlanceService connected;
  private static Runnable observer;
- private static final GlancePolicy.Dismissals dismissed=new GlancePolicy.Dismissals();
+ // Retain only keys until removal or disconnect. Never cache notification text.
+ private final LinkedHashSet<String> posted=new LinkedHashSet<>();
  static void observe(Runnable callback){observer=callback;}
  static void detach(Runnable callback){if(observer==callback)observer=null;}
  private static void changed(){if(observer!=null)observer.run();}
  @Override public void onListenerConnected(){connected=this;changed();}
  @Override public void onListenerDisconnected(){
+  posted.clear();
   if(connected==this){connected=null;changed();}
  }
  @Override public void onDestroy(){onListenerDisconnected();super.onDestroy();}
- @Override public void onNotificationPosted(StatusBarNotification item){changed();}
+ @Override public void onNotificationPosted(StatusBarNotification item){
+  if(item!=null)posted.add(item.getKey());
+  changed();
+ }
+ @Override public void onNotificationRankingUpdate(RankingMap ranking){changed();}
  @Override public void onNotificationRemoved(StatusBarNotification item){
-  if(item!=null)dismissed.removed(item.getKey());
+  if(item!=null)posted.remove(item.getKey());
   changed();
  }
  static StatusBarNotification[] current(){
-  if(connected==null)return null;
+  GlanceService listener=connected;
+  if(listener==null)return null;
+  StatusBarNotification[] active;
+  try{active=listener.getActiveNotifications();}
+  catch(SecurityException|IllegalStateException unavailable){return null;}
   try{
-   StatusBarNotification[] snapshot=connected.getActiveNotifications();
-   if(snapshot==null)return null;
-   Set<String> active=new HashSet<>();
-   ArrayList<StatusBarNotification> visible=new ArrayList<>();
-   for(StatusBarNotification item:snapshot){
-    if(item==null)continue;
-    String key=item.getKey();active.add(key);
-    if(dismissed.visible(key))visible.add(item);
-   }
-   dismissed.retainActive(active);
-   return visible.toArray(new StatusBarNotification[0]);
-  }catch(SecurityException|IllegalStateException unavailable){return null;}
+   RankingMap ranking=listener.getCurrentRanking();
+   return listener.reconcile(active,ranking==null?null:ranking.getOrderedKeys());
+  }catch(SecurityException|IllegalStateException unavailable){return active;}
+ }
+ StatusBarNotification[] reconcile(StatusBarNotification[] active,String[] ranked){
+  LinkedHashMap<String,StatusBarNotification> found=new LinkedHashMap<>();
+  if(active!=null)for(StatusBarNotification n:active)if(n!=null)found.put(n.getKey(),n);
+  LinkedHashSet<String> missing=new LinkedHashSet<>(posted);
+  if(ranked!=null)for(String key:ranked)if(key!=null)missing.add(key);
+  missing.removeAll(found.keySet());
+  // Ask Android to confirm each missing key. Never restore removed cards from stale events.
+  if(!missing.isEmpty()){
+   StatusBarNotification[] extra=getActiveNotifications(missing.toArray(new String[0]));
+   if(extra!=null)for(StatusBarNotification n:extra)
+    if(n!=null&&missing.contains(n.getKey()))found.put(n.getKey(),n);
+  }
+  return active==null&&found.isEmpty()?null:found.values().toArray(new StatusBarNotification[0]);
  }
  static boolean dismiss(Collection<StatusBarNotification> items){
   if(items.isEmpty())return true;
@@ -53,10 +66,6 @@ public final class GlanceService extends NotificationListenerService {
    if(keys.length==1)listener.cancelNotification(keys[0]);
    else listener.cancelNotifications(keys);
   }catch(SecurityException|IllegalStateException unavailable){return false;}
-  // Regular cards follow Android's active list until removal is confirmed.
-  // Keep local dismissal only for ongoing or protected alerts.
-  for(StatusBarNotification item:items)
-   dismissed.requested(item.getKey(),item.isClearable());
   changed();
   return true;
  }

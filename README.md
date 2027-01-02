@@ -28,7 +28,7 @@
 
 - **Search** — Tap the search bar to find apps and contacts. Hold it to open Google inside Index. Tap **A–Z** to hide or show the letters.
 - **Lookup** — Search inside an app or website using a saved shortcut. Hold a Lookup entry to edit it.
-- **At a Glance** — Check your next alarm, charging estimate and notifications. Swipe a card to dismiss it in Index and Android when allowed. Tap the bell for the system panel. Swipe up or tap empty space to close.
+- **At a Glance** — See your next alarm, charging estimate and all active notifications Android shares with Index. New alerts appear automatically, including grouped and ongoing notifications. Swipe a card to dismiss it in Index and Android when allowed. Tap the bell for the system panel. Swipe up or tap empty space to close.
 - **Appearance** — Hold an empty area of Home to open Launcher Settings. Choose a glass or retro theme, or match the default theme to your wallpaper.
 
 ## Install and back up
