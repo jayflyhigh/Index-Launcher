@@ -24,9 +24,6 @@ final class ThemeSpacing {
  static boolean stackBackupButtons(int screenDp,float fontScale){
   return screenDp<400||fontScale>1.2f;
  }
- static int glanceTopMargin(int layers,boolean themed){
-  return (themed?8:0)+7*Math.max(0,layers);
- }
  static int pickerRowHeight(float fontScale){
   return Math.round(84*Math.max(1f,Math.min(1.6f,fontScale)));
  }

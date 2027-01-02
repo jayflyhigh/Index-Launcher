@@ -1,6 +1,9 @@
 package com.jayflyhigh.indexlauncher;
 
 import android.app.*;
+import android.animation.ValueAnimator;
+import android.os.BatteryManager;
+import android.text.format.DateFormat;
 import android.content.*;
 import android.content.pm.PackageManager;
 import android.graphics.*;
@@ -17,15 +20,19 @@ final class Glance extends BaseAdapter {
  private static final int MINT=0xff92f5be;
  private final Home h;
  final LinearLayout panel;
- private final TextView count,more,setting;
+ private final TextView count,setting,empty,alarm,chargeTime;
+ private final ImageButton bell;
+ boolean opened;
+ float reveal;
+ private ValueAnimator slide;
  private final ListView cards;
  private final ArrayList<StatusBarNotification> items=new ArrayList<>();
  private final LruCache<String,AppInfo> appInfo=new LruCache<>(32);
  private boolean pending;
  private final Runnable update=()->{pending=false;render(true);};
- private final Runnable refreshTime=()->render(false);
+ private final Runnable refreshTime=()->{updateInfo();render(false);};
  private final Runnable changed=this::schedule;
- private boolean active,all,access;
+ private boolean active,access;
  private String expanded,animateKey;
  private int dp(int n){return h.dp(n);}
  private boolean themed(){return h.spacedTheme();}
@@ -48,10 +55,25 @@ final class Glance extends BaseAdapter {
  }
  Glance(Home home){
   h=home;
-  panel=new StackPanel();panel.setVisibility(GONE);
+  panel=h.box(true);panel.setVisibility(GONE);panel.setClickable(true);
+  if(android.os.Build.VERSION.SDK_INT>=28)panel.setAccessibilityPaneTitle("At a glance");
+  LinearLayout info=h.box(false);
+  alarm=h.text("No alarm set",14,h.MUTED);
+  Drawable alarmIcon=new AlarmIcon();
+  alarmIcon.setBounds(0,0,dp(15),dp(15));
+  alarm.setCompoundDrawablesRelative(alarmIcon,null,null,null);alarm.setCompoundDrawablePadding(dp(4));
+  TextClock year=new TextClock(h);year.setFormat12Hour("yyyy");year.setFormat24Hour("yyyy");
+  chargeTime=h.text("Not charging",14,h.MUTED);
+  detail(info,alarm,32);h.addClockDivider(info);
+  detail(info,year,36);h.addClockDivider(info);
+  detail(info,chargeTime,32);
+  panel.addView(info,-1,dp(32));
+  View line=new View(h);line.setBackgroundColor(h.theme.foreground(h.MUTED));line.setAlpha(.3f);
+  LinearLayout.LayoutParams divider=h.lp(-1,Math.max(1,dp(1)));divider.topMargin=dp(8);
+  panel.addView(line,divider);
   LinearLayout row=h.box(false);
-  TextView title=h.text("At a glance",themed()?17:19,h.WHITE);
-  title.setTypeface(Typeface.DEFAULT_BOLD);if(h.theme.light())title.setTextColor(Color.WHITE);title.setShadowLayer(dp(5),0,1,Color.BLACK);
+  TextView title=h.text("Notifications",themed()?17:18,h.WHITE);
+  title.setTypeface(Typeface.DEFAULT_BOLD);
   title.setAutoSizeTextTypeUniformWithConfiguration(themed()?11:12,themed()?17:19,1,android.util.TypedValue.COMPLEX_UNIT_SP);
   if(themed()){title.setSingleLine(false);title.setMaxLines(2);}
   title.setPadding(dp(5),0,0,0);
@@ -60,10 +82,8 @@ final class Glance extends BaseAdapter {
   if(themed())count.setTypeface(Typeface.DEFAULT_BOLD);
   count.setBackground(h.shape(0xf529433a,16));count.setPadding(dp(themed()?8:9),0,dp(themed()?8:9),0);
   row.addView(count,-2,dp(themed()?30:28));
-  more=button("↑ Expand",v->toggleList());
-  LinearLayout.LayoutParams lp=h.lp(themed()?dp(92):-2,dp(40));lp.leftMargin=dp(6);
-  row.addView(more,lp);
-  ImageButton bell=new ImageButton(h){
+  LinearLayout.LayoutParams lp;
+  bell=new ImageButton(h){
    final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
    final Path outline=new Path();
    {ink.setStyle(Paint.Style.STROKE);ink.setStrokeWidth(1.8f);ink.setStrokeCap(Paint.Cap.ROUND);
@@ -81,76 +101,110 @@ final class Glance extends BaseAdapter {
   h.bg(bell,0xeb192522,24);bell.setPadding(dp(11),dp(11),dp(11),dp(11));
   bell.setOnClickListener(v->h.openShade());
   lp=h.lp(dp(44),dp(44));lp.leftMargin=dp(6);row.addView(bell,lp);
-  panel.addView(row,-1,dp(themed()?56:54));
   cards=new ListView(h);
+  // Keep short lists against the footer. Follow arrivals only at the newest end.
+  cards.setStackFromBottom(true);
+  cards.setTranscriptMode(AbsListView.TRANSCRIPT_MODE_NORMAL);
   cards.setDivider(new ColorDrawable(Color.TRANSPARENT));cards.setDividerHeight(dp(themed()?10:7));
   cards.setSelector(new ColorDrawable(Color.TRANSPARENT));cards.setAdapter(this);
   cards.setVerticalScrollBarEnabled(true);
-  panel.addView(cards,-1,-2);
+  FrameLayout body=new FrameLayout(h);
+  body.addView(cards,-1,-1);
+  empty=h.text("No Notifications",16,h.MUTED);empty.setGravity(Gravity.CENTER);
+  empty.setAutoSizeTextTypeUniformWithConfiguration(11,16,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+  body.addView(empty,-1,-1);
+  body.setPadding(0,dp(6),0,dp(4));
+  h.grow(panel,body);
+  panel.addView(row,-1,dp(52));
+  panel.setPadding(0,0,0,dp(4));
   setting=h.settingsRow(h.settingsAccess,"At a glance",Home.SETTINGS_GLANCE,v->manage());
- h.settingsNote(h.settingsAccess,"Notification access lets Index read alerts. Protected alerts may remain in Android’s shade. Turn access off to disable previews.");
+  h.settingsNote(h.settingsAccess,"Swipe down anywhere on Home to open the dashboard. Swipe up or tap empty space to close it. Tap A–Z in the search bar to show or hide the letters. Enable notification access to show alerts. Dismissing a notification also clears it from Android’s notification panel. Protected alerts may stay there.");
  }
- // The results container is bottom aligned, so adding rows grows the list upward.
- private final class StackPanel extends LinearLayout {
-  private float startX,startY;
-  private boolean tracking,header,consumed;
-  private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
-  StackPanel(){
-   super(h);
-   setOrientation(VERTICAL);
-   setClickable(true);
+ private void detail(LinearLayout row,TextView label,int weight){
+  label.setGravity(Gravity.CENTER);label.setTextColor(h.theme.foreground(h.MUTED));
+  label.setSingleLine(false);label.setMaxLines(2);label.setIncludeFontPadding(false);
+  label.setAutoSizeTextTypeUniformWithConfiguration(9,14,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+  row.addView(label,new LinearLayout.LayoutParams(0,-1,weight));
+ }
+ void updateInfo(){
+  if(!opened)return;
+  AlarmManager.AlarmClockInfo next=h.getSystemService(AlarmManager.class).getNextAlarmClock();
+  String time=next==null?"No alarm set":DateFormat.getTimeFormat(h).format(new Date(next.getTriggerTime()));
+  alarm.setText(time);alarm.setContentDescription(next==null?time:"Next alarm "+time);
+  long estimate=-1;
+  if(h.batteryIcon.charging&&android.os.Build.VERSION.SDK_INT>=28){
+   try{estimate=h.getSystemService(BatteryManager.class).computeChargeTimeRemaining();}
+   catch(RuntimeException unavailable){estimate=-1;}
   }
-  @Override protected void dispatchDraw(Canvas canvas){
-   int layers=GlancePolicy.layers(items.size(),all);
-   for(int i=layers;i>0;i--){
-    int inset=dp(12*i),top=cards.getTop()-dp(7*i);
-    paint.setColor(h.theme.surface(i==2?0xff35413e:0xff53605c));
-    canvas.drawRoundRect(inset,top,getWidth()-inset,top+dp(38),dp(18),dp(18),paint);
-   }
-   super.dispatchDraw(canvas);
+  chargeTime.setText(BatteryLevel.untilFull(h.batteryIcon.full,h.batteryIcon.charging,estimate));
+ }
+ private final class AlarmIcon extends Drawable {
+  private final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
+  AlarmIcon(){
+   ink.setColor(h.theme.foreground(h.MUTED));ink.setStrokeWidth(1.8f);
+   ink.setStyle(Paint.Style.STROKE);ink.setStrokeCap(Paint.Cap.ROUND);
   }
-  @Override public boolean dispatchTouchEvent(MotionEvent event){
-   int action=event.getActionMasked();
-   if(action==MotionEvent.ACTION_DOWN){
-    consumed=false;
-    header=event.getY()<cards.getTop();
-    tracking=items.size()>1&&(header||(!all&&expanded==null));
-    startX=event.getX();startY=event.getY();
-   }
-   if(consumed)return true;
-   if(event.getPointerCount()!=1||action==MotionEvent.ACTION_CANCEL)tracking=false;
-   if(tracking&&(action==MotionEvent.ACTION_MOVE||action==MotionEvent.ACTION_UP)){
-    float dx=event.getX()-startX,dy=event.getY()-startY;
-    if(Math.abs(dx)>ViewConfiguration.get(h).getScaledTouchSlop()&&Math.abs(dx)>Math.abs(dy))tracking=false;
-    if(tracking&&GlancePolicy.toggleStack(all,header,items.size(),dx,dy,dp(36))){
-     consumed=true;tracking=false;
-     MotionEvent cancel=MotionEvent.obtain(event);
-     cancel.setAction(MotionEvent.ACTION_CANCEL);
-     super.dispatchTouchEvent(cancel);cancel.recycle();
-     toggleList();return true;
-    }
-   }
-   return super.dispatchTouchEvent(event);
+  @Override public void draw(Canvas c){
+   c.save();c.translate(getBounds().left,getBounds().top);
+   c.scale(getBounds().width()/24f,getBounds().height()/24f);
+   c.drawCircle(12,13,8,ink);
+   c.drawLine(12,8.5f,12,13,ink);c.drawLine(12,13,15,15,ink);
+   c.drawLine(2.5f,6,6.5f,2.5f,ink);c.drawLine(17.5f,2.5f,21.5f,6,ink);
+   c.drawLine(7,19.5f,5.5f,22,ink);c.drawLine(17,19.5f,18.5f,22,ink);
+   c.restore();
+  }
+  @Override public void setAlpha(int a){ink.setAlpha(a);invalidateSelf();}
+  @Override public void setColorFilter(ColorFilter f){ink.setColorFilter(f);invalidateSelf();}
+  @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
+ }
+ private final int[] location=new int[2];
+ boolean onCard(int x,int y){
+  if(!h.hit(cards,x,y))return false;
+  cards.getLocationOnScreen(location);
+  return cards.pointToPosition(x-location[0],y-location[1])!=AdapterView.INVALID_POSITION;
+ }
+ boolean canScrollUpward(){return cards.canScrollVertically(1);}
+ boolean backgroundAt(int x,int y){
+  if(h.hit(bell,x,y))return false;
+  for(int i=0;i<h.clockRow.getChildCount();i++){
+   View child=h.clockRow.getChildAt(i);
+   if(child.isClickable()&&h.hit(child,x,y))return false;
+  }
+  return true;
+ }
+ private void animate(boolean show){
+  if(slide!=null){slide.cancel();slide=null;}
+  float target=show?1:0;
+  if(!ValueAnimator.areAnimatorsEnabled()||reveal==target){
+   reveal=target;panel.setTranslationY(0);panel.setClipBounds(null);if(!show)hide();else h.clock.requestLayout();return;
+  }
+  slide=ValueAnimator.ofFloat(reveal,target);
+  slide.setDuration(show?270:195);
+  slide.setInterpolator(new android.view.animation.PathInterpolator(.2f,.7f,.2f,1f));
+  slide.addUpdateListener(a->{
+   reveal=(Float)a.getAnimatedValue();
+   panel.setAlpha(Math.min(1f,reveal*2));
+   panel.setTranslationY(-dp(18)*(1f-reveal));
+   panel.setClipBounds(reveal==1f?null:new Rect(0,Math.round(-panel.getTranslationY()),panel.getWidth(),panel.getHeight()));
+   h.clock.requestLayout();
+   if(!opened&&reveal==0){slide=null;hide();}
+  });
+  slide.start();
+ }
+ void open(){
+  if(opened||!active||settingsOpen()||h.root.getVisibility()!=VISIBLE)return;
+  opened=true;access=granted();panel.setVisibility(VISIBLE);panel.setAlpha(1);
+  updateInfo();render(false);
+  if(opened){
+   if(!items.isEmpty())cards.setSelection(items.size()-1);
+   animate(true);
   }
  }
- private void toggleList(){
-  if(items.size()<2)return;
-  all=!all;expanded=null;
-  updateStack();
-  cardsToTop();
+ void close(boolean smooth){
+  if(panel.getVisibility()==GONE)return;
+  opened=false;
+  if(smooth)animate(false);else hide();
  }
- private void updateStack(){
-  count.setText(String.valueOf(items.size()));
-  more.setVisibility(items.size()>1?VISIBLE:GONE);
-  more.setText(all?"↓ Collapse":"↑ Expand");
-  more.setContentDescription(all?"Collapse notifications":"Expand notifications");
-  LinearLayout.LayoutParams lp=(LinearLayout.LayoutParams)cards.getLayoutParams();
-  int offset=dp(ThemeSpacing.glanceTopMargin(GlancePolicy.layers(items.size(),all),themed()));
-  if(lp.topMargin!=offset){lp.topMargin=offset;cards.setLayoutParams(lp);}
-  notifyDataSetChanged();
-  panel.invalidate();
- }
- private void cardsToTop(){cards.setSelection(0);}
  private ComponentName component(){return new ComponentName(h,GlanceService.class);}
  private boolean granted(){
   if(android.os.Build.VERSION.SDK_INT>=27)
@@ -171,72 +225,67 @@ final class Glance extends BaseAdapter {
  }
  void resume(){
   active=true;access=granted();appInfo.evictAll();
-  setting.setText(access?"At a glance · Enabled":"At a glance · Enable");
+  setting.setText(access?"Notification access · On":"Enable notification access");
   GlanceService.observe(changed);
-  render(false);
+  sync();
  }
  void pause(){
   active=false;GlanceService.detach(changed);panel.removeCallbacks(update);
   hide();
  }
  private void schedule(){
-  if(active&&!pending){pending=true;panel.postDelayed(update,100);}
+  if(active&&opened&&!pending){pending=true;panel.postDelayed(update,100);}
  }
  private void hide(){
   panel.removeCallbacks(refreshTime);
   panel.removeCallbacks(update);pending=false;
-  all=false;expanded=animateKey=null;
+  if(slide!=null){slide.cancel();slide=null;}
+  opened=false;reveal=0;expanded=animateKey=null;
   panel.setVisibility(GONE);
-  items.clear();
-  if(cards.getCount()!=0)notifyDataSetInvalidated();
+  items.clear();notifyDataSetInvalidated();
  }
  void sync(){
-  if(!active||!access||h.root.getVisibility()!=VISIBLE||settingsOpen()||
-     !GlancePolicy.atHome(h.letter,h.edit,h.search,h.aliasMode,h.alias!=null)){
-   hide();return;
-  }
-  if(panel.getVisibility()!=VISIBLE)render(false);
-  else h.header.setVisibility(GONE);
+  if(!opened)return;
+  if(!active||h.root.getVisibility()!=VISIBLE||settingsOpen()||
+     !GlancePolicy.atHome(h.letter,h.edit,h.search,h.aliasMode,h.alias!=null))hide();
  }
  boolean back(){
-  if(panel.getVisibility()!=VISIBLE)return false;
+  if(!opened)return false;
   if(expanded!=null){expanded=null;notifyDataSetChanged();return true;}
-  if(!all)return false;
-  toggleList();return true;
+  close(true);return true;
  }
  private void render(boolean incoming){
-  if(!active||!access||h.root.getVisibility()!=VISIBLE||settingsOpen()||
+  if(!opened)return;
+  if(!active||h.root.getVisibility()!=VISIBLE||settingsOpen()||
      !GlancePolicy.atHome(h.letter,h.edit,h.search,h.aliasMode,h.alias!=null)||
      h.getSystemService(KeyguardManager.class).isKeyguardLocked()){
    hide();return;
   }
   panel.removeCallbacks(refreshTime);
-  StatusBarNotification[] snapshot=GlanceService.current();
-  String previous=items.isEmpty()?null:items.get(0).getKey();
+  StatusBarNotification[] snapshot=access?GlanceService.current():null;
+  boolean follow=incoming&&!cards.canScrollVertically(1);
+  Set<String> previous=new HashSet<>();
+  if(follow)for(StatusBarNotification item:items)previous.add(item.getKey());
   items.clear();
   // Android decides which profiles and notifications the listener may see.
   if(snapshot!=null)for(StatusBarNotification item:snapshot){
    if(item==null||summary(item))continue;
    items.add(item);
   }
-  if(getCount()==0){
-   hide();
-   if(!h.prefs.getBoolean("usedFavorites",false))h.header.setVisibility(VISIBLE);
-   return;
-  }
-  items.sort((a,b)->Long.compare(b.getPostTime(),a.getPostTime()));
+  items.sort(Comparator.comparingLong(StatusBarNotification::getPostTime));
   panel.postDelayed(refreshTime,60000);
-  if(items.size()<=1)all=false;
-  String first=items.get(0).getKey();
-  animateKey=incoming&&!Objects.equals(first,previous)?first:null;
+  String newest=items.isEmpty()?null:items.get(items.size()-1).getKey();
+  animateKey=follow&&!previous.contains(newest)?newest:null;
   boolean found=false;
-  for(int i=0;i<getCount();i++)if(getItem(i).getKey().equals(expanded))found=true;
+  for(StatusBarNotification item:items)if(item.getKey().equals(expanded))found=true;
   if(!found)expanded=null;
-  panel.setVisibility(VISIBLE);h.header.setVisibility(GONE);
-  updateStack();
-  if(animateKey!=null&&!all)cardsToTop();
+  count.setText(String.valueOf(items.size()));
+  count.setVisibility(items.isEmpty()?GONE:VISIBLE);
+  empty.setVisibility(items.isEmpty()?VISIBLE:GONE);
+  cards.setVisibility(items.isEmpty()?GONE:VISIBLE);
+  notifyDataSetChanged();
  }
- @Override public int getCount(){return GlancePolicy.count(items.size(),all);}
+ @Override public int getCount(){return items.size();}
  @Override public StatusBarNotification getItem(int i){return items.get(i);}
  @Override public long getItemId(int i){return i;}
  private String content(Notification n,String field){
@@ -254,7 +303,7 @@ final class Glance extends BaseAdapter {
  }
  private void dismiss(String key){
   for(StatusBarNotification item:items)if(key.equals(item.getKey())){
-   if(!GlanceService.dismiss(key))h.toast("Notification no longer available");
+   if(!GlanceService.dismiss(Collections.singletonList(item)))h.toast("Could not dismiss notification");
    break;
   }
   schedule();
@@ -264,11 +313,13 @@ final class Glance extends BaseAdapter {
   for(StatusBarNotification item:items)keys.add(item.getKey());
   if(keys.isEmpty())return;
   h.showDialogWindow(new AlertDialog.Builder(h).setTitle("Clear all notifications?")
-   .setMessage("This removes "+keys.size()+" notifications from Index. Android may keep protected alerts in its notification shade.")
+   .setMessage("Clear "+keys.size()+" notifications from Index and Android’s notification panel? Protected alerts may stay in the panel.")
    .setNegativeButton("Cancel",null).setPositiveButton("Clear all",(d,w)->{
     StatusBarNotification[] current=GlanceService.current();
+    ArrayList<StatusBarNotification> targets=new ArrayList<>();
     if(current!=null)for(StatusBarNotification item:current)
-     if(item!=null&&keys.contains(item.getKey()))GlanceService.dismiss(item.getKey());
+     if(item!=null&&keys.contains(item.getKey()))targets.add(item);
+    if(current==null||!GlanceService.dismiss(targets))h.toast("Could not clear notifications");
     schedule();
    }).create());
  }
@@ -364,7 +415,7 @@ final class Glance extends BaseAdapter {
    if(themed())actions.setPadding(dp(12),dp(2),dp(12)+h.themeShadow(20),dp(10)+h.themeShadow(20));
    if(n.contentIntent!=null)addCardAction(actions,button("Open",v->open(n.contentIntent)));
    addCardAction(actions,button("Dismiss",v->dismiss(key)));
-   if(all&&items.size()>1)addCardAction(actions,button("Clear all",v->clear()));
+   if(items.size()>1)addCardAction(actions,button("Clear all",v->clear()));
    if(actions.getChildCount()>0)card.addView(actions,-1,dp(themed()?60:46));
   }
   card.setOnClickListener(v->{expanded=full?null:key;notifyDataSetChanged();cards.post(()->cards.smoothScrollToPosition(pos));});
@@ -374,7 +425,7 @@ final class Glance extends BaseAdapter {
     public void onViewAttachedToWindow(View v){
      v.removeOnAttachStateChangeListener(this);
      if(!key.equals(animateKey))return;
-     animateKey=null;v.setAlpha(.3f);v.setTranslationY(-dp(12));
+     animateKey=null;v.setAlpha(.3f);v.setTranslationY(dp(12));
      v.animate().alpha(1).translationY(0).setDuration(240).start();
     }
     public void onViewDetachedFromWindow(View v){}

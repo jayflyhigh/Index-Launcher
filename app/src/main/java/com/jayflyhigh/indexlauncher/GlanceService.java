@@ -4,6 +4,7 @@ import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Collection;
 import java.util.Set;
 
 // Android delivers these callbacks on the main thread on all supported versions.
@@ -41,13 +42,21 @@ public final class GlanceService extends NotificationListenerService {
    return visible.toArray(new StatusBarNotification[0]);
   }catch(SecurityException|IllegalStateException unavailable){return null;}
  }
- static boolean dismiss(String key){
-  if(connected==null)return false;
-  // A system-protected alert may refuse cancellation, so hide the Index card first.
-  // Keep it hidden through active updates; removal makes a later notification visible.
-  dismissed.hide(key);
-  try{connected.cancelNotification(key);}
-  catch(SecurityException|IllegalStateException unavailable){}
+ static boolean dismiss(Collection<StatusBarNotification> items){
+  if(items.isEmpty())return true;
+  GlanceService listener=connected;
+  if(listener==null)return false;
+  String[] keys=new String[items.size()];
+  int i=0;
+  for(StatusBarNotification item:items)keys[i++]=item.getKey();
+  try{
+   if(keys.length==1)listener.cancelNotification(keys[0]);
+   else listener.cancelNotifications(keys);
+  }catch(SecurityException|IllegalStateException unavailable){return false;}
+  // Regular cards follow Android's active list until removal is confirmed.
+  // Keep local dismissal only for ongoing or protected alerts.
+  for(StatusBarNotification item:items)
+   dismissed.requested(item.getKey(),item.isClearable());
   changed();
   return true;
  }

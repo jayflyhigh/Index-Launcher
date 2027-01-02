@@ -45,7 +45,7 @@ final class LauncherSetup {
   content.addView(label("Choose what to enable. You can change these options later in Launcher Settings.",15,h.MUTED),-1,-2);
   contacts=card("Contacts","Find people by name or number, see their photos and save favorite contacts.",blue,
     v->requestContacts());
-  shade=card("Swipe down for notifications","If swiping down doesn’t work, enable “Index Launcher swipe down” in Accessibility. It only opens the notification panel. It can’t read your screen or notifications.",blue,
+  shade=card("Android notification panel","Swipe down anywhere on Home for At a glance. If the dashboard bell doesn’t open the Android panel, enable “Index Launcher notification panel” in Accessibility. It only opens the notification panel. It can’t read your screen or notifications.",blue,
     v->h.launch(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
   defaultHome=card("Default home app","Choose Index Launcher to open it when you press Home.",green,
     v->h.launch(new Intent(Settings.ACTION_HOME_SETTINGS)));
@@ -141,7 +141,7 @@ final class LauncherSetup {
   if(!visible())return;
   boolean granted=home.allowed();
   status(contacts,granted,"Contacts allowed",!granted&&blocked()?"Open app permissions":"Allow contacts");
-  status(shade,ShadeService.connected(),"Swipe down enabled","Open accessibility settings");
+  status(shade,ShadeService.connected(),"Panel shortcut enabled","Open accessibility settings");
   ResolveInfo current=home.getPackageManager().resolveActivity(
     new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),android.content.pm.PackageManager.MATCH_DEFAULT_ONLY);
   boolean active=current!=null&&current.activityInfo!=null&&home.getPackageName().equals(current.activityInfo.packageName);

@@ -18,7 +18,6 @@ https://github.com/user-attachments/assets/9e61f38b-bb77-4742-b18c-2fb94e900687
 <p align="center">
   <img src="docs/launch-film/04-Favorite-Apps.jpg" width="30%" alt="Favorite apps">
   <img src="docs/launch-film/05-Favorite-Contacts.jpg" width="30%" alt="Favorite contacts">
-  <img src="docs/launch-film/06-Hold-Glide-Release.jpg" width="30%" alt="Glide to launch">
   <br>
   <img src="docs/launch-film/07-Instant-Search.jpg" width="30%" alt="Instant search">
   <img src="docs/launch-film/09-Lookup-Mode.jpg" width="30%" alt="Lookup">
@@ -30,12 +29,12 @@ https://github.com/user-attachments/assets/9e61f38b-bb77-4742-b18c-2fb94e900687
 ## Features
 
 - **A–Z Favorites** — Tap a letter for apps, tap it again for contacts. In Default, green and blue dots mark your favorites.
-- **Glide to launch** — Press a letter, slide to a favorite and release.
+- **Alphabet keyboard** — Tap **A–Z** on the left of the search bar to hide or show the letters. The arrow points down to hide them and up to show them.
 - **Smart Search** — Find apps or contacts, switch categories and search the web from the bottom bar.
 - **Google browser** — Hold the home search bar to slide Google up over the alphabet and open the system keyboard. Search or enter a website without leaving Index.
 - **Lookup** — Search directly within your favorite apps and websites using custom search shortcuts. Hold a Lookup entry to edit it.
 - **Quick actions** — Hold an app to rename or manage it. Tap a contact to call, message or open WhatsApp.
-- **At a glance** — View, expand and dismiss individual notifications from your home screen.
+- **At a glance** — Swipe down anywhere on Home to see the next alarm, year, charging estimate and notifications under the clock. The newest notification sits just above the Notifications footer, with older cards stacked above it. Swipe up or tap empty space to close the dashboard. Tap the bell beside Notifications to open the system panel. Swipe a card or tap Dismiss to clear it from Index and Android’s notification panel. Protected alerts may remain in Android.
 - **Themes** — Choose Default, Ink, Neo Brutalism or Pocket PDA, with visual previews.
 - **Backup & Restore** — Save and restore favorites, custom names, Lookup shortcuts and settings.
 
