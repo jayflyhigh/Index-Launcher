@@ -4,11 +4,21 @@
 
 [**Download Index Launcher**](https://github.com/jayflyhigh/Index-Launcher/releases/latest) · [Release notes](https://github.com/jayflyhigh/Index-Launcher/releases) · Free for Android 8.0+
 
-## Start with a letter
+## See Index in action
 
-| Tap C for apps | Tap C again for contacts | Hold A–Z to see shortcuts |
-| :---: | :---: | :---: |
-| [![Calculator, Calendar, Camera, Clock and Compass outlined in green](docs/screenshots/apps.png)](docs/screenshots/apps.png) | [![Casey selected with Call, Message and WhatsApp actions](docs/screenshots/contacts.png)](docs/screenshots/contacts.png) | [![App icons on assigned keys with small letter badges](docs/screenshots/overview.png)](docs/screenshots/overview.png) |
+<p align="center">
+  <a href="docs/screenshots/apps.jpg"><img src="docs/screenshots/apps.jpg" width="32%" alt="One tap for favorite apps. Tap C for Calculator, Calendar, Camera and Clock."></a>
+  <a href="docs/screenshots/contacts.jpg"><img src="docs/screenshots/contacts.jpg" width="32%" alt="Tap twice for contacts. Call Casey, send a message or open WhatsApp."></a>
+  <a href="docs/screenshots/overview.jpg"><img src="docs/screenshots/overview.jpg" width="32%" alt="Hold a letter to launch an app. Hold A–Z to see the assigned icons and change shortcuts."></a>
+  <br>
+  <a href="docs/screenshots/actions.jpg"><img src="docs/screenshots/actions.jpg" width="32%" alt="Hold an app for Rename, Play Store, App Info and Uninstall."></a>
+  <a href="docs/screenshots/lookup.jpg"><img src="docs/screenshots/lookup.jpg" width="32%" alt="Search your favorite sites using Lookup."></a>
+  <a href="docs/screenshots/dashboard.jpg"><img src="docs/screenshots/dashboard.jpg" width="32%" alt="Swipe down for At a Glance, with your alarm, battery and notifications."></a>
+</p>
+
+<sub>Tap a preview to enlarge it. These Index 2.1 layouts use sample data, custom demo icons and illustrated contacts.</sub>
+
+## Make the alphabet yours
 
 **Set up favorites.** Choose a letter and tap **Edit Mode** to star apps or contacts. Hold **Lookup** to edit all favorites. In the default theme, green dots mark apps and blue dots mark contacts.
 
@@ -16,16 +26,10 @@
 
 ## More from Home
 
-| Hold an app | Tap Lookup | Swipe down |
-| :---: | :---: | :---: |
-| [![Camera shortcuts for Rename, Play Store, App Info and Uninstall](docs/screenshots/actions.png)](docs/screenshots/actions.png) | [![Lookup showing website shortcuts and purple letter indicators](docs/screenshots/lookup.png)](docs/screenshots/lookup.png) | [![At a Glance dashboard with alarm, battery and stacked notifications](docs/screenshots/dashboard.png)](docs/screenshots/dashboard.png) |
-
 - **Search** — Tap the search bar to find apps and contacts. Hold it to open Google inside Index. Tap **A–Z** to hide or show the letters.
 - **Lookup** — Search inside an app or website using a saved shortcut. Hold a Lookup entry to edit it.
 - **At a Glance** — Check your next alarm, charging estimate and notifications. Swipe a card to dismiss it in Index and Android when allowed. Tap the bell for the system panel. Swipe up or tap empty space to close.
 - **Appearance** — Hold an empty area of Home to open Launcher Settings. Choose a glass or retro theme, or match the default theme to your wallpaper.
-
-<sub>Index 2.1 previews rendered from the Android layouts with sample data and [Material Design Icons](https://pictogrammers.com/library/mdi/) by Pictogrammers ([license](docs/screenshots/LICENSE-icons.txt)). Select any screenshot to enlarge it.</sub>
 
 ## Install and back up
 
