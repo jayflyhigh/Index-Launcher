@@ -60,8 +60,8 @@ public class Home extends Activity {
  boolean favoritesLocked;
  LinearLayout root,clock,header,actions,bar,settings,controls;
  FrameLayout safe;
- LinearLayout results,emptyFavorites,emptyLookup;
- TextView emptyTitle,emptyHint,emptySpell;
+ LinearLayout results,emptyFavorites,emptyLookup,searchModes,searchEmpty;
+ TextView emptyTitle,emptyHint,emptySpell,appsTab,contactsTab,searchCount,searchEmptyTitle,searchEmptyDetail,searchAllow;
  FrameLayout settingsPage;
  ScrollView settingsScroll;
  boolean settingsOutsideTouch;
@@ -591,6 +591,7 @@ public class Home extends Activity {
   websiteButton.leftMargin=dp(8);
   emptyLookup.addView(addLookupWebsite,websiteButton);
   results.addView(emptyLookup,-1,-2);
+  buildSearchModes();
   list=new ResultList();
   list.setDivider(new ColorDrawable(0));list.setDividerHeight(dp(spacedTheme()?8:7));
   list.setPadding(0,0,0,0);list.setAdapter(adapter);
@@ -1125,6 +1126,106 @@ public class Home extends Activity {
   }
   return edit.commit();
  }
+ // Two-Tone is confined to ordinary Apps/Contacts search. The Lookup
+ // and favorites layouts keep their existing purple and letter controls.
+ boolean twoToneSearch(){return SearchHeader.twoTone(search,aliasMode,alias!=null);}
+ void selectSearchCategory(int next){
+  if(!twoToneSearch()||mode==next||next<0||next>1)return;
+  mode=next;selected=null;list.keepPlace=false;
+  tick();refresh();anchorBest();
+ }
+ void buildSearchModes(){
+  searchModes=box(false);
+  searchModes.setGravity(CENTER_VERTICAL);
+  searchModes.setVisibility(GONE);
+  appsTab=searchModeTab("Apps",0);
+  contactsTab=searchModeTab("Contacts",1);
+  LinearLayout.LayoutParams appLayout=new LinearLayout.LayoutParams(0,dp(48),1);
+  appLayout.rightMargin=dp(6);
+  searchModes.addView(appsTab,appLayout);
+  LinearLayout.LayoutParams contactLayout=new LinearLayout.LayoutParams(0,dp(48),1.15f);
+  contactLayout.rightMargin=dp(8);
+  searchModes.addView(contactsTab,contactLayout);
+  searchCount=text("",12,Color.WHITE);
+  searchCount.setTextColor(Color.WHITE);
+  searchCount.setShadowLayer(dp(3),0,dp(1),Color.BLACK);
+  searchCount.setSingleLine(false);
+  searchCount.setMaxLines(2);
+  searchCount.setGravity(END|CENTER_VERTICAL);
+  searchCount.setAutoSizeTextTypeUniformWithConfiguration(10,13,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+  searchModes.addView(searchCount,new LinearLayout.LayoutParams(0,dp(48),1.25f));
+  LinearLayout.LayoutParams modesLayout=lp(-1,dp(48));
+  modesLayout.bottomMargin=dp(4);
+  results.addView(searchModes,modesLayout);
+
+  // Even when the filter is empty, the tabs stay actionable and the
+  // status is a separate, properly measured card immediately below them.
+  searchEmpty=box(true);
+  searchEmpty.setVisibility(GONE);
+  searchEmpty.setGravity(CENTER);
+  searchEmpty.setBackground(surfaceDrawable(0xf5111418,14));
+  settingsFacePadding(searchEmpty,14,12,14,12,14);
+  searchEmptyTitle=resultHeaderLine("",16,WHITE,true,true);
+  searchEmptyDetail=resultHeaderLine("",13,MUTED,false,true);
+  searchEmpty.addView(searchEmptyTitle,-1,-2);
+  LinearLayout.LayoutParams detailLayout=lp(-1,-2);detailLayout.topMargin=dp(4);
+  searchEmpty.addView(searchEmptyDetail,detailLayout);
+  searchAllow=text("Allow",14,WHITE);
+  searchAllow.setGravity(CENTER);searchAllow.setTypeface(Typeface.DEFAULT_BOLD);
+  searchAllow.setOnClickListener(v->setup.requestContacts());
+  LinearLayout.LayoutParams allowLayout=lp(-1,dp(44));allowLayout.topMargin=dp(8);
+  searchEmpty.addView(searchAllow,allowLayout);
+  results.addView(searchEmpty,-1,-2);
+ }
+ TextView searchModeTab(String label,int category){
+  TextView tab=text(label,14,WHITE);
+  tab.setGravity(CENTER);
+  tab.setPadding(dp(4),0,dp(4),0);
+  tab.setFocusable(true);
+  tab.setFocusableInTouchMode(false);
+  tab.setAutoSizeTextTypeUniformWithConfiguration(10,14,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+  tab.setOnClickListener(v->selectSearchCategory(category));
+  return tab;
+ }
+ void styleSearchModeTab(TextView tab,int category,boolean active){
+  int face=SearchHeader.tabFace(category,active,theme.light(),theme.surface(0xff24272e));
+  int edge=SearchHeader.categoryAccent(category,face,3.1);
+  int ink=active?SearchHeader.contrastText(face):SearchHeader.categoryAccent(category,face,4.5);
+  GradientDrawable pill=new GradientDrawable();
+  pill.setColor(face);pill.setCornerRadius(dp(20));pill.setStroke(Math.max(1,dp(active?1.6f:1f)),edge);
+  tab.setBackground(new InsetDrawable(new RippleDrawable(android.content.res.ColorStateList.valueOf(
+   SearchHeader.contrastText(face)==Color.BLACK?0x22000000:0x33ffffff),pill,null),0,dp(6),0,dp(6)));
+  tab.setBackgroundTintList(null);
+  tab.setPadding(dp(4),0,dp(4),0);
+  tab.setTextColor(ink);
+  tab.setTypeface(theme.pda()||theme.dex()?pocketTypeface():active?Typeface.DEFAULT_BOLD:Typeface.create("sans-serif-medium",Typeface.NORMAL));
+  tab.setSelected(active);
+  tab.setContentDescription(category==0?"Search apps":"Search contacts");
+ }
+ void updateSearchModes(SearchHeader heading,int count,boolean suggested,boolean need){
+  boolean visible=twoToneSearch();
+  searchModes.setVisibility(visible?VISIBLE:GONE);
+  searchEmpty.setVisibility(visible&&(heading.empty||need)?VISIBLE:GONE);
+  if(!visible)return;
+  styleSearchModeTab(appsTab,0,mode==0);
+  styleSearchModeTab(contactsTab,1,mode==1);
+  String status=SearchHeader.status(heading,count,suggested,need);
+  searchCount.setText(status);
+  searchCount.setVisibility(status.isEmpty()?INVISIBLE:VISIBLE);
+  if(heading.empty||need){
+   searchEmptyTitle.setText(need?"Allow contacts access":heading.title);
+   searchEmptyDetail.setText(need?"Grant permission to search your contacts.":heading.detail);
+   searchEmptyDetail.setVisibility(heading.detail.isEmpty()?GONE:VISIBLE);
+   searchAllow.setVisibility(need?VISIBLE:GONE);
+   if(need){
+    int face=SearchHeader.tabFace(1,true,theme.light(),ROW);
+    GradientDrawable button=new GradientDrawable();
+    button.setColor(face);button.setCornerRadius(dp(12));button.setStroke(Math.max(1,dp(1)),SearchHeader.categoryAccent(1,face,3.1));
+    searchAllow.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x33ffffff),button,null));
+    searchAllow.setTextColor(SearchHeader.contrastText(face));
+   }
+  }
+ }
  // Header text wraps inside the actual measured card instead of being
  // squeezed into fixed-height rows, including large system font sizes.
  TextView resultHeaderLine(String label,int size,int color,boolean bold,boolean centered){
@@ -1497,10 +1598,7 @@ public class Home extends Activity {
   int cursor;
   boolean moved,selecting;
   SearchField(){super(Home.this);}
-  void switchCategory(){
-   mode=GridSpec.nextMode(mode);selected=null;list.keepPlace=false;
-   tick();refresh();anchorBest();
-  }
+  void switchCategory(){selectSearchCategory(GridSpec.nextMode(mode));}
   boolean acceptsSpace(CharSequence text){
    return hasFocus()&&isShown()&&PanelState.switchOnSpace(search&&!aliasMode,alias!=null,length(),text);
   }
@@ -2015,7 +2113,11 @@ public class Home extends Activity {
   LinearLayout.LayoutParams viewport=(LinearLayout.LayoutParams)list.getLayoutParams();
   // The unfiltered editor can contain hundreds of rows. Give it a bounded,
   // scrollable viewport above the letters rather than sizing it to its contents.
-  boolean fillViewport=search||spell!=null||(edit&&letter<0);
+  // Measure ordinary search rows only to the available height, so a short
+  // result list and its mode tabs form one bottom-aligned group. Long lists
+  // remain bounded and scrollable under the same visible tabs.
+  boolean twoTone=twoToneSearch();
+  boolean fillViewport=(search&&!twoTone)||spell!=null||(edit&&letter<0);
   viewport.height=fillViewport?0:ViewGroup.LayoutParams.WRAP_CONTENT;
   viewport.weight=fillViewport?1:0;
   list.setVisibility(display.isEmpty()?GONE:VISIBLE);
@@ -2057,11 +2159,12 @@ public class Home extends Activity {
    });
   }
   boolean displayHeader=alias==null&&(spelling()?need||!ready:aliasMode?PanelState.lookupHeader(search,letter,shown.isEmpty()):browsing ? need||!ready : search||edit||!prefs.getBoolean("usedFavorites",false));
-  header.setVisibility(displayHeader?VISIBLE:GONE);
-  if(displayHeader){
+  SearchHeader searchHeading=search?SearchHeader.create(mode,aliasMode,ready,need,shown.size(),!query.isEmpty(),suggested,canSearchWebOnEnter()):null;
+  updateSearchModes(searchHeading,shown.size(),suggested,need);
+  header.setVisibility(displayHeader&&!twoTone?VISIBLE:GONE);
+  if(displayHeader&&!twoTone){
    if(search){
-    SearchHeader heading=SearchHeader.create(mode,aliasMode,ready,need,shown.size(),!query.isEmpty(),suggested,canSearchWebOnEnter());
-    renderResultHeader(heading.title,heading.detail,heading.empty,need);
+    renderResultHeader(searchHeading.title,searchHeading.detail,searchHeading.empty,need);
    }else{
     String title=edit?"Edit favorite "+(mode==0?"apps":"contacts"):letter<0?"Choose a letter":"";
     String sub="";
@@ -2163,14 +2266,32 @@ public class Home extends Activity {
   Drawable.ConstantState state=icon.getConstantState();
   view.setImageDrawable(state==null?icon:state.newDrawable(getResources()));
  }
+ // A rounded, colored line on the leading edge distinguishes search
+ // results without a heavy full-card outline or changing the chosen fill.
+ final class TwoToneResult extends LinearLayout {
+  final Paint edge=new Paint(Paint.ANTI_ALIAS_FLAG);
+  TwoToneResult(int color){
+   super(Home.this);setOrientation(HORIZONTAL);setGravity(CENTER_VERTICAL);
+   setWillNotDraw(false);edge.setColor(color);
+  }
+  @Override protected void onDraw(Canvas canvas){
+   super.onDraw(canvas);
+   float bottom=getHeight()-themeShadow(16)-dp(10);
+   if(bottom>dp(10))canvas.drawRoundRect(dp(2),dp(10),dp(5),bottom,dp(2),dp(2),edge);
+  }
+ }
  class Rows extends BaseAdapter {
   public int getCount(){return display.size();}
   public Object getItem(int i){return display.get(i);}
   public long getItemId(int i){return i;}
   public View getView(int i,View old,ViewGroup parent){
-   Entry e=display.get(i);LinearLayout r=box(false);r.setTag(e);r.setPadding(dp(10),dp(6),dp(spacedTheme()?7:4)+themeShadow(16),dp(6)+themeShadow(16));r.setLayoutParams(new AbsListView.LayoutParams(-1,dp(spacedTheme()?68:62)));
-   int fill=e==selected?tint:ROW;
-   int outline=theme.outline(PanelState.resultOutline(e.type,aliasMode||alias!=null));
+   Entry e=display.get(i);
+   boolean twoTone=twoToneSearch();
+   int fill=twoTone?(e==selected?(e.type==0?0xff20543d:0xff264f78):0xff24272e):e==selected?tint:ROW;
+   LinearLayout r=twoTone?new TwoToneResult(SearchHeader.categoryAccent(e.type,theme.surface(fill),3.1)):box(false);
+   r.setTag(e);r.setPadding(dp(twoTone?13:10),dp(6),dp(spacedTheme()?7:4)+themeShadow(16),dp(6)+themeShadow(16));
+   r.setLayoutParams(new AbsListView.LayoutParams(-1,dp(spacedTheme()?68:62)));
+   int outline=twoTone?0:theme.outline(PanelState.resultOutline(e.type,aliasMode||alias!=null));
    if(outline==0)bg(r,fill,16);
    else{
     GradientDrawable card=shape(fill,16);

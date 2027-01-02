@@ -83,6 +83,31 @@ class SearchCheck {
   assert h.empty&&h.title.equals("No matching Lookup entries")&&h.detail.equals("Press Enter to search the web");
   h=SearchHeader.create(0,false,true,false,3,true,true,false);
   assert !h.empty&&h.detail.equals("Did you mean? · 3 suggestions");
-  System.out.println("Search and search prompt checks passed");
+  assert SearchHeader.twoTone(true,false,false);
+  assert !SearchHeader.twoTone(false,false,false);
+  assert !SearchHeader.twoTone(true,true,false);
+  assert !SearchHeader.twoTone(true,false,true);
+  assert SearchHeader.status(h,3,true,false).equals("3 suggestions");
+  assert SearchHeader.status(SearchHeader.create(0,false,true,false,0,true,false,true),0,false,false).isEmpty();
+  assert SearchHeader.status(SearchHeader.create(1,false,false,false,0,false,false,false),0,false,false).equals("Loading…");
+  int colors=0;
+  for(int r=0;r<256;r+=17)for(int g=0;g<256;g+=17)for(int b=0;b<256;b+=17){
+   int seed=0xff000000|r<<16|g<<8|b;
+   int green=SearchHeader.categoryAccent(0,seed,3.1);
+   int blue=SearchHeader.categoryAccent(1,seed,3.1);
+   assert green!=blue:"category stripe colors collapsed";
+   assert WallpaperPalette.contrast(green,seed)>=3.1&&WallpaperPalette.contrast(blue,seed)>=3.1;
+   for(int mode=0;mode<2;mode++)for(boolean light:new boolean[]{false,true}){
+    int inactive=SearchHeader.tabFace(mode,false,light,seed);
+    assert inactive==seed:"inactive tab must preserve picked RGB";
+    assert WallpaperPalette.contrast(SearchHeader.categoryAccent(mode,inactive,4.5),inactive)>=4.5;
+    int active=SearchHeader.tabFace(mode,true,light,seed);
+    assert WallpaperPalette.contrast(SearchHeader.contrastText(active),active)>=4.5;
+    assert WallpaperPalette.contrast(SearchHeader.categoryAccent(mode,active,3.1),active)>=3.1;
+    assert active!=SearchHeader.tabFace(1-mode,true,light,seed);
+   }
+   colors++;
+  }
+  System.out.println("Search, search prompt and "+colors+" Two-Tone contrast cases passed");
  }
 }

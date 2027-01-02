@@ -1,11 +1,34 @@
 package com.jayflyhigh.indexlauncher;
 
-/** Copy and presentation state for the single search status card. */
+/** Search status text and Two-Tone category colors. */
 final class SearchHeader {
  final String title,detail;
  final boolean empty;
  private SearchHeader(String title,String detail,boolean empty){
   this.title=title;this.detail=detail;this.empty=empty;
+ }
+ static boolean twoTone(boolean searching,boolean lookup,boolean scoped){
+  return searching&&!lookup&&!scoped;
+ }
+ static String status(SearchHeader heading,int count,boolean suggested,boolean needsContacts){
+  if(needsContacts||heading.empty)return "";
+  return suggested?count+(count==1?" suggestion":" suggestions"):heading.detail;
+ }
+ // These are fixed semantic tab faces; the neutral inactive face stays
+ // identical to the selected wallpaper color whenever a picker is active.
+ static int tabFace(int mode,boolean active,boolean light,int neutral){
+  if(!active)return neutral|0xff000000;
+  return light?(mode==0?0xffcdebdc:0xffcfe5fa):(mode==0?0xff20543d:0xff264f78);
+ }
+ static int contrastText(int face){
+  return WallpaperPalette.contrast(0xff000000,face)>=WallpaperPalette.contrast(0xffffffff,face)?0xff000000:0xffffffff;
+ }
+ static int categoryAccent(int mode,int face,double minimum){
+  int toward=contrastText(face);
+  int ink=toward==0xff000000?(mode==0?0xff17452c:0xff153d76):(mode==0?0xff91edba:0xffa9cfff);
+  // Never alter the face to make the label or edge readable.
+  for(int i=0;i<32&&WallpaperPalette.contrast(ink,face)<minimum;i++)ink=WallpaperPalette.blend(ink,toward,.16);
+  return WallpaperPalette.contrast(ink,face)>=minimum?ink:toward;
  }
  static SearchHeader create(int mode,boolean lookup,boolean ready,boolean needsContacts,int count,boolean hasQuery,boolean suggested,boolean webFallback){
   String category=lookup?"Lookup":mode==0?"Apps":"Contacts";
