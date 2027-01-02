@@ -38,6 +38,14 @@ class PanelCheck {
    for(int type=0;type<=2;type++)
     assert PanelState.canEditLookup(lookup,type,saved,visible)==(flags==7&&type!=1);
   }
+  assert PanelState.categoryLabel(0).equals("Apps");
+  assert PanelState.categoryLabel(1).equals("Contacts");
+  for(int letter=-1;letter<=GridSpec.COUNT;letter++){
+   for(int flags=0;flags<16;flags++){
+    assert PanelState.favoriteEditAvailable(letter,(flags&1)!=0,(flags&2)!=0,(flags&4)!=0,(flags&8)!=0)
+      ==(letter>=0&&letter<GridSpec.COUNT&&flags==0);
+   }
+  }
   int hash=GridSpec.HASH;
   assert PanelState.dotY(PanelState.APP_DOT)==.13f;
   assert PanelState.dotY(PanelState.CONTACT_DOT)==.87f;
@@ -127,6 +135,13 @@ class PanelCheck {
   assert !PanelState.reopenOnTap(true,false,true,120,500);
   assert !PanelState.reopenOnTap(true,false,false,500,500);
   assert PanelState.switchOnSpace(true,false,true,0," ");
+  int spaceCategory=0;
+  String query="";
+  for(int i=0;i<4;i++){
+   if(PanelState.switchOnSpace(true,false,true,query.length()," "))spaceCategory=GridSpec.nextMode(spaceCategory);
+   assert query.isEmpty()&&spaceCategory==(i+1)%2;
+  }
+  assert !PanelState.switchOnSpace(true,false,true,"New".length()," ");
   assert !PanelState.switchOnSpace(true,false,false,0," ");
   assert !PanelState.switchOnSpace(false,false,true,0," ");
   assert !PanelState.switchOnSpace(true,true,true,0," ");

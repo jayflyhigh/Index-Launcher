@@ -17,7 +17,7 @@ final class ThemePicker {
  private static void show(Home h,int page){
   boolean ink=h.theme.light();
   boolean neo=h.theme.neo();
-  boolean pda=h.theme.pda()||h.theme.dex();
+  boolean pda=h.theme.pda()||h.theme.dex()||h.theme.device();
   boolean expressive=h.theme.expressive();
   int screen=h.getResources().getDisplayMetrics().widthPixels;
   int dialogWidth=Math.min(h.dp(420),Math.max(1,screen-h.dp(32)));
@@ -167,46 +167,52 @@ final class ThemePicker {
   private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
   Preview(Home h,LauncherTheme theme){super(h);this.home=h;this.theme=theme;}
   void rect(Canvas c,float l,float t,float r,float b,float radius,int fill,boolean border){
-   p.setStyle(Paint.Style.FILL);p.setColor(fill);if(theme.glass()&&(fill>>>24)<255){p.setAlpha(255);p.setShader(new LinearGradient(l,t,l,b,theme.glassGradient(fill),null,Shader.TileMode.CLAMP));}else if((theme.pda()||theme.dex())&&border)p.setShader(new LinearGradient(l,t,l,b,theme.bevel(fill),null,Shader.TileMode.CLAMP));c.drawRoundRect(l,t,r,b,radius,radius,p);p.setShader(null);
+   p.setStyle(Paint.Style.FILL);p.setColor(fill);if(theme.glass()&&(fill>>>24)<255){p.setAlpha(255);p.setShader(new LinearGradient(l,t,l,b,theme.glassGradient(fill),null,Shader.TileMode.CLAMP));}else if(theme.beveled()&&border)p.setShader(new LinearGradient(l,t,l,b,theme.bevel(fill),null,Shader.TileMode.CLAMP));c.drawRoundRect(l,t,r,b,radius,radius,p);p.setShader(null);
    if(border||theme.glass()&&(fill>>>24)<255){p.setColor(theme.borderColor());p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(theme.neo()?1.3f:.7f);c.drawRoundRect(l,t,r,b,radius,radius,p);}
    p.setStyle(Paint.Style.FILL);
   }
   void label(Canvas c,String text,float x,float y,float size,int color){
-   p.setStyle(Paint.Style.FILL);p.setColor(color);p.setTextSize(size);p.setTypeface((theme.pda()||theme.dex())?home.pocketTypeface():Typeface.create(theme.neo()?"sans-serif-black":"sans-serif-medium",Typeface.NORMAL));
+   p.setStyle(Paint.Style.FILL);p.setColor(color);p.setTextSize(size);p.setTypeface(theme.mono()?Typeface.MONOSPACE:(theme.pda()||theme.dex())?home.pocketTypeface():Typeface.create(theme.neo()?"sans-serif-black":"sans-serif-medium",Typeface.NORMAL));
    p.setTextAlign(Paint.Align.CENTER);c.drawText(text,x,y-(p.ascent()+p.descent())/2f,p);
   }
   @Override protected void onDraw(Canvas c){
    c.save();c.scale(getWidth()/100f,getHeight()/78f);
-   boolean ink=theme.light()&&!theme.expressive();
+   boolean ink=(theme.light()&&!theme.expressive())||theme.device();
    int fg=theme.foreground(0xfff4f5f7);
    if(theme.glass()){
     p.setShader(new LinearGradient(0,0,100,78,new int[]{0xff233a70,0xffb6758b,0xff142a50},null,Shader.TileMode.CLAMP));
     c.drawRoundRect(.5f,.5f,99.5f,77.5f,8,8,p);p.setShader(null);
-   }else rect(c,.5f,.5f,99.5f,77.5f,8,theme.expressive()?0xffdcd1ed:theme.dex()?0xffd9c9c2:theme.pda()?0xff879367:theme.neo()?0xffe8cfa4:ink?0xffd6d6d0:0xff171a20,ink);
+   }else rect(c,.5f,.5f,99.5f,77.5f,8,theme.device()?theme.surface(0xff0a0b0d):theme.expressive()?0xffdcd1ed:theme.dex()?0xffd9c9c2:theme.pda()?0xff879367:theme.neo()?0xffe8cfa4:ink?0xffd6d6d0:0xff171a20,ink);
    if(theme.dex())rect(c,4,4,96,18,5,theme.shellColor(),true);
    rect(c,theme.dex()?7:5,5,theme.dex()?93:95,17,5,theme.surface(0xf5111418),ink);
    label(c,"10:24  |  Thu  |  84%",50,11,6.5f,fg);
    rect(c,5,21,95,73,6,theme.shellColor(),ink);
+   if(theme.device()){
+    rect(c,7,23,93,33,3,theme.surface(0xff393f49),true);
+    label(c,"Maps",50,28,6,fg);
+   }
    float width=8.6f,gap=.9f;
    for(int i=0;i<27;i++){
     int row=i/9,col=i%9;
-    float x=7+col*(width+gap),y=23+row*11;
+    float x=7+col*(width+gap),y=theme.device()?35+row*7.5f:23+row*11;
+    float keyH=theme.device()?7:10;
     boolean selected=i==2;
     int fill=selected?theme.selectedKey(theme.foreground(0xff91edba)):theme.surface(0xff383c43);
     int label=selected?theme.selectedText():fg;
-    rect(c,x,y,x+width,y+10,theme.expressive()?(selected?5:3):theme.neo()?1:1.8f,fill,ink);
-    label(c,i==26?"#":String.valueOf((char)('A'+i)),x+width/2,y+5,5.8f,label);
+    rect(c,x,y,x+width,y+keyH,theme.expressive()?(selected?5:3):theme.neo()?1:1.8f,fill,ink);
+    label(c,i==26?"#":String.valueOf((char)('A'+i)),x+width/2,y+keyH/2,theme.device()?5:5.8f,label);
     if(i==0||i==2||i==6||i==12||i==18){
      p.setColor(theme.dotColor(0xff91edba,selected));c.drawCircle(x+width/2,y+1.5f,.8f,p);
     }
     if(i==2||i==6||i==9||i==12){
-     p.setColor(theme.dotColor(0xff72deff,selected));c.drawCircle(x+width/2,y+8.6f,.8f,p);
+     p.setColor(theme.dotColor(0xff72deff,selected));c.drawCircle(x+width/2,y+keyH-1.4f,.8f,p);
     }
    }
-   rect(c,7,57,93,70,5,theme.surface(0xff393d43),ink);
-   label(c,"Search",25,63.5f,6,fg);
-   rect(c,65,59,91,68,4,theme.surface(0xff24272e),ink);
-   label(c,"Lookup",78,63.5f,5.4f,fg);
+   if(theme.device()){p.setColor(theme.borderColor());c.drawRect(7,58,93,59,p);}
+   rect(c,7,theme.device()?60:57,93,70,5,theme.surface(0xff393d43),ink);
+   label(c,theme.device()?"Apps":"Search",25,theme.device()?65:63.5f,6,fg);
+   rect(c,65,theme.device()?61:59,91,69,4,theme.surface(0xff24272e),ink);
+   label(c,theme.device()?"Edit Mode":"Lookup",78,theme.device()?65:63.5f,theme.device()?4.6f:5.4f,fg);
    c.restore();
   }
  }

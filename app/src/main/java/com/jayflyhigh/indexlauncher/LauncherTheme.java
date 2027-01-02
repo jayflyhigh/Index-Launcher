@@ -8,6 +8,9 @@ enum LauncherTheme {
  POCKET_PDA("pocket-pda","Pocket PDA","Retro olive LCD"),
  POKEDEX("pokedex","Pokedex","Red handheld, green LCD & blue controls"),
  MATERIAL_EXPRESSIVE("material-expressive","Material 3 Expressive","Tonal color & playful shapes"),
+ RETRO_CALCULATOR("retro-calculator","Retro Calculator","Ivory keys and olive LCD"),
+ SPACE_CONSOLE("space-console","Space Console","Midnight navy and cyan controls"),
+ TERMINAL("terminal","Terminal","Black and phosphor green"),
  LIQUID_GLASS("liquid-glass","Liquid Glass","Glossy light reflections",0x263d58,0xb4,0xffa6d4ef,38),
  FROSTED_GLASS("frosted-glass","Frosted Glass","Soft, misty translucency",0x424f63,0xc8,0xffb5c1ce,12),
  SMOKED_GLASS("smoked-glass","Smoked Glass","Dark, understated glass",0x20262e,0xd6,0xff777e89,8),
@@ -103,7 +106,14 @@ enum LauncherTheme {
  boolean pda(){return this==POCKET_PDA;}
  boolean dex(){return this==POKEDEX;}
  boolean expressive(){return this==MATERIAL_EXPRESSIVE;}
- boolean nativeLight(){return ink()||neo()||pda()||dex()||expressive();}
+ boolean calculator(){return this==RETRO_CALCULATOR;}
+ boolean spaceConsole(){return this==SPACE_CONSOLE;}
+ boolean terminal(){return this==TERMINAL;}
+ boolean device(){return calculator()||spaceConsole()||terminal();}
+ boolean mono(){return calculator()||terminal();}
+ boolean beveled(){return pda()||dex()||calculator();}
+ private int deviceColor(int calculator,int space,int terminal){return calculator()?calculator:spaceConsole()?space:terminal;}
+ boolean nativeLight(){return ink()||neo()||pda()||dex()||expressive()||calculator();}
  boolean light(){return wallpaperColors()?palette.light(nativeLight()):nativeLight();}
 
  // A scoped Lookup field should retain its theme, not force a white input surface.
@@ -111,8 +121,8 @@ enum LauncherTheme {
  int lookupSearchText(){return foreground(0xfff4f5f7);}
  int lookupSearchHint(){return foreground(0xffd7dbe2);}
  int shellColor(){return dex()&&!wallpaperColors()?0xffc92e3e:surface(0xff202329);}
- int radius(int original){return expressive()?(original<=8?12:original+8):dex()?Math.min(original,original<=8?5:13):pda()?Math.min(original,original<=8?4:9):neo()?Math.min(original,original<=8?4:10):original;}
- int strokeWidth(){return expressive()?0:neo()||dex()?2:1;}
+ int radius(int original){if(device())return Math.min(original,original<=8?(terminal()?3:4):terminal()?7:12);return expressive()?(original<=8?12:original+8):dex()?Math.min(original,original<=8?5:13):pda()?Math.min(original,original<=8?4:9):neo()?Math.min(original,original<=8?4:10):original;}
+ int strokeWidth(){return expressive()?0:neo()||dex()||calculator()?2:1;}
  int foreground(int color){
   if(wallpaperColors())switch(color){
    case 0xfff4f5f7:case 0xffffffff:return palette.text(light());
@@ -122,6 +132,15 @@ enum LauncherTheme {
    default:return color;
   }
 
+  if(device())switch(color){
+   case 0xfff4f5f7:case 0xffffffff:return deviceColor(0xff24291c,0xff9cecff,0xff54fa7c);
+   case 0xffc6cbd3:case 0xffd7dbe2:case 0xffdce1e2:return deviceColor(0xff343c28,0xffb6d4e3,0xffa1d9aa);
+   case 0xff91edba:case 0xffb8edac:case 0xff92f5be:case 0xff61dc93:return deviceColor(0xff24552b,0xff9cffae,0xff72ff9a);
+   case 0xff72deff:return deviceColor(0xff1c497b,0xff8bc6ff,0xff80caff);
+   case 0xffd8acff:return deviceColor(0xff623b77,0xffe1b5ff,0xffdfb1ff);
+   case 0xffffb8bc:return deviceColor(0xff823535,0xffffb8bc,0xffffb8bc);
+   default:return color;
+  }
   if(glass()&&color==0xff72deff)return GLASS_CONTACT_BLUE;
   if(expressive())switch(color){
    case 0xfff4f5f7:case 0xffffffff:return 0xff272238;
@@ -181,6 +200,24 @@ enum LauncherTheme {
  }
  int nativeSurface(int color){
   if(glass())return glassSurface(color);
+  if(device())switch(color){
+   case 0xff0a0b0d:return deviceColor(0xffeee3cc,0xff050d19,0xff020803);
+   case 0xff202329:return deviceColor(0xffd7c3a0,0xff081725,0xff06110a);
+   case 0xf5111418:return deviceColor(0xffe4d2af,0xff0d2235,0xff06190d);
+   case 0xff383c43:return deviceColor(0xffebdbb9,0xff0a2131,0xff030d07);
+   case 0xff393d43:return deviceColor(0xffe5d2ae,0xff102739,0xff071e10);
+   case 0xff393f49:case 0xff494f59:case 0xbb101318:case 0xf41b2224:
+    return deviceColor(0xffa7b48c,0xff071c2d,0xff04160a);
+   case 0xff242631:case 0xff24272e:return deviceColor(0xffcdbc96,0xff102b3e,0xff092315);
+   case 0xff2b3037:case 0xff30343b:return deviceColor(0xffe0d0ad,0xff102436,0xff0a1d11);
+   case 0xff34413b:case 0xff293b33:case 0xeb192522:case 0xf529433a:case 0xff35413e:case 0xff53605c:
+    return deviceColor(0xffc6d2ac,0xff153448,0xff0b2716);
+   case 0xff20543d:case 0xff36553e:return deviceColor(0xffb9d6a4,0xff133c29,0xff0d2a17);
+   case 0xff264f78:return deviceColor(0xffbad5ea,0xff162e50,0xff0b2338);
+   case 0xff583780:case 0xff48335f:case 0xff635080:case 0xff49365d:return deviceColor(0xffddcbe9,0xff33243e,0xff281734);
+   case 0xff472830:return deviceColor(0xfff2c6be,0xff46252e,0xff352026);
+   default:return color;
+  }
   if(expressive())switch(color){
    case 0xff0a0b0d:return 0xfff8f5fb;
    case 0xf5111418:return 0xffe6dcf6;
@@ -257,7 +294,7 @@ enum LauncherTheme {
    default:return color;
   }
  }
- int divider(int color){return exactPicker()?palette.controlEdge(light()):expressive()?0xffa59aaf:dex()?0xff61202d:pda()?0xff596644:neo()?0xff202020:ink()?0xff999994:color;}
+ int divider(int color){return exactPicker()?palette.controlEdge(light()):device()?borderColor():expressive()?0xffa59aaf:dex()?0xff61202d:pda()?0xff596644:neo()?0xff202020:ink()?0xff999994:color;}
  // Keep the two categories recognizable even on a selected key. Ink's
  // explicitly monochrome indicators and Lookup's purple/neutral marks stay unchanged.
  private static int categoryDot(int color,boolean darkInk){
@@ -271,6 +308,7 @@ enum LauncherTheme {
    return category?categoryDot(color,light()):light()?0xff583780:color;
   }
   if(wallpaperColors())return selected?(this==DEFAULT&&category?categoryDot(color,!light()):selectedText()):palette.accent(color,light());
+  if(device())return category?categoryDot(color,calculator()||selected):(calculator()||selected?0xff593170:0xffdfb1ff);
   if(glass())return selected?(category?categoryDot(color,true):0xff172229):color==0xff72deff?GLASS_CONTACT_BLUE:color;
   if(expressive())return selected?(category?categoryDot(color,false):0xfff8f5ff):color==0xff72deff?0xff30567a:color==0xffd8acff?0xff65438d:0xff205746;
   if(dex())return selected?(category?categoryDot(color,false):0xffe6f8ff):color==0xff72deff?0xff17588b:color==0xffd8acff?0xff654090:0xff275b36;
@@ -279,21 +317,14 @@ enum LauncherTheme {
   if(ink())return selected?0xffffffff:0xff000000;
   return color;
  }
- int selectedKey(int accent){if(wallpaperColors())return light()?(accent==foreground(0xff72deff)?0xff17577b:accent==foreground(0xffd8acff)?0xff50336f:0xff205c3b):(accent==foreground(0xff72deff)?0xff72deff:accent==foreground(0xffd8acff)?0xffd8acff:0xff91edba);return glass()?(accent==0xff72deff||accent==GLASS_CONTACT_BLUE?GLASS_CONTACT_BLUE:accent):expressive()?(accent==foreground(0xff72deff)?0xff30567a:accent==foreground(0xffd8acff)?0xff65438d:0xff205746):dex()?(accent==foreground(0xff91edba)?0xff275b36:0xff244f65):pda()?(accent==foreground(0xff72deff)?0xff294963:0xff39472a):neo()?(accent==foreground(0xff72deff)?0xffb9e1fa:accent==foreground(0xffd8acff)?0xffd9b9ff:0xffffdc55):ink()?0xff202020:accent;}
- // Spell Mode is intentionally color-coded even in monochrome/neo themes.
- // This override applies only to the active spelling keyboard and its button.
- int spellKeyColor(int mode){
-  if(ink()||neo())return mode==0?0xffaee5b8:0xffb6d8ff;
-  if(pda()&&mode==0)return 0xff205c3b;
-  return selectedKey(foreground(mode==0?0xff91edba:0xff72deff));
- }
- int spellKeyText(){return ink()||neo()?0xff151515:selectedText();}
+ int selectedKey(int accent){if(wallpaperColors())return light()?(accent==foreground(0xff72deff)?0xff17577b:accent==foreground(0xffd8acff)?0xff50336f:0xff205c3b):(accent==foreground(0xff72deff)?0xff72deff:accent==foreground(0xffd8acff)?0xffd8acff:0xff91edba);if(device())return accent==foreground(0xff72deff)?0xffa5d4ff:accent==foreground(0xffd8acff)?0xffe5c6ff:deviceColor(0xffa8e57d,0xff98f7a4,0xff55fa74);return glass()?(accent==0xff72deff||accent==GLASS_CONTACT_BLUE?GLASS_CONTACT_BLUE:accent):expressive()?(accent==foreground(0xff72deff)?0xff30567a:accent==foreground(0xffd8acff)?0xff65438d:0xff205746):dex()?(accent==foreground(0xff91edba)?0xff275b36:0xff244f65):pda()?(accent==foreground(0xff72deff)?0xff294963:0xff39472a):neo()?(accent==foreground(0xff72deff)?0xffb9e1fa:accent==foreground(0xffd8acff)?0xffd9b9ff:0xffffdc55):ink()?0xff202020:accent;}
  boolean expressiveSelected(int color){return expressive()&&(color==0xff30567a||color==0xff65438d||color==0xff205746);}
- int selectedText(){if(wallpaperColors())return light()?0xffffffff:0xff121616;return expressive()?0xfff8f5ff:dex()?0xffeef8ff:pda()?0xffe1e8b7:ink()?0xffffffff:0xff121616;}
+ int selectedText(){if(wallpaperColors())return light()?0xffffffff:0xff121616;return device()?0xff142215:expressive()?0xfff8f5ff:dex()?0xffeef8ff:pda()?0xffe1e8b7:ink()?0xffffffff:0xff121616;}
  int outline(int color){
   if(color==0)return 0;
   boolean category=color==0xff91edba||color==0xff72deff;
   if(category){
+   if(device())return foreground(color);
    if(glass()&&!wallpaperColors())return color==0xff72deff?GLASS_CONTACT_BLUE:color;
    if(this==DEFAULT&&wallpaperColors())return palette.accent(color,light());
    if(expressive()||dex()||pda()||neo())return categoryDot(color,true);
@@ -315,7 +346,7 @@ enum LauncherTheme {
   return false;
  }
  int colorPickerEdge(int mapped){return palette.controlEdgeFor(mapped,light());}
- int borderColor(){if(wallpaperColors()&&!glass())return palette.edge(light()?0xff30343b:0xff9ca9b7,light());return glass()?glassEdge():expressive()?0xffa59aaf:dex()?0xff354346:pda()?0xff596644:0xff202020;}
+ int borderColor(){if(wallpaperColors()&&!glass())return palette.edge(light()?0xff30343b:0xff9ca9b7,light());return device()?deviceColor(0xff8a7958,0xff36bbde,0xff32c85d):glass()?glassEdge():expressive()?0xffa59aaf:dex()?0xff354346:pda()?0xff596644:0xff202020;}
  // LCD surfaces have a subtle raised rim; dark selected controls remain dark.
  int[] bevel(int color){
   if(wallpaperColors()){
@@ -323,6 +354,7 @@ enum LauncherTheme {
    int highlight=WallpaperPalette.blend(color,towards,.04);
    return new int[]{highlight,color,color};
   }
+  if(calculator())return new int[]{mix(color,0xffffffff,18),color,mix(color,0xff816c44,14)};
   if(dex())return new int[]{mix(color,0xffffffff,12),color,mix(color,0xff142b36,9)};
   return new int[]{mix(color,0xffeef3cc,16),color,mix(color,0xff25311c,17)};
  }
@@ -334,6 +366,12 @@ enum LauncherTheme {
  }
  boolean bordered(int original){
   if(glass())return (glassSurface(original)>>>24)<255&&glassSurface(original)!=original;
+  if(device()){
+   if(nativeSurface(original)!=original)return true;
+   if(original==0xffa5d4ff||original==0xffe5c6ff||original==0xffa8e57d||original==0xff98f7a4||original==0xff55fa74)return true;
+   return original==nativeSurface(0xff202329)||original==nativeSurface(0xff383c43)||original==nativeSurface(0xff393d43)||
+     original==nativeSurface(0xff393f49)||original==nativeSurface(0xff24272e);
+  }
   if(expressive())return false;
   if(dex()&&((original==0xff244f65)||(original==0xff275b36)||(original==0xffc92e3e)||(original==0xffb8db99)||(original==0xffd5e7b7)||(original==0xff85cef0)||(original==0xffe9ece2)||(original==0xff2b3037)||(original==0xff34413b)||(original==0xff36553e)))return true;
   if(pda())switch(original){

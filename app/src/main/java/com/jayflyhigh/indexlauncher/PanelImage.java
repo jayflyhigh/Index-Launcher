@@ -42,12 +42,16 @@ final class PanelImage {
    int left=home.safe.getPaddingLeft(),right=w-home.safe.getPaddingRight();
    int bottom=h-home.safe.getPaddingBottom();
    int gap=((android.widget.LinearLayout.LayoutParams)home.keys.getLayoutParams()).bottomMargin;
-   int dockHeight=home.controls.getPaddingTop()+home.keys.getHeight()+gap+home.bar.getHeight()+home.controls.getPaddingBottom();
+   int keyHeight=home.keys.getVisibility()==View.VISIBLE?home.keys.getHeight():0;
+   int handleHeight=home.keyboardHandle.getVisibility()==View.VISIBLE?home.keyboardHandle.getHeight():0;
+   int dockHeight=home.controls.getPaddingTop()+handleHeight+keyHeight+gap+home.bar.getHeight()+home.controls.getPaddingBottom();
    int top=bottom-dockHeight;
-   Drawable shell=home.surfaceDrawable(home.theme.dex()?home.theme.shellColor():0xff202329,22);
+   Drawable shell=home.dockSurface();
    shell.setBounds(left,top,right,bottom);shell.draw(c);
    int dx=left+home.controls.getPaddingLeft(),dy=top+home.controls.getPaddingTop();
-   draw(c,home.keys,dx,dy);draw(c,home.bar,dx,dy+home.keys.getHeight()+gap);
+   if(keyHeight>0)draw(c,home.keys,dx,dy);
+   if(handleHeight>0)draw(c,home.keyboardHandle,left+home.keyboardHandle.getLeft(),dy+keyHeight+gap);
+   draw(c,home.bar,dx,dy+handleHeight+keyHeight+gap);
    if(home.clock.getWidth()>0&&home.clock.getHeight()>0)
     draw(c,home.clock,left,home.safe.getPaddingTop()+home.dp(8));
    return overlay;
@@ -55,6 +59,6 @@ final class PanelImage {
  }
  private static void draw(Canvas c,View v,int x,int y){
   if(v.getWidth()<=0||v.getHeight()<=0)return;
-  c.save();c.translate(x,y);v.draw(c);c.restore();
+  c.save();c.translate(x,y);c.clipRect(0,0,v.getWidth(),v.getHeight());v.draw(c);c.restore();
  }
 }

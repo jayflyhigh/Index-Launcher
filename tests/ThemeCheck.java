@@ -106,7 +106,7 @@ class ThemeCheck {
   assert menu[0]==LauncherTheme.DEFAULT&&menu[1]==LauncherTheme.MATERIAL_EXPRESSIVE;
   assert new HashSet<>(Arrays.asList(menu)).equals(EnumSet.allOf(LauncherTheme.class));
   assert LauncherTheme.glassChoices().length==12;
-  assert LauncherTheme.collectionChoices().length==5;
+  assert LauncherTheme.collectionChoices().length==8;
   Set<LauncherTheme> categorized=EnumSet.of(normal);
   for(LauncherTheme glass:LauncherTheme.glassChoices()){
    assert glass.glass()&&!glass.light()&&categorized.add(glass);
@@ -131,7 +131,7 @@ class ThemeCheck {
     assert contrast(t.lookupSearchText(),onWhite(bg))>=4.5:t.label+" Lookup text";
     assert contrast(t.lookupSearchHint(),onWhite(bg))>=4.5:t.label+" Lookup hint";
    }
-   if(!t.light()){
+   if(!t.light()&&!t.device()){
     assert t.lookupSearchText()==0xfff4f5f7&&t.lookupSearchHint()==0xffd7dbe2;
    }
   }
@@ -152,6 +152,29 @@ class ThemeCheck {
     if(t!=normal)for(int dot:new int[]{app,contact})
      assert contrast(t.dotColor(dot,true),key)>=3:t+" selected dot contrast";
    }
+  }
+  // Verify each new collection's native appearance and readability (not just
+  // the optional palette paths used by the existing theme infrastructure).
+  for(LauncherTheme t:new LauncherTheme[]{LauncherTheme.RETRO_CALCULATOR,LauncherTheme.SPACE_CONSOLE,LauncherTheme.TERMINAL}){
+   assert t.device()&&!t.glass();
+   assert LauncherTheme.from(t.id)==t;
+   assert Arrays.asList(LauncherTheme.collectionChoices()).contains(t);
+   for(int token:new int[]{0xff0a0b0d,0xff202329,0xf5111418,0xff383c43,0xff393d43,0xff393f49,0xff24272e,0xff2b3037,0xff20543d,0xff264f78,0xff583780}){
+    int face=t.surface(token);
+    int[] fills=t.beveled()?t.bevel(face):new int[]{face};
+    for(int fill:fills){
+     assert contrast(t.foreground(0xfff4f5f7),fill)>=4.5:t+" native text "+Integer.toHexString(token);
+     assert contrast(t.foreground(0xffc6cbd3),fill)>=4.5:t+" native hint "+Integer.toHexString(token);
+    }
+   }
+   for(int color:new int[]{0xff91edba,0xff72deff,0xffd8acff}){
+    int selected=t.selectedKey(t.foreground(color));
+    assert contrast(t.dotColor(color,false),t.surface(0xff383c43))>=3:t+" favorite dots";
+    assert contrast(t.selectedText(),selected)>=4.5:t+" selected letter";
+    assert t.bordered(0xff383c43)&&t.bordered(selected);
+   }
+   settings.put(LauncherTheme.KEY,t.id);
+   assert LauncherBackup.read(new ByteArrayInputStream(LauncherBackup.encode(settings))).get(LauncherTheme.KEY).equals(t.id);
   }
   // The Glass category colors must stay opaque and visibly blue/green
   // independently of wallpaper tint, even after alternating categories.

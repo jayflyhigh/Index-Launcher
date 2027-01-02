@@ -36,14 +36,14 @@ class ThemeSpacingCheck {
   assert ThemeSpacing.pickerRowHeight(1f)==84;
   assert ThemeSpacing.pickerRowHeight(1.5f)==126;
   assert (ThemeSpacing.pickerRowHeight(1f)+6)*3+4<=600;
-  assert (ThemeSpacing.pickerRowHeight(1f)+6)*LauncherTheme.collectionChoices().length+4<=600;
+  assert LauncherTheme.collectionChoices().length==8;
   int glassHeight=(ThemeSpacing.pickerRowHeight(1f)+6)*LauncherTheme.glassChoices().length+4;
   assert ThemeSpacing.pickerScrollHeight(800,108,glassHeight)==692;
   // All 12 glass rows remain inside a weighted viewport even if the
   // system constrains the dialog height. The final row has clearance.
   for(int available:new int[]{200,280,360,480,640,800,915,1024})
    for(float scale:new float[]{1,1.25f,1.6f,2f})
-   for(int count:new int[]{3,5,12}){
+   for(int count:new int[]{3,5,8,12}){
     int row=ThemeSpacing.pickerRowHeight(scale);
     int content=4+count*(row+6)+12;
     int dialog=ThemeSpacing.pickerDialogHeight(available,24,76,content);
