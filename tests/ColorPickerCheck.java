@@ -19,6 +19,29 @@ final class ColorPickerCheck {
   assert ColorPickerMath.showReset(LauncherTheme.DEFAULT,ColorPickerMath.palette(0xff185aff));
   assert !ColorPickerMath.showReset(LauncherTheme.INK,ColorPickerMath.palette(0xff185aff));
   assert !ColorPickerMath.showReset(LauncherTheme.DEFAULT,new WallpaperPalette(1,0,0,0,0,new int[]{0xff185aff}));
+  ColorPickerMath.Drag drag=new ColorPickerMath.Drag();
+  drag.begin(150,120,20,30);
+  assert !drag.move(22,32,8,300,600);
+  assert drag.x==150&&drag.y==120&&!drag.dragging;
+  assert drag.move(40,45,8,300,600);
+  assert drag.x==170&&drag.y==135&&drag.dragging;
+  // Keep the initial offset: the finger is still far away from the marker.
+  assert drag.x-40==130&&drag.y-45==90;
+  drag.move(290,580,8,300,600);
+  assert drag.x==299&&drag.y==599;
+  drag.move(287,576,8,300,600);
+  assert drag.x==296&&drag.y==595;
+  // A new gesture starts from the current marker, not the touch location.
+  drag.begin(drag.x,drag.y,250,500);
+  assert drag.move(50,300,8,300,600);
+  assert drag.x==96&&drag.y==395;
+  // Direct dragging on the marker remains supported.
+  drag.begin(100,100,100,100);
+  assert drag.move(120,140,8,300,600)&&drag.x==120&&drag.y==140;
+  drag.move(-100,-200,8,300,600);
+  assert drag.x==0&&drag.y==0;
+  drag.move(-95,-193,8,300,600);
+  assert drag.x==5&&drag.y==7;
   int cases=0;
   for(int r=0;r<256;r+=17)for(int g=0;g<256;g+=17)for(int b=0;b<256;b+=17){
    int color=0xff000000|r<<16|g<<8|b;

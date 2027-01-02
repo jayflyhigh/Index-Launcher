@@ -79,7 +79,7 @@ final class WallpaperColorsPage {
   LinearLayout text=h.box(true);text.setGravity(Gravity.CENTER_VERTICAL);
   text.setPadding(dp(8),0,dp(6),0);
   name=label("Color Picker",15,FG,true);
-  hex=label("Drag to choose",11,0xffc6cbd3,false);
+  hex=label("Drag anywhere to move",11,0xffc6cbd3,false);
   text.addView(name,-1,0);((LinearLayout.LayoutParams)name.getLayoutParams()).weight=1;
   text.addView(hex,-1,0);((LinearLayout.LayoutParams)hex.getLayoutParams()).weight=1;
   h.grow(saveRow,text);
@@ -159,17 +159,46 @@ final class WallpaperColorsPage {
  void destroy(){if(closed)return;closed=true;if(!wallpaper.isRecycled())wallpaper.recycle();}
  final class PickerView extends View {
   final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
-  PickerView(){super(h);setFocusable(true);setClickable(true);setContentDescription("Wallpaper color picker. Touch or drag anywhere to choose a color. Use arrow keys for precise movement.");}
+  final ColorPickerMath.Drag drag=new ColorPickerMath.Drag();
+  int activePointer=-1;
+  PickerView(){super(h);setFocusable(true);setClickable(true);setContentDescription("Wallpaper color picker. Drag anywhere to move the circle without covering it, or tap to select a color. Use arrow keys for precise movement.");}
   @Override protected void onSizeChanged(int w,int height,int oldW,int oldH){
    super.onSizeChanged(w,height,oldW,oldH);
    if(w>0&&height>0)choose(oldW>0?x*w/oldW:w/2f,oldH>0?y*height/oldH:height*.34f);
   }
-  @Override public boolean onTouchEvent(android.view.MotionEvent e){
+  void movePicker(float touchX,float touchY){
+   if(drag.move(touchX,touchY,ViewConfiguration.get(h).getScaledTouchSlop(),getWidth(),getHeight()))
+    choose(drag.x,drag.y);
+  }
+  void endGesture(){
+   activePointer=-1;
+   if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);
+  }
+  @Override public boolean onTouchEvent(MotionEvent e){
    switch(e.getActionMasked()){
-    case MotionEvent.ACTION_DOWN:getParent().requestDisallowInterceptTouchEvent(true);choose(e.getX(),e.getY());return true;
-    case MotionEvent.ACTION_MOVE:choose(e.getX(),e.getY());return true;
-    case MotionEvent.ACTION_UP:choose(e.getX(),e.getY());performClick();return true;
-    case MotionEvent.ACTION_CANCEL:return true;
+    case MotionEvent.ACTION_DOWN:
+     getParent().requestDisallowInterceptTouchEvent(true);
+     activePointer=e.getPointerId(0);
+     // Do not move on down: a distant finger can move the existing marker
+     // without obscuring it. A quick tap still selects an absolute point.
+     drag.begin(x,y,e.getX(),e.getY());return true;
+    case MotionEvent.ACTION_MOVE:{
+     int i=e.findPointerIndex(activePointer);
+     if(i>=0)movePicker(e.getX(i),e.getY(i));
+     return true;
+    }
+    case MotionEvent.ACTION_POINTER_UP:
+     if(e.getPointerId(e.getActionIndex())==activePointer)endGesture();
+     return true;
+    case MotionEvent.ACTION_UP:{
+     int i=e.findPointerIndex(activePointer);
+     if(i>=0){
+      movePicker(e.getX(i),e.getY(i));
+      if(!drag.dragging){choose(e.getX(i),e.getY(i));performClick();}
+     }
+     endGesture();return true;
+    }
+    case MotionEvent.ACTION_CANCEL:endGesture();return true;
     default:return true;
    }
   }

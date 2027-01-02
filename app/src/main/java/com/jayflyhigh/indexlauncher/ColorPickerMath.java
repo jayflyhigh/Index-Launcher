@@ -9,6 +9,24 @@ final class ColorPickerMath {
   if(pixels<=1||span<=0)return 0;
   return Math.max(0,Math.min(pixels-1,(int)Math.floor((position-start)/span*pixels)));
  }
+ // Relative movement turns the whole preview into a trackpad. Clamping each
+ // step (rather than the final offset) lets a drag reverse immediately at an edge.
+ static final class Drag {
+  float x,y,lastX,lastY;
+  boolean dragging;
+  void begin(float pickerX,float pickerY,float touchX,float touchY){
+   x=pickerX;y=pickerY;lastX=touchX;lastY=touchY;dragging=false;
+  }
+  boolean move(float touchX,float touchY,float slop,int width,int height){
+   float dx=touchX-lastX,dy=touchY-lastY;
+   if(!dragging&&Math.hypot(dx,dy)<=slop)return false;
+   dragging=true;
+   x=Math.max(0,Math.min(Math.max(0,width-1),x+dx));
+   y=Math.max(0,Math.min(Math.max(0,height-1),y+dy));
+   lastX=touchX;lastY=touchY;
+   return true;
+  }
+ }
  static String hex(int c){return String.format(Locale.ROOT,"#%06X",c&0xffffff);}
  static String name(int c){
   float r=(c>>16&255)/255f,g=(c>>8&255)/255f,b=(c&255)/255f;

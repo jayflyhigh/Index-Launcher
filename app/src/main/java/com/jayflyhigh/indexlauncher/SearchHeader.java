@@ -12,7 +12,7 @@ final class SearchHeader {
  }
  static String status(SearchHeader heading,int count,boolean suggested,boolean needsContacts){
   if(needsContacts||heading.empty)return "";
-  return suggested?count+(count==1?" suggestion":" suggestions"):heading.detail;
+  return heading.detail.equals("Enter opens website")?heading.detail:suggested?count+(count==1?" suggestion":" suggestions"):heading.detail;
  }
  // These are fixed semantic tab faces; the neutral inactive face stays
  // identical to the selected wallpaper color whenever a picker is active.
@@ -31,17 +31,20 @@ final class SearchHeader {
   return WallpaperPalette.contrast(ink,face)>=minimum?ink:toward;
  }
  static SearchHeader create(int mode,boolean lookup,boolean ready,boolean needsContacts,int count,boolean hasQuery,boolean suggested,boolean webFallback){
+  return create(mode,lookup,ready,needsContacts,count,hasQuery,suggested,webFallback,false);
+ }
+ static SearchHeader create(int mode,boolean lookup,boolean ready,boolean needsContacts,int count,boolean hasQuery,boolean suggested,boolean webFallback,boolean website){
   String category=lookup?"Lookup":mode==0?"Apps":"Contacts";
   if(needsContacts&&!lookup)return new SearchHeader(category,"Allow access to choose contacts",false);
-  if(!ready)return new SearchHeader(category,"Loading…",false);
+  if(!ready)return new SearchHeader(category,website?"Enter opens website":"Loading…",false);
   if(count==0){
    String title=lookup?(hasQuery?"No matching Lookup entries":"No Lookup entries"):
      hasQuery?(mode==0?"No matching apps":"No matching contacts"):(mode==0?"No apps found":"No contacts found");
-   String detail=hasQuery?(webFallback?"Press Enter to search the web":"Try another search"):
+   String detail=hasQuery?(website?"Press Enter to open website":webFallback?"Press Enter to search the web":"Try another search"):
      lookup?"Add entries in Launcher Settings":"";
    return new SearchHeader(title,detail,true);
   }
-  String detail=suggested?"Did you mean? · "+count+(count==1?" suggestion":" suggestions"):
+  String detail=website?"Enter opens website":suggested?"Did you mean? · "+count+(count==1?" suggestion":" suggestions"):
    hasQuery?count+(count==1?" match":" matches"):lookup?count+(count==1?" search option":" search options"):count+" available";
   return new SearchHeader(category,detail,false);
  }

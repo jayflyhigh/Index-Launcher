@@ -37,6 +37,10 @@ final class PanelState {
  static void markFavorite(int[] dots,int initial,int type){
   if(initial>=0&&initial<dots.length)dots[initial]|=type==0?APP_DOT:CONTACT_DOT;
  }
+ static String categoryLabel(int mode){return mode==0?"Apps":"Contacts";}
+ static boolean favoriteEditAvailable(int letter,boolean editing,boolean searching,boolean lookup,boolean scoped){
+  return letter>=0&&letter<GridSpec.COUNT&&!editing&&!searching&&!lookup&&!scoped;
+ }
  static boolean canHoldToEdit(int selected,int pressed,boolean editing,boolean aliases,boolean moved){
   return pressed>=0&&selected==pressed&&!editing&&!aliases&&!moved;
  }

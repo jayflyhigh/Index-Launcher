@@ -21,7 +21,7 @@ public class WallpaperAppearanceTest {
   h.prefs=h.getSharedPreferences("index",0);
   h.safe=new FrameLayout(h);h.root=h.box(true);
   h.header=h.box(false);h.results=h.box(true);h.actions=h.box(false);
-  h.clock=h.box(false);h.bar=h.box(false);h.keys=h.new Pad();
+  h.clock=h.box(false);h.bar=h.box(false);h.keys=h.new Pad();h.keyboardHandle=new FrameLayout(h);
   h.settingsPage=new FrameLayout(h);h.settingsAccess=new LinearLayout(h);
   h.glance=new Glance(h);h.setup=new LauncherSetup(h);
   h.wallpaperPalette=ColorPickerMath.palette(0xffed174c);

@@ -10,8 +10,8 @@ work=$(mktemp -d "$out/work.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/classes" "$work/tests"
 compile() { java -m jdk.compiler/com.sun.tools.javac.Main -encoding UTF-8 "$@"; }
-compile -d "$work/tests" "$code"/{WallpaperCrop,WallpaperPalette,ColorPickerMath,LauncherTheme,ThemeSpacing,GridSpec,SettingsDock,GlancePolicy,SearchOrder,SearchHeader,BatteryLevel,Pull,PanelState,SpellFilter,AliasSearch,WebsiteAlias,WebsiteIconCandidate,WebsiteIconChoice,LauncherBackup}.java tests/*.java
-for test in BatteryCheck Check PullCheck SearchCheck PanelCheck SpellCheck BackupCheck AliasCheck WebsiteCheck GlanceCheck SettingsDockCheck ThemeCheck ThemeSpacingCheck WallpaperCropCheck WallpaperPaletteCheck ColorPickerCheck; do
+compile -d "$work/tests" "$code"/{WallpaperCrop,WallpaperPalette,ColorPickerMath,LauncherTheme,ThemeSpacing,GridSpec,SearchPad,SearchGlide,SwipePredictor,FreeSwipe,AlphabetDock,ResultsDock,SearchOpeningMotion,SettingsDock,GlancePolicy,SearchOrder,SearchHeader,BatteryLevel,Pull,PanelState,AliasSearch,WebAddress,WebsiteAlias,WebsiteIconCandidate,WebsiteIconChoice,LauncherBackup}.java tests/*.java
+for test in BatteryCheck Check PullCheck SearchCheck PanelCheck SearchPadCheck SearchGlideCheck QwertyCheck SwipePredictorCheck FreeSwipeCheck BackupCheck AliasCheck WebAddressCheck WebsiteCheck GlanceCheck SettingsDockCheck AlphabetDockCheck ResultsDockCheck SearchOpeningCheck ThemeCheck ThemeSpacingCheck WallpaperCropCheck WallpaperPaletteCheck ColorPickerCheck; do
   java -ea -cp "$work/tests" "com.jayflyhigh.indexlauncher.$test"
 done
 if [[ ${1:-} == test ]]; then exit 0; fi
