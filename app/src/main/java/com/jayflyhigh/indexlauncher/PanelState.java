@@ -1,5 +1,12 @@
 package com.jayflyhigh.indexlauncher;
 final class PanelState {
+ static String holdKey(int key){
+  if(key<0||key>=GridSpec.COUNT)throw new IllegalArgumentException();
+  return "hold:"+(key==GridSpec.HASH?"#":String.valueOf((char)('A'+key)));
+ }
+ static int assignmentRank(int letter,int initial,String id,String current){
+  return id.equals(current)?0:letter==initial?1:2;
+ }
  static int initial(String name,String folded){
   if(name.isEmpty()||!Character.isLetter(name.codePointAt(0)))return GridSpec.HASH;
   if(folded.isEmpty())return -1;

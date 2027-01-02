@@ -17,6 +17,8 @@ class BackupCheck {
   prefs.put("mode",1);prefs.put("usedFavorites",true);prefs.put("toggleLeft",true);prefs.put("showStatus",false);
   prefs.put("app:org.example/.Main",true);prefs.put("tel:+1 904-555-0100",true);
   prefs.put("rename:app:org.example/.Main","Café ⚡");
+  prefs.put("hold:Z","app:org.example/.Main");
+  prefs.put("hold:#","app:org.example/.Other");
   Map<String,Object> original=new HashMap<>(prefs);
   prefs.put("tel:removed",false);prefs.put("unrelated",true);
   byte[] bytes=LauncherBackup.encode(prefs);

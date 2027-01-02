@@ -51,7 +51,7 @@ public class Home extends Activity {
  int WHITE=0xfff4f5f7, MUTED=0xffc6cbd3;
  final int TILE=0xff494f59, ROW=0xff393f49;
  int accent=0xffb8edac,tint=0xff36553e,mode,letter=-1;
- boolean edit,search,aliasMode;
+ boolean edit,search,aliasMode,assigning;
  boolean searchPadCollapsed,searchSymbols;
  FrameLayout searchToolsFrame;
  LinearLayout searchTools;
@@ -339,9 +339,49 @@ public class Home extends Activity {
    tick();editCurrentFavorites();
   }else if(!edit&&!search&&alias==null)toggleAliases();
  }
+ String heldApp(int key){
+  return key<0?null:prefs.getString(PanelState.holdKey(key),null);
+ }
+ boolean beginAssignment(){
+  if(keyboardCollapsed||keyboardAnimation!=null||edit||usingSearchPad()||pull.dragged())return false;
+  pull.reset();tick();
+  if(glance.opened)glance.close(false);
+  origin=aliasMode?beforeAliases:choice();
+  aliasMode=false;edit=assigning=true;
+  showAssignment(letter);
+  return true;
+ }
+ void showAssignment(int key){
+  showChoice(new PanelState.Choice(key,0));
+  results.animate().cancel();
+  results.setTranslationY(dp(54));
+  results.animate().translationY(0).setDuration(210)
+    .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+ }
+ String keyName(int key){return key==GridSpec.HASH?"#":String.valueOf((char)('A'+key));}
+ void assignApp(Entry app){
+  if(!assigning||letter<0||app.app==null||!shown.contains(app))return;
+  tick();
+  boolean remove=app.id.equals(heldApp(letter));
+  prefs.edit().putString(PanelState.holdKey(letter),remove?null:app.id).apply();
+  toast(remove?"Shortcut removed from "+keyName(letter):"Hold "+keyName(letter)+" to open "+app.name);
+  refresh();list.setSelection(0);
+ }
+ boolean launchHeldApp(int key){
+  if(edit||aliasMode||usingSearchPad()||keyboardCollapsed||keyboardAnimation!=null||glance.opened||pull.dragged())return false;
+  String id=heldApp(key);
+  if(id==null)return false;
+  pull.reset();tick();
+  for(Entry app:all)if(app.app!=null&&id.equals(app.id)){
+   openApp(app);return true;
+  }
+  toast(ready?"App unavailable. Hold A–Z to reassign.":"Loading apps…");
+  return true;
+ }
  void tapLetter(int key){
   if(padCollapsed()||keyboardAnimation!=null)return;
   if(usingSearchPad()){typeSearchKey(key,false);return;}
+  if(assigning){showAssignment(key);return;}
   if(aliasMode){
    if(key==letter)showChoice(new PanelState.Choice(-1,0));
    else showChoice(new PanelState.Choice(key,0));
@@ -847,7 +887,7 @@ public class Home extends Activity {
   prompt=text("",17,WHITE);if(theme.neo()||theme.expressive())prompt.setTypeface(Typeface.DEFAULT_BOLD);else if(theme.pda()||theme.dex())prompt.setTypeface(pocketTypeface());prompt.setPadding(dp(8),0,dp(2),0);
   prompt.setAutoSizeTextTypeUniformWithConfiguration(12,17,1,android.util.TypedValue.COMPLEX_UNIT_SP);
   prompt.setOnClickListener(v->{
-   if(search||alias!=null)return;
+   if(search||alias!=null||assigning)return;
    if(edit){
     tick();
     showChoice(choice().toggleEditor());
@@ -947,6 +987,7 @@ public class Home extends Activity {
    k.setOnClickListener(v->tapLetter(j));
    k.setOnLongClickListener(v->{
     if(usingSearchPad()){if(!searchSymbols&&j<GridSpec.HASH){typeSearchKey(j,true);return true;}return false;}
+    if(launchHeldApp(j))return true;
     if(!PanelState.canHoldToEdit(letter,j,edit,aliasMode,false))return false;
     pull.reset();editCurrentFavorites();
     return true;
@@ -1692,7 +1733,8 @@ public class Home extends Activity {
   boolean systemSearch=usingSearchPad();
   alphabetButton.setVisibility(systemSearch?GONE:VISIBLE);
   alphabetButton.invalidate();
-  alphabetButton.setContentDescription(collapsed?"Expand alphabet keyboard":"Collapse alphabet keyboard");
+  alphabetButton.setLongClickable(!collapsed&&!edit&&!systemSearch);
+  alphabetButton.setContentDescription(collapsed?"Expand alphabet keyboard":edit?"Collapse alphabet keyboard":"Collapse alphabet keyboard. Hold to assign apps to letters");
   boolean visible=systemSearch?searchOpening&&openingKeys>0:(keyboardExpansion>0f||keyboardAnimation!=null);
   keys.setVisibility(visible?VISIBLE:GONE);
   boolean interactive=!systemSearch&&!collapsed&&keyboardAnimation==null&&settingsPage.getVisibility()!=VISIBLE;
@@ -1850,7 +1892,38 @@ public class Home extends Activity {
  }
  class Key extends TextView {
   int pos,dots,lastKeyAccent;boolean keyRendered;Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+  String overviewId;
+  Drawable overviewIcon;
   Key(int i){super(Home.this);pos=i;}
+  void bindOverview(Entry app){
+   String id=app==null?null:app.id;
+   if(Objects.equals(overviewId,id))return;
+   overviewId=id;
+   setOverviewIcon(id==null?null:icons.get(id));
+   if(app!=null&&overviewIcon==null)requestIcon(app);
+  }
+  void setOverviewIcon(Drawable icon){
+   Drawable.ConstantState state=icon==null?null:icon.getConstantState();
+   overviewIcon=state==null?icon:state.newDrawable(getResources());
+   invalidate();
+  }
+  void drawOverview(Canvas c,int size,int shadow,int border){
+   int x=(getWidth()-shadow-size)/2,y=(getHeight()-shadow-size)/2;
+   int edge=Math.round(size*.81f);
+   // Keep the app mark clear of the lower-right letter badge.
+   int left=x+Math.round(size*.04f),top=y+Math.round(size*.04f);
+   overviewIcon.setBounds(left,top,left+edge,top+edge);
+   overviewIcon.draw(c);
+   float radius=size*.225f;
+   float cx=getWidth()-shadow-border-radius-size*.035f;
+   float cy=getHeight()-shadow-border-radius-size*.035f;
+   p.setStyle(Paint.Style.FILL);
+   p.setColor(0xff15181e);
+   c.drawCircle(cx,cy,radius,p);
+   p.setColor(Color.WHITE);p.setTextAlign(Paint.Align.CENTER);
+   p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(size*.32f);
+   c.drawText(getText(),0,getText().length(),cx,cy-(p.ascent()+p.descent())/2f,p);
+  }
   protected void onDraw(Canvas c){
    if(searchGlideHighlight==pos){
     float inset=dp(2),right=getWidth()-themeShadow(8)-inset,bottom=getHeight()-themeShadow(8)-inset;
@@ -1858,6 +1931,11 @@ public class Home extends Activity {
     c.drawRoundRect(inset,inset,right,bottom,dp(6),dp(6),p);
     p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1.6f));p.setColor(accent);
     c.drawRoundRect(inset,inset,right,bottom,dp(6),dp(6),p);p.setStyle(Paint.Style.FILL);
+   }
+   if(assigning&&overviewIcon!=null){
+    int shadow=themeShadow(8),border=themeBorder();
+    int size=ThemeSpacing.shortcutSize(getWidth(),getHeight(),border,shadow);
+    if(size>0){drawOverview(c,size,shadow,border);return;}
    }
    super.onDraw(c);
    if(dots==0)return;
@@ -2069,7 +2147,8 @@ public class Home extends Activity {
  }
  void returnHome(PanelState.Choice target){
   boolean typing=search||alias!=null;
-  aliasMode=false;alias=null;edit=search=false;
+  if(assigning){results.animate().cancel();results.setTranslationY(0);}
+  aliasMode=false;alias=null;assigning=edit=search=false;
   if(typing){
    restoreHomePad();
    ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(field.getWindowToken(),0);
@@ -2134,6 +2213,7 @@ public class Home extends Activity {
     if(usingSearchPad())return;
     tick();setKeyboardCollapsed(!keyboardCollapsed,true);
    });
+   setOnLongClickListener(v->beginAssignment());
    ink.setTypeface(theme.mono()?Typeface.MONOSPACE:Typeface.DEFAULT_BOLD);
    ink.setTextSize(Math.min(dp(18),android.util.TypedValue.applyDimension(
     android.util.TypedValue.COMPLEX_UNIT_SP,16,getResources().getDisplayMetrics())));
@@ -2308,7 +2388,8 @@ public class Home extends Activity {
   boolean scoped=alias!=null,neutral=!edit&&!search&&!scoped&&!aliasMode&&letter<0;
   boolean favoriteEdit=favoriteEditAvailable();
   String category=PanelState.categoryLabel(mode);
-  String hint=neutral?"Start Searching":edit?"Edit "+category:scoped?"Search in "+alias.name:aliasMode?"Lookup anything":favoriteEdit?category:mode==0?"Search apps":"Search contacts";
+  done.setContentDescription(assigning?"Finish assigning apps":"Finish editing favorites");
+  String hint=assigning?"Letter shortcuts":neutral?"Start Searching":edit?"Edit "+category:scoped?"Search in "+alias.name:aliasMode?"Lookup anything":favoriteEdit?category:mode==0?"Search apps":"Search contacts";
   prompt.setText(hint);field.setHint(hint);
   prompt.setContentDescription(hint+(!edit&&!search&&!scoped?". Hold to open Google":""));
   boolean typing=search||scoped;
@@ -2570,6 +2651,7 @@ public class Home extends Activity {
   refresh();
  }
  void open(Entry e){
+  if(assigning){assignApp(e);return;}
   if(!shown.contains(e))return;
   if(aliasMode){startAlias(e);return;}
   if(e.app!=null){
@@ -2606,15 +2688,27 @@ public class Home extends Activity {
    buttons[GridSpec.HASH].setVisibility(qwerty?GONE:VISIBLE);
    keys.requestLayout();
   }
+  Map<String,Entry> overview=null;
+  if(assigning){
+   overview=new HashMap<>();
+   for(Entry app:all)if(app.app!=null)overview.put(app.id,app);
+  }
   for(int i=0;i<GridSpec.COUNT;i++){
    boolean chosen=!typing&&i==letter;
    Key k=(Key)buttons[i];int newDots=typing?0:dots[i];
    String keyLabel=typing?SearchPad.label(i,searchSymbols):i==GridSpec.HASH?"#":String.valueOf((char)('A'+i));
-   boolean hold=typing?!searchSymbols&&i<GridSpec.HASH:PanelState.canHoldToEdit(letter,i,edit,aliasMode,false);
+   String shortcut=typing||edit||aliasMode?null:heldApp(i);
+   String assignedId=assigning?heldApp(i):null;
+   Entry assigned=assignedId==null?null:overview.get(assignedId);
+   k.bindOverview(assigned);
+   if(assigning)newDots=0;
+   boolean hold=typing?!searchSymbols&&i<GridSpec.HASH:shortcut!=null||PanelState.canHoldToEdit(letter,i,edit,aliasMode,false);
    String description=typing?"Type "+keyLabel:(i==GridSpec.HASH?"Numbers and symbols":keyLabel)+
      ((newDots&PanelState.APP_DOT)!=0?", favorite apps":"")+
      ((newDots&PanelState.CONTACT_DOT)!=0?", favorite contacts":"")+
      ((newDots&PanelState.ALIAS_DOT)!=0?", Lookup available":"");
+   if(assigning)description=keyLabel+", "+(assigned!=null?assigned.name:assignedId==null?"unassigned":"app unavailable")+", tap to assign";
+   else if(shortcut!=null)description+=", hold to open assigned app";
    if(k.keyRendered&&k.dots==newDots&&k.isSelected()==chosen&&k.isLongClickable()==hold&&
      (!chosen||k.lastKeyAccent==accent)&&keyLabel.contentEquals(k.getText())&&description.contentEquals(k.getContentDescription()))continue;
    k.keyRendered=true;k.lastKeyAccent=accent;k.dots=newDots;
@@ -2646,6 +2740,10 @@ public class Home extends Activity {
     continue;
    }
    if(e.website!=null||e.type==1&&!contactsVisible)continue;
+   if(assigning){
+    if(letter>=0&&e.app!=null)shown.add(e);
+    continue;
+   }
    boolean favorite=!search&&e.star();
    if(favorite)PanelState.markFavorite(dots,e.initial,e.type);
    if(e.type!=mode)continue;
@@ -2657,6 +2755,10 @@ public class Home extends Activity {
     }
     if(e.rank>=0)shown.add(e);
    }else if(PanelState.matches(letter,e.initial,edit,favorite))shown.add(e);
+  }
+  if(assigning&&letter>=0){
+   String current=heldApp(letter);
+   shown.sort(Comparator.comparingInt(e->PanelState.assignmentRank(letter,e.initial,e.id,current)));
   }
   boolean suggested=false;
   if(search&&!aliasMode&&shown.isEmpty()&&(mode==0||contactsVisible)&&SearchOrder.canSuggest(q)){
@@ -2743,6 +2845,10 @@ public class Home extends Activity {
      sub=!ready?"Loading…":shown.isEmpty()?"Set up Lookup in Launcher Settings":
       shown.size()+(shown.size()==1?" search option":" search options");
     }
+    if(assigning){
+     title=letter<0?"Shortcut overview":"Hold "+keyName(letter)+" to open";
+     sub=letter<0?"Tap a key to assign or change an app":!ready?"Loading…":"Tap an app to assign or remove it";
+    }
     renderResultHeader(title,sub,false,need);
    }
   }
@@ -2811,6 +2917,9 @@ public class Home extends Activity {
    return;
   }
   setIcon(icon,icons.get(e.id));
+  requestIcon(e);
+ }
+ void requestIcon(Entry e){
   if(!icons.containsKey(e.id)&&loading.add(e.id)&&!artwork.isShutdown())artwork.execute(()->{
    Drawable img;
    try{img=getPackageManager().getActivityIcon(e.app);}
@@ -2820,6 +2929,11 @@ public class Home extends Activity {
     if(isDestroyed())return;
     icons.put(e.id,result);loading.remove(e.id);
     setIcon(list.findViewWithTag(e.id),result);
+    // A shortcut can change or the overview can close while artwork loads.
+    if(assigning)for(TextView button:buttons){
+     Key key=(Key)button;
+     if(e.id.equals(key.overviewId))key.setOverviewIcon(result);
+    }
     // An earlier alias may finish loading after a switch or Back.
     if(e.id.equals(send.getTag()))setIcon(send,result);
     if(aliasPage!=null)aliasPage.iconLoaded(e.id,result);
@@ -2957,7 +3071,7 @@ public class Home extends Activity {
     lines.addView(number,-1,dp(22));
    }
    grow(r,lines);
-   OnLongClickListener shortcuts=aliasMode||e.app==null?null:v->{
+   OnLongClickListener shortcuts=assigning||aliasMode||e.app==null?null:v->{
     if(selected!=null&&selected.id.equals(e.id))dismissShortcuts();
     else selectApp(e);
     return true;
@@ -2968,7 +3082,15 @@ public class Home extends Activity {
     return true;
    });
    else if(shortcuts!=null)r.setOnLongClickListener(shortcuts);
-   if(edit){
+   if(assigning){
+    boolean assigned=e.id.equals(heldApp(letter));
+    TextView marker=text(assigned?"✓":"○",23,assigned?accent:MUTED);
+    marker.setGravity(CENTER);
+    marker.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+    r.setSelected(assigned);
+    r.setContentDescription((assigned?"Clear ":"Assign ")+e.name+" on "+keyName(letter));
+    r.addView(marker,dp(48),dp(48));
+   }else if(edit){
     boolean favorite=!search&&e.star();
     TextView star=action(favorite?"★":"☆",v->star(e));
     star.setTextSize(23);star.setTextColor(favorite?accent:MUTED);star.setBackground(null);
@@ -2991,7 +3113,7 @@ public class Home extends Activity {
     LinearLayout.LayoutParams marker=lp(dp(8),dp(8));
     marker.leftMargin=dp(8);marker.rightMargin=dp(12);
     r.addView(dot,marker);
-   }else if(accessory==AliasSearch.RowAccessory.BUTTON){
+   }else if(!assigning&&accessory==AliasSearch.RowAccessory.BUTTON){
     LookupButton button=new LookupButton();
     button.showMode(AliasSearch.isTarget(alias==null?null:alias.id,e.id));
     button.setContentDescription("Lookup in "+e.name);
