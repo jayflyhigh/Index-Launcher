@@ -20,9 +20,9 @@ final class QwertyCheck {
    assert symbols.visible(GridSpec.HASH);
   }
   for(int room:new int[]{0,20,70,120,250,650}){
-   GridSpec home=new AlphabetDock(312,room,8,24,3,56,184,true,1).grid;
-   AlphabetDock compact=new AlphabetDock(350,Math.max(0,room-40),8,24,2,56,184,true,1,true,false,home);
-   assert compact.grid.height<=Math.max(0,room-40-24-8);
+   GridSpec home=new AlphabetDock(312,room,8,3,56,184,true,1).grid;
+   AlphabetDock compact=new AlphabetDock(350,Math.max(0,room-40),8,2,56,184,true,1,true,false,home);
+   assert compact.grid.height<=Math.max(0,room-40-8);
   }
   SwipePredictor.Dictionary local=new SwipePredictor.Dictionary(),common=new SwipePredictor.Dictionary();
   for(String name:new String[]{"Chrome","YouTube","Spotify","WhatsApp","Jamie","James","Camera","Calendar","Google Maps"})local.add(name,true);
@@ -49,8 +49,8 @@ final class QwertyCheck {
      if(row>0)assert SearchGlide.keyAt(g,0,g.y(first)+g.keyHeight/2f,false)==-1;
     }
     assert SearchPad.input(GridSpec.HASH,true,false).equals("~");
-    AlphabetDock opened=new AlphabetDock(width,400,8,24,spacing,56,184,true,1,true);
-    AlphabetDock closed=new AlphabetDock(width,400,8,24,spacing,56,184,true,0,true);
+    AlphabetDock opened=new AlphabetDock(width,400,8,spacing,56,184,true,1,true);
+    AlphabetDock closed=new AlphabetDock(width,400,8,spacing,56,184,true,0,true);
     assert opened.grid.sameGeometry(closed.grid)&&closed.visibleKeys==0&&opened.visibleKeys==opened.grid.height;
     for(String word:new String[]{"chrome","youtube","spotify","whatsapp","jamie","james","camera","calendar","google maps","weather","hello"}){
      String predicted=SwipePredictor.predict(g,SwipePredictorCheck.path(g,word,8,.8f),word.charAt(0)-'a',word.charAt(word.length()-1)-'a',local,common);

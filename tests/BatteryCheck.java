@@ -12,6 +12,12 @@ class BatteryCheck{
    assert BatteryLevel.isPlugged(source);
    assert !BatteryLevel.isPlugged(0);
   }
+  assert BatteryLevel.untilFull(true,false,-1).equals("Full");
+  assert BatteryLevel.untilFull(false,false,60000).equals("Not charging");
+  assert BatteryLevel.untilFull(false,true,-1).equals("Charging");
+  assert BatteryLevel.untilFull(false,true,1).equals("1m to full");
+  assert BatteryLevel.untilFull(false,true,3600000).equals("1h to full");
+  assert BatteryLevel.untilFull(false,true,4250000).equals("1h 11m to full");
   System.out.println("Battery checks passed");
  }
 }

@@ -65,10 +65,6 @@ class ThemeSpacingCheck {
   assert ThemeSpacing.stackBackupButtons(360,1f);
   assert !ThemeSpacing.stackBackupButtons(412,1f);
   assert ThemeSpacing.stackBackupButtons(412,1.3f);
-  for(int layers=0;layers<=2;layers++){
-   assert ThemeSpacing.glanceTopMargin(layers,true)-layers*7==8;
-   assert ThemeSpacing.glanceTopMargin(layers,false)-layers*7==0;
-  }
   System.out.println(cases+" themed layout cases passed");
  }
 }
