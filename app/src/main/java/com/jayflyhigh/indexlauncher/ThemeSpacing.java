@@ -4,6 +4,9 @@ package com.jayflyhigh.indexlauncher;
 final class ThemeSpacing {
  private ThemeSpacing(){}
  static int face(int size,int shadow){return Math.max(0,size-shadow);}
+ static int shortcutSize(int width,int height,int border,int shadow){
+  return Math.max(0,face(Math.min(width,height),shadow)-2*border);
+ }
  static float keyFont(int width,int height,int border,int shadow,float max){
   float w=Math.max(0,face(width,shadow)-2*border);
   float h=Math.max(0,face(height,shadow)-2*border);

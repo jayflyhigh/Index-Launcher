@@ -16,6 +16,13 @@ class ThemeSpacingCheck {
     assert grid.height<=room-reserve;
     for(int i=0;i<GridSpec.COUNT;i++){
      int face=ThemeSpacing.face(grid.keyHeight,shadow);
+     int icon=ThemeSpacing.shortcutSize(grid.width(i),grid.keyHeight,border,shadow);
+     assert icon>=0;
+     if(icon>0){
+      assert icon+2*border+shadow<=grid.width(i);
+      assert icon+2*border+shadow<=grid.keyHeight;
+      assert Math.round(icon*.04f)+Math.round(icon*.81f)<=icon;
+     }
      float radius=ThemeSpacing.dotRadius(grid.width(i),grid.keyHeight,border,shadow)*1.18f;
      float upper=ThemeSpacing.dotY(grid.keyHeight,shadow,border,radius,true);
      float lower=ThemeSpacing.dotY(grid.keyHeight,shadow,border,radius,false);

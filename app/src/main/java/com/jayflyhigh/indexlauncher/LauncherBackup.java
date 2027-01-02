@@ -22,7 +22,7 @@ final class LauncherBackup {
   if(palette instanceof String&&WallpaperPalette.decode((String)palette)!=null)data.put(WallpaperPalette.KEY,palette);
   for(Map.Entry<String,?> entry:prefs.entrySet()){
    String key=entry.getKey();
-   if(key.startsWith(WebsiteAlias.PREFIX)||key.startsWith("alias:app:")||key.startsWith("rename:app:")||((key.startsWith("app:")||key.startsWith("tel:"))&&Boolean.TRUE.equals(entry.getValue())))
+   if(key.matches("hold:[A-Z#]")||key.startsWith(WebsiteAlias.PREFIX)||key.startsWith("alias:app:")||key.startsWith("rename:app:")||((key.startsWith("app:")||key.startsWith("tel:"))&&Boolean.TRUE.equals(entry.getValue())))
     data.put(key,entry.getValue());
   }
   return data;
@@ -74,6 +74,9 @@ final class LauncherBackup {
     data.put(key,value);
    }else if(key.startsWith("alias:app:")){
     require(key.length()>10&&AliasSearch.valid(value));
+    data.put(key,value);
+   }else if(key.matches("hold:[A-Z#]")){
+    require(value.matches("app:[^/\\s]+/[^/\\s]+"));
     data.put(key,value);
    }else if(key.startsWith("rename:app:")){
     require(key.length()>11&&!value.trim().isEmpty());

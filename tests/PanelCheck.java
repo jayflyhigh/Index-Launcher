@@ -1,6 +1,11 @@
 package com.jayflyhigh.indexlauncher;
 class PanelCheck {
  public static void main(String[] args){
+  for(int i=0;i<26;i++)assert PanelState.holdKey(i).equals("hold:"+(char)('A'+i));
+  assert PanelState.holdKey(GridSpec.HASH).equals("hold:#");
+  assert PanelState.assignmentRank(0,1,"app:b","app:b")==0;
+  assert PanelState.assignmentRank(0,0,"app:a",null)==1;
+  assert PanelState.assignmentRank(0,1,"app:b",null)==2;
   String first="app:maps",second="app:music";
   assert PanelState.appTap(false,false,null,first)==PanelState.AppTap.LAUNCH;
   assert PanelState.appTap(true,false,null,first)==PanelState.AppTap.STAR;

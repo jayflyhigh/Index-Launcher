@@ -29,6 +29,7 @@ https://github.com/user-attachments/assets/9e61f38b-bb77-4742-b18c-2fb94e900687
 ## Features
 
 - **A–Z Favorites** — Tap a letter for apps, tap it again for contacts. In Default, green and blue dots mark your favorites.
+- **Hold a letter** — With the alphabet open, hold **A–Z** to see assigned app icons with their letters in the corner. Tap any key and choose an app. Tap the checked app to clear it. Tap the checkmark in the search bar, then hold the letter to launch its app.
 - **Alphabet keyboard** — Tap **A–Z** on the left of the search bar to hide or show the letters. The arrow points down to hide them and up to show them.
 - **Smart Search** — Find apps or contacts, switch categories and search the web from the bottom bar.
 - **Google browser** — Hold the home search bar to slide Google up over the alphabet and open the system keyboard. Search or enter a website without leaving Index.
