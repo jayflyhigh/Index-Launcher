@@ -51,6 +51,7 @@ public class Home extends Activity {
  final int TILE=0xff494f59, ROW=0xff393f49;
  int accent=0xffb8edac,tint=0xff36553e,mode,letter=-1;
  boolean edit,search,aliasMode;
+ final PanelState.SearchKeyboard searchKeyboard=new PanelState.SearchKeyboard();
  SpellFilter spell;
  static final int PURPLE=0xffd8acff;
  LookupButton aliasButton;
@@ -60,8 +61,8 @@ public class Home extends Activity {
  boolean favoritesLocked;
  LinearLayout root,clock,header,actions,bar,settings,controls;
  FrameLayout safe;
- LinearLayout results,emptyFavorites,emptyLookup;
- TextView emptyTitle,emptyHint,emptySpell;
+ LinearLayout results,emptyFavorites,emptyLookup,searchModes,searchEmpty;
+ TextView emptyTitle,emptyHint,emptySpell,appsTab,contactsTab,searchCount,searchEmptyTitle,searchEmptyDetail,searchAllow;
  FrameLayout settingsPage;
  ScrollView settingsScroll;
  boolean settingsOutsideTouch;
@@ -453,7 +454,15 @@ public class Home extends Activity {
    WHITE=theme.foreground(WHITE);MUTED=theme.foreground(MUTED);
    accent=theme.foreground(accent);tint=theme.surface(tint);
   }
+  if(theme.exactPicker()){
+   WHITE=theme.foreground(0xfff4f5f7);MUTED=theme.foreground(0xffc6cbd3);
+  }
   super.onCreate(b);
+  if(Build.VERSION.SDK_INT>=29){
+   // Android must not add a contrast scrim to transparent launcher system bars.
+   getWindow().setStatusBarContrastEnforced(false);
+   getWindow().setNavigationBarContrastEnforced(false);
+  }
   if(Build.VERSION.SDK_INT>=27&&(theme==LauncherTheme.ADAPTIVE_GLASS||wallpaperPalette.mode==WallpaperPalette.AUTOMATIC)){
    glassWallpaperListener=(colors,which)->{
     if((which&android.app.WallpaperManager.FLAG_SYSTEM)!=0&&colors!=null){
@@ -507,6 +516,7 @@ public class Home extends Activity {
   if(Build.VERSION.SDK_INT>=30){
    getWindow().setDecorFitsSystemWindows(false);
    safe.setOnApplyWindowInsetsListener((v,i)->{
+    observeSearchKeyboard(i.isVisible(WindowInsets.Type.ime()));
     Insets fixed=i.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.mandatorySystemGestures());
     Insets visible=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.ime());
     // A hidden status bar can still reserve a swipe zone above the cutout.
@@ -515,6 +525,8 @@ public class Home extends Activity {
      Math.max(fixed.right,visible.right)+dp(16),Math.max(fixed.bottom,visible.bottom)+dp(16));
     return WindowInsets.CONSUMED;
    });
+  }else{
+   safe.getViewTreeObserver().addOnGlobalLayoutListener(legacyKeyboardLayout);
   }
   clock=box(false);
   if(theme.dex()){
@@ -545,7 +557,11 @@ public class Home extends Activity {
   results=new LinearLayout(this);
   results.setOrientation(LinearLayout.VERTICAL);results.setGravity(BOTTOM);results.setPadding(0,0,0,dp(4));
   grow(root,results);
-  header=box(false);results.addView(header,-1,dp(62));
+  header=box(false);
+  header.setMinimumHeight(dp(56));
+  LinearLayout.LayoutParams headerLayout=lp(-1,-2);
+  headerLayout.bottomMargin=dp(7);
+  results.addView(header,headerLayout);
   // Keep the full tap target, rounded surface and text in the same measured view.
   emptyFavorites=box(true);
   emptyFavorites.setGravity(CENTER);
@@ -579,6 +595,7 @@ public class Home extends Activity {
   websiteButton.leftMargin=dp(8);
   emptyLookup.addView(addLookupWebsite,websiteButton);
   results.addView(emptyLookup,-1,-2);
+  buildSearchModes();
   list=new ResultList();
   list.setDivider(new ColorDrawable(0));list.setDividerHeight(dp(spacedTheme()?8:7));
   list.setPadding(0,0,0,0);list.setAdapter(adapter);
@@ -586,7 +603,9 @@ public class Home extends Activity {
   list.setOnScrollListener(new AbsListView.OnScrollListener(){
    public void onScroll(AbsListView v,int first,int visible,int count){}
    public void onScrollStateChanged(AbsListView v,int state){
-    if((search||edit||spelling())&&state==SCROLL_STATE_TOUCH_SCROLL)list.keepPlace=true;
+    if(state!=SCROLL_STATE_TOUCH_SCROLL)return;
+    if(search||edit||spelling()||alias!=null)list.keepPlace=true;
+    dismissSearchKeyboardForScroll();
    }
   });
   list.addOnLayoutChangeListener((v,l,t,r,bottom,ol,ot,or,ob)->{
@@ -1113,17 +1132,186 @@ public class Home extends Activity {
   }
   return edit.commit();
  }
+ // Two-Tone is confined to ordinary Apps/Contacts search. The Lookup
+ // and favorites layouts keep their existing purple and letter controls.
+ boolean twoToneSearch(){return SearchHeader.twoTone(search,aliasMode,alias!=null);}
+ void updateSearchModeAvailability(){
+  if(appsTab==null||contactsTab==null)return;
+  boolean enabled=twoToneSearch()&&searchKeyboard.open();
+  appsTab.setEnabled(enabled);contactsTab.setEnabled(enabled);
+  appsTab.setContentDescription(enabled?"Search apps":"Apps — open keyboard to switch");
+  contactsTab.setContentDescription(enabled?"Search contacts":"Contacts — open keyboard to switch");
+ }
+ void observeSearchKeyboard(boolean visible){
+  if(searchKeyboard.observe(visible))updateSearchModeAvailability();
+ }
+ // Android 8–10 do not expose Type.ime(); use the actual legacy resize/insets
+ // rather than EditText focus, which intentionally survives keyboard removal.
+ final ViewTreeObserver.OnGlobalLayoutListener legacyKeyboardLayout=()->{
+  if(safe==null)return;
+  WindowInsets insets=safe.getRootWindowInsets();
+  Rect visible=new Rect();safe.getWindowVisibleDisplayFrame(visible);
+  int appHeight=getResources().getDisplayMetrics().heightPixels;
+  boolean bottomInset=insets!=null&&insets.getSystemWindowInsetBottom()-insets.getStableInsetBottom()>dp(80);
+  observeSearchKeyboard(bottomInset||appHeight-visible.height()>dp(100));
+ };
+ void dismissSearchKeyboardForScroll(){
+  if(!(search||alias!=null)||field==null)return;
+  // Keep the list anchored before the IME resize changes its available height.
+  list.keepPlace=true;
+  field.removeCallbacks(showSearchKeyboard);
+  if(!searchKeyboard.requestHide())return;
+  updateSearchModeAvailability();
+  if(Build.VERSION.SDK_INT>=30){
+   WindowInsetsController controller=getWindow().getInsetsController();
+   if(controller!=null){controller.hide(WindowInsets.Type.ime());return;}
+  }
+  InputMethodManager manager=getSystemService(InputMethodManager.class);
+  if(manager!=null)manager.hideSoftInputFromWindow(field.getWindowToken(),0);
+ }
+ void selectSearchCategory(int next){
+  if(!twoToneSearch()||!searchKeyboard.open()||mode==next||next<0||next>1)return;
+  mode=next;selected=null;list.keepPlace=false;
+  tick();refresh();anchorBest();
+ }
+ void buildSearchModes(){
+  searchModes=box(false);
+  searchModes.setGravity(CENTER_VERTICAL);
+  searchModes.setVisibility(GONE);
+  appsTab=searchModeTab("Apps",0);
+  contactsTab=searchModeTab("Contacts",1);
+  LinearLayout.LayoutParams appLayout=new LinearLayout.LayoutParams(0,dp(48),1);
+  appLayout.rightMargin=dp(6);
+  searchModes.addView(appsTab,appLayout);
+  LinearLayout.LayoutParams contactLayout=new LinearLayout.LayoutParams(0,dp(48),1.15f);
+  contactLayout.rightMargin=dp(8);
+  searchModes.addView(contactsTab,contactLayout);
+  searchCount=text("",12,Color.WHITE);
+  searchCount.setTextColor(Color.WHITE);
+  searchCount.setShadowLayer(dp(3),0,dp(1),Color.BLACK);
+  searchCount.setSingleLine(false);
+  searchCount.setMaxLines(2);
+  searchCount.setGravity(END|CENTER_VERTICAL);
+  searchCount.setAutoSizeTextTypeUniformWithConfiguration(10,13,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+  searchModes.addView(searchCount,new LinearLayout.LayoutParams(0,dp(48),1.25f));
+  LinearLayout.LayoutParams modesLayout=lp(-1,dp(48));
+  modesLayout.bottomMargin=dp(4);
+  results.addView(searchModes,modesLayout);
+
+  // Even when the filter is empty, the tabs stay actionable and the
+  // status is a separate, properly measured card immediately below them.
+  searchEmpty=box(true);
+  searchEmpty.setVisibility(GONE);
+  searchEmpty.setGravity(CENTER);
+  searchEmpty.setBackground(surfaceDrawable(0xf5111418,14));
+  settingsFacePadding(searchEmpty,14,12,14,12,14);
+  searchEmptyTitle=resultHeaderLine("",16,WHITE,true,true);
+  searchEmptyDetail=resultHeaderLine("",13,MUTED,false,true);
+  searchEmpty.addView(searchEmptyTitle,-1,-2);
+  LinearLayout.LayoutParams detailLayout=lp(-1,-2);detailLayout.topMargin=dp(4);
+  searchEmpty.addView(searchEmptyDetail,detailLayout);
+  searchAllow=text("Allow",14,WHITE);
+  searchAllow.setGravity(CENTER);searchAllow.setTypeface(Typeface.DEFAULT_BOLD);
+  searchAllow.setOnClickListener(v->setup.requestContacts());
+  LinearLayout.LayoutParams allowLayout=lp(-1,dp(44));allowLayout.topMargin=dp(8);
+  searchEmpty.addView(searchAllow,allowLayout);
+  results.addView(searchEmpty,-1,-2);
+ }
+ TextView searchModeTab(String label,int category){
+  TextView tab=text(label,14,WHITE);
+  tab.setGravity(CENTER);
+  tab.setPadding(dp(4),0,dp(4),0);
+  tab.setFocusable(true);
+  tab.setFocusableInTouchMode(false);
+  tab.setAutoSizeTextTypeUniformWithConfiguration(10,14,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+  tab.setOnClickListener(v->selectSearchCategory(category));
+  return tab;
+ }
+ void styleSearchModeTab(TextView tab,int category,boolean active){
+  int face=SearchHeader.tabFace(category,active,theme.light(),theme.surface(0xff24272e));
+  int edge=SearchHeader.categoryAccent(category,face,3.1);
+  int ink=active?SearchHeader.contrastText(face):SearchHeader.categoryAccent(category,face,4.5);
+  GradientDrawable pill=new GradientDrawable();
+  pill.setColor(face);pill.setCornerRadius(dp(20));pill.setStroke(Math.max(1,dp(active?1.6f:1f)),edge);
+  tab.setBackground(new InsetDrawable(new RippleDrawable(android.content.res.ColorStateList.valueOf(
+   SearchHeader.contrastText(face)==Color.BLACK?0x22000000:0x33ffffff),pill,null),0,dp(6),0,dp(6)));
+  tab.setBackgroundTintList(null);
+  tab.setPadding(dp(4),0,dp(4),0);
+  tab.setTextColor(ink);
+  tab.setTypeface(theme.pda()||theme.dex()?pocketTypeface():active?Typeface.DEFAULT_BOLD:Typeface.create("sans-serif-medium",Typeface.NORMAL));
+  tab.setSelected(active);
+  tab.setContentDescription(category==0?"Search apps":"Search contacts");
+ }
+ void updateSearchModes(SearchHeader heading,int count,boolean suggested,boolean need){
+  boolean visible=twoToneSearch();
+  searchModes.setVisibility(visible?VISIBLE:GONE);
+  searchEmpty.setVisibility(visible&&(heading.empty||need)?VISIBLE:GONE);
+  if(!visible)return;
+  styleSearchModeTab(appsTab,0,mode==0);
+  styleSearchModeTab(contactsTab,1,mode==1);
+  updateSearchModeAvailability();
+  String status=SearchHeader.status(heading,count,suggested,need);
+  searchCount.setText(status);
+  searchCount.setVisibility(status.isEmpty()?INVISIBLE:VISIBLE);
+  if(heading.empty||need){
+   searchEmptyTitle.setText(need?"Allow contacts access":heading.title);
+   searchEmptyDetail.setText(need?"Grant permission to search your contacts.":heading.detail);
+   searchEmptyDetail.setVisibility(heading.detail.isEmpty()?GONE:VISIBLE);
+   searchAllow.setVisibility(need?VISIBLE:GONE);
+   if(need){
+    int face=SearchHeader.tabFace(1,true,theme.light(),ROW);
+    GradientDrawable button=new GradientDrawable();
+    button.setColor(face);button.setCornerRadius(dp(12));button.setStroke(Math.max(1,dp(1)),SearchHeader.categoryAccent(1,face,3.1));
+    searchAllow.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x33ffffff),button,null));
+    searchAllow.setTextColor(SearchHeader.contrastText(face));
+   }
+  }
+ }
+ // Header text wraps inside the actual measured card instead of being
+ // squeezed into fixed-height rows, including large system font sizes.
+ TextView resultHeaderLine(String label,int size,int color,boolean bold,boolean centered){
+  TextView line=text(label,size,color);
+  line.setSingleLine(false);
+  line.setHorizontallyScrolling(false);
+  line.setMaxLines(2);
+  line.setIncludeFontPadding(true);
+  line.setGravity((centered?CENTER_HORIZONTAL:START)|CENTER_VERTICAL);
+  if(bold)line.setTypeface(theme.pda()||theme.dex()?pocketTypeface():Typeface.DEFAULT_BOLD);
+  return line;
+ }
+ void renderResultHeader(String title,String detail,boolean centered,boolean allowContacts){
+  header.removeAllViews();
+  LinearLayout titles=box(true);
+  titles.setGravity(CENTER_VERTICAL);
+  if(!title.isEmpty())titles.addView(resultHeaderLine(title,17,WHITE,true,centered),-1,-2);
+  if(!detail.isEmpty()){
+   LinearLayout.LayoutParams detailLayout=lp(-1,-2);
+   if(!title.isEmpty())detailLayout.topMargin=dp(2);
+   titles.addView(resultHeaderLine(detail,13,MUTED,false,centered),detailLayout);
+  }
+  header.addView(titles,new LinearLayout.LayoutParams(0,-2,1));
+  if(allowContacts){
+   TextView allow=action("Allow",v->setup.requestContacts());
+   allow.setAutoSizeTextTypeUniformWithConfiguration(10,15,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+   LinearLayout.LayoutParams buttonLayout=lp(dp(70),dp(42));
+   buttonLayout.leftMargin=dp(8);
+   header.addView(allow,buttonLayout);
+  }
+ }
  void updatePanel(){
   glance.sync();
   boolean popup=settingsPage.getVisibility()==VISIBLE;
-  boolean opaque=setup.visible()||search||alias!=null||edit||aliasPage!=null;
+  boolean separatePage=setup.visible()||aliasPage!=null;
   // Leave the keys, bar and wallpaper at full opacity. Only the available
   // area above the shared dock changes; settings retain exclusive focus.
   for(View view:new View[]{clock,results,actions,keys,bar})
    view.setImportantForAccessibility(popup?IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS:IMPORTANT_FOR_ACCESSIBILITY_AUTO);
-  header.setBackground(!opaque&&header.getVisibility()==VISIBLE?shape(0xbb101318,14):null);
-  if(colorsPage!=null){safe.setBackgroundColor(0x00000000);return;}
-  safe.setBackgroundColor(opaque?theme.surface(0xff0a0b0d):shown.isEmpty()?0x33000000:0x88000000);
+  // Only actual content gets a surface. Never darken the wallpaper when
+  // going home, choosing a letter, searching, or editing favorites.
+  header.setBackground(header.getVisibility()==VISIBLE?surfaceDrawable(0xf5111418,14):null);
+  // Reapply the insets after assigning the drawable (including shadowed themes).
+  settingsFacePadding(header,14,9,14,9,14);
+  safe.setBackgroundColor(separatePage&&colorsPage==null?theme.surface(0xff0a0b0d):Color.TRANSPARENT);
  }
  TextView lookupAddButton(String label,boolean website){
   TextView button=text(label,15,WHITE);
@@ -1271,6 +1459,9 @@ public class Home extends Activity {
    if((pos==letter&&!theme.light()&&!theme.glass()&&!theme.wallpaperColors())||(theme.glass()&&pos!=letter)){
     p.setColor(0xff172229);c.drawCircle(x,y,r*(theme.glass()?1.40f:1.5f),p);
    }
+   if(theme.exactPicker()&&pos!=letter){
+    p.setColor(theme.colorPickerEdge(theme.surface(0xff383c43)));c.drawCircle(x,y,r*1.45f,p);
+   }
    p.setColor(theme.dotColor(color,pos==letter));c.drawCircle(x,y,r,p);
   }
  }
@@ -1378,7 +1569,7 @@ public class Home extends Activity {
   setSettingsVisible(false);
   returnHome(new PanelState.Choice(-1,0));
  }
- protected void onDestroy(){if(colorsPage!=null){colorsPage.destroy();colorsPage=null;}if(Build.VERSION.SDK_INT>=27&&glassWallpaperListener!=null){try{android.app.WallpaperManager.getInstance(this).removeOnColorsChangedListener(glassWallpaperListener);}catch(RuntimeException ignored){}}if(wallpaperSession!=null){wallpaperSession.destroy();wallpaperSession=null;}stopSettingsAnimation();dismissDialogs();worker.shutdownNow();sites.shutdownNow();super.onDestroy();}
+ protected void onDestroy(){if(safe!=null&&Build.VERSION.SDK_INT<30&&safe.getViewTreeObserver().isAlive())safe.getViewTreeObserver().removeOnGlobalLayoutListener(legacyKeyboardLayout);if(field!=null)field.removeCallbacks(showSearchKeyboard);if(colorsPage!=null){colorsPage.destroy();colorsPage=null;}if(Build.VERSION.SDK_INT>=27&&glassWallpaperListener!=null){try{android.app.WallpaperManager.getInstance(this).removeOnColorsChangedListener(glassWallpaperListener);}catch(RuntimeException ignored){}}if(wallpaperSession!=null){wallpaperSession.destroy();wallpaperSession=null;}stopSettingsAnimation();dismissDialogs();worker.shutdownNow();sites.shutdownNow();super.onDestroy();}
  void load(){
   int token=++generation,revision=favoriteRevision;
   worker.execute(()->{
@@ -1446,14 +1637,11 @@ public class Home extends Activity {
  class SearchField extends EditText {
   float x,y;
   int cursor;
-  boolean moved,selecting;
+  boolean moved,selecting,keyboardAtDown;
   SearchField(){super(Home.this);}
-  void switchCategory(){
-   mode=GridSpec.nextMode(mode);selected=null;list.keepPlace=false;
-   tick();refresh();anchorBest();
-  }
+  void switchCategory(){selectSearchCategory(GridSpec.nextMode(mode));}
   boolean acceptsSpace(CharSequence text){
-   return hasFocus()&&isShown()&&PanelState.switchOnSpace(search&&!aliasMode,alias!=null,length(),text);
+   return hasFocus()&&isShown()&&PanelState.switchOnSpace(search&&!aliasMode,alias!=null,searchKeyboard.open(),length(),text);
   }
   // Intercept keyboard commits before the editor changes. Normal paste and
   // programmatic text restoration do not go through this shortcut.
@@ -1502,15 +1690,24 @@ public class Home extends Activity {
    int action=event.getActionMasked();
    if(action==MotionEvent.ACTION_DOWN){
     x=event.getX();y=event.getY();moved=false;selecting=hasSelection();
+    // Capture visibility before EditText handles the gesture, because it may
+    // already start opening the IME before we reach ACTION_UP.
+    keyboardAtDown=searchKeyboard.open();
     cursor=getSelectionStart();
    }else if(event.getPointerCount()!=1||action==MotionEvent.ACTION_CANCEL||
      Math.hypot(event.getX()-x,event.getY()-y)>ViewConfiguration.get(Home.this).getScaledTouchSlop())moved=true;
    if(selecting)pull.reset();
    boolean result=super.onTouchEvent(event);
-   if(action==MotionEvent.ACTION_UP&&PanelState.switchOnTap(search&&!aliasMode,alias!=null,moved,selecting||hasSelection(),
-      event.getEventTime()-event.getDownTime(),ViewConfiguration.getLongPressTimeout())){
-    if(cursor>=0&&cursor<=length())setSelection(cursor);
-    switchCategory();
+   if(action==MotionEvent.ACTION_UP){
+    long elapsed=event.getEventTime()-event.getDownTime();
+    int timeout=ViewConfiguration.getLongPressTimeout();
+    if(PanelState.reopenOnTap(search||alias!=null,keyboardAtDown,moved,elapsed,timeout)){
+     // The first tap on a collapsed keyboard only reopens it; never toggle.
+     Home.this.focusSearch();
+    }else if(PanelState.switchOnTap(search&&!aliasMode,alias!=null,keyboardAtDown,searchKeyboard.open(),moved,selecting||hasSelection(),elapsed,timeout)){
+     if(cursor>=0&&cursor<=length())setSelection(cursor);
+     switchCategory();
+    }
    }
    return result;
   }
@@ -1624,7 +1821,7 @@ public class Home extends Activity {
    if(pickerOutline)fill.setStroke(Math.max(1,dp(1)),theme.colorPickerEdge(current));
    int l=v.getPaddingLeft(),t=v.getPaddingTop(),r=v.getPaddingRight(),b=v.getPaddingBottom();
    v.setBackground(surfaceDrawable(fill,color,radius));
-   if(theme.glass())v.setBackgroundTintList(null);
+   if(theme.glass()||theme.exactPicker())v.setBackgroundTintList(null);
    if(spacedTheme()||pickerOutline||theme.glass())v.setPadding(l,t,r,b);
   }
   float cornerFor(int color){return dp(theme.expressive()&&radius==8&&theme.expressiveSelected(color)?26:theme.radius(radius));}
@@ -1764,12 +1961,18 @@ public class Home extends Activity {
   spell=null;origin=choice();
   list.keepPlace=false;favoritesLocked=edit=false;search=true;selected=null;refresh();anchorBest();focusSearch();
  }
+ final Runnable showSearchKeyboard=()->{
+  if(field!=null&&field.hasFocus()&&(search||alias!=null)){
+   InputMethodManager manager=getSystemService(InputMethodManager.class);
+   if(manager!=null)manager.showSoftInput(field,InputMethodManager.SHOW_IMPLICIT);
+  }
+ };
  void focusSearch(){
+  searchKeyboard.requestShow();
+  updateSearchModeAvailability();
   field.requestFocus();
-  field.post(()->{
-   if(field.hasFocus()&&(search||alias!=null))
-    ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(field,InputMethodManager.SHOW_IMPLICIT);
-  });
+  field.removeCallbacks(showSearchKeyboard);
+  field.post(showSearchKeyboard);
  }
  void dismissShortcuts(){
   favoritesLocked=false;
@@ -1966,7 +2169,11 @@ public class Home extends Activity {
   LinearLayout.LayoutParams viewport=(LinearLayout.LayoutParams)list.getLayoutParams();
   // The unfiltered editor can contain hundreds of rows. Give it a bounded,
   // scrollable viewport above the letters rather than sizing it to its contents.
-  boolean fillViewport=search||spell!=null||(edit&&letter<0);
+  // Measure ordinary search rows only to the available height, so a short
+  // result list and its mode tabs form one bottom-aligned group. Long lists
+  // remain bounded and scrollable under the same visible tabs.
+  boolean twoTone=twoToneSearch();
+  boolean fillViewport=(search&&!twoTone)||spell!=null||(edit&&letter<0);
   viewport.height=fillViewport?0:ViewGroup.LayoutParams.WRAP_CONTENT;
   viewport.weight=fillViewport?1:0;
   list.setVisibility(display.isEmpty()?GONE:VISIBLE);
@@ -2008,28 +2215,27 @@ public class Home extends Activity {
    });
   }
   boolean displayHeader=alias==null&&(spelling()?need||!ready:aliasMode?PanelState.lookupHeader(search,letter,shown.isEmpty()):browsing ? need||!ready : search||edit||!prefs.getBoolean("usedFavorites",false));
-  header.setVisibility(displayHeader?VISIBLE:GONE);
-  if(displayHeader){
-   String category=mode==0?"Apps":"Contacts";
-   String title=search?category:edit?"Edit favorite "+(mode==0?"apps":"contacts"):letter<0?"Choose a letter":"";
-   String sub="";
-   if(need)sub="Allow access to choose contacts";
-   else if(!ready)sub="Loading…";
-   else if(search)sub=shown.isEmpty()?(canSearchWebOnEnter()?"No matches · Enter to search web":"No matches"):query.isEmpty()?"All "+(mode==0?"apps":"contacts")+" · "+shown.size():shown.size()+(shown.size()==1?" match":" matches");
-   else if(letter<0)sub=edit?(shown.isEmpty()?"No "+(mode==0?"apps":"contacts"):"All "+(mode==0?"apps":"contacts")+" · "+shown.size()):"Hold the search bar to edit favorites";
-   else if(edit&&shown.isEmpty())sub="No matches for this letter";
-   if(suggested)sub="Did you mean?  ·  "+shown.size()+(shown.size()==1?" suggestion":" suggestions");
-   if(favoritesLocked)sub="Press Back to choose favorites again";
-   if(aliasMode){
-    title="Lookup";
-    sub=!ready?"Loading…":shown.isEmpty()?(search&&!query.isEmpty()?(canSearchWebOnEnter()?"No matches · Enter to search web":"No matches"):"Set up Lookup in Launcher Settings"):
-     shown.size()+(shown.size()==1?" search option":" search options");
+  SearchHeader searchHeading=search?SearchHeader.create(mode,aliasMode,ready,need,shown.size(),!query.isEmpty(),suggested,canSearchWebOnEnter()):null;
+  updateSearchModes(searchHeading,shown.size(),suggested,need);
+  header.setVisibility(displayHeader&&!twoTone?VISIBLE:GONE);
+  if(displayHeader&&!twoTone){
+   if(search){
+    renderResultHeader(searchHeading.title,searchHeading.detail,searchHeading.empty,need);
+   }else{
+    String title=edit?"Edit favorite "+(mode==0?"apps":"contacts"):letter<0?"Choose a letter":"";
+    String sub="";
+    if(need)sub="Allow access to choose contacts";
+    else if(!ready)sub="Loading…";
+    else if(letter<0)sub=edit?(shown.isEmpty()?"No "+(mode==0?"apps":"contacts"):"All "+(mode==0?"apps":"contacts")+" · "+shown.size()):"Hold the search bar to edit favorites";
+    else if(edit&&shown.isEmpty())sub="No matches for this letter";
+    if(favoritesLocked)sub="Press Back to choose favorites again";
+    if(aliasMode){
+     title="Lookup";
+     sub=!ready?"Loading…":shown.isEmpty()?"Set up Lookup in Launcher Settings":
+      shown.size()+(shown.size()==1?" search option":" search options");
+    }
+    renderResultHeader(title,sub,false,need);
    }
-   LinearLayout titles=box(true);titles.setGravity(CENTER_VERTICAL);
-   if(!title.isEmpty())titles.addView(text(title,17,WHITE),-1,dp(26));
-   if(!sub.isEmpty())titles.addView(text(sub,12,MUTED),-1,dp(21));
-   grow(header,titles);
-   if(need)header.addView(action("Allow",v->setup.requestContacts()),dp(70),dp(42));
   }
   updatePanel();
   if(selected!=null&&selected.app!=null)appShortcuts(selected);
@@ -2116,14 +2322,32 @@ public class Home extends Activity {
   Drawable.ConstantState state=icon.getConstantState();
   view.setImageDrawable(state==null?icon:state.newDrawable(getResources()));
  }
+ // A rounded, colored line on the leading edge distinguishes search
+ // results without a heavy full-card outline or changing the chosen fill.
+ final class TwoToneResult extends LinearLayout {
+  final Paint edge=new Paint(Paint.ANTI_ALIAS_FLAG);
+  TwoToneResult(int color){
+   super(Home.this);setOrientation(HORIZONTAL);setGravity(CENTER_VERTICAL);
+   setWillNotDraw(false);edge.setColor(color);
+  }
+  @Override protected void onDraw(Canvas canvas){
+   super.onDraw(canvas);
+   float bottom=getHeight()-themeShadow(16)-dp(10);
+   if(bottom>dp(10))canvas.drawRoundRect(dp(2),dp(10),dp(5),bottom,dp(2),dp(2),edge);
+  }
+ }
  class Rows extends BaseAdapter {
   public int getCount(){return display.size();}
   public Object getItem(int i){return display.get(i);}
   public long getItemId(int i){return i;}
   public View getView(int i,View old,ViewGroup parent){
-   Entry e=display.get(i);LinearLayout r=box(false);r.setTag(e);r.setPadding(dp(10),dp(6),dp(spacedTheme()?7:4)+themeShadow(16),dp(6)+themeShadow(16));r.setLayoutParams(new AbsListView.LayoutParams(-1,dp(spacedTheme()?68:62)));
-   int fill=e==selected?tint:ROW;
-   int outline=theme.outline(PanelState.resultOutline(e.type,aliasMode||alias!=null));
+   Entry e=display.get(i);
+   boolean twoTone=twoToneSearch();
+   int fill=twoTone?(e==selected?(e.type==0?0xff20543d:0xff264f78):0xff24272e):e==selected?tint:ROW;
+   LinearLayout r=twoTone?new TwoToneResult(SearchHeader.categoryAccent(e.type,theme.surface(fill),3.1)):box(false);
+   r.setTag(e);r.setPadding(dp(twoTone?13:10),dp(6),dp(spacedTheme()?7:4)+themeShadow(16),dp(6)+themeShadow(16));
+   r.setLayoutParams(new AbsListView.LayoutParams(-1,dp(spacedTheme()?68:62)));
+   int outline=twoTone?0:theme.outline(PanelState.resultOutline(e.type,aliasMode||alias!=null));
    if(outline==0)bg(r,fill,16);
    else{
     GradientDrawable card=shape(fill,16);

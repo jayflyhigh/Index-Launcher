@@ -19,7 +19,11 @@ final class WallpaperPalette {
  }
  static WallpaperPalette off(){return new WallpaperPalette(OFF,0,0,70,0,new int[0]);}
  boolean enabled(){return mode!=OFF&&colors.length>0&&intensity>0;}
+ // The eyedropper has always saved this single-color profile. Recognize
+ // existing saved picks too, without changing their backup format.
+ boolean exactPicker(){return mode==MANUAL&&style==1&&tone==0&&intensity==100&&colors.length==1;}
  boolean light(boolean base){
+  if(exactPicker())return contrast(0xff000000,seed())>=contrast(0xffffffff,seed());
   if(tone!=0)return tone==1;
   if(colors.length==0)return base;
   double brightness=luminance(seed());
@@ -85,30 +89,44 @@ final class WallpaperPalette {
  }
  int seed(){
   int color=colors.length==0?0xff687b91:colors[index];
+  if(exactPicker())return color;
   int avg=((color>>16&255)+(color>>8&255)+(color&255))/3;
   int neutral=0xff000000|avg<<16|avg<<8|avg;
   if(style==3)return neutral;
   // Limit saturation even in Vibrant; soften weak/dirty colors using their own gray.
   return blend(color,neutral,style==1?.12:style==2?.68:.38);
  }
- int text(boolean light){return light?0xff17191e:0xfff4f5f7;}
- int muted(boolean light){return light?0xff41454d:0xffd7dbe2;}
+ int text(boolean light){return exactPicker()?(light?0xff000000:0xffffffff):light?0xff17191e:0xfff4f5f7;}
+ int muted(boolean light){
+  int muted=light?0xff41454d:0xffd7dbe2;
+  // Adjust the foreground, never the picked background.
+  if(exactPicker()&&contrast(muted,seed())<4.5)return text(light);
+  return muted;
+ }
  int accent(int original,boolean light){
   int c=original;
   if(light){if(original==0xff72deff)c=0xff17577b;else if(original==0xffd8acff)c=0xff583780;else c=0xff205c3b;}
+  if(exactPicker()){
+   int toward=text(light);
+   for(int i=0;i<32&&contrast(c,seed())<4.5;i++)c=blend(c,toward,.18);
+   if(contrast(c,seed())<4.5)c=toward;
+  }
   return c;
  }
  // Category surfaces retain a distinct green/blue hue at full picker
  // strength. Wallpaper tint affects the surrounding UI, not category identity.
  int categorySurface(int token,boolean light){
   int base=light?(token==0xff264f78?0xffcfe5fa:0xffcdebdc):(token==0xff264f78?0xff264f78:0xff20543d);
-  int mixed=blend(base,seed(),.12*intensity/100.);
+  int mixed=exactPicker()?base:blend(base,seed(),.12*intensity/100.);
   int toward=light?0xffffffff:0xff000000;
   for(int i=0;i<30&&contrast(muted(light),mixed)<5.6;i++)mixed=blend(mixed,toward,.12);
   return mixed;
  }
  // Role-specific lightness keeps clock, shell, dock, keys and search visually distinct.
  int surface(int base,int role,boolean light,boolean glass){
+  // Opaque, unmodified RGB on every recolored UI face. No tint, darken,
+  // saturation adjustment or wallpaper-dependent alpha is applied.
+  if(exactPicker())return seed();
   int neutral=light?(role==0?0xfff1f2f5:role==1?0xffd9dee7:role==2?0xfffafafa:0xffe5e9ef):
     (role==0?0xff10141c:role==1?0xff161c27:role==2?0xff343e4d:0xff252f3e);
   int target=blend(neutral,seed(),light?.16:style==1?.42:.30);
@@ -133,6 +151,7 @@ final class WallpaperPalette {
   * to disappear into either the panel or its normal controls.
   */
  int controlEdge(boolean light){
+  if(exactPicker())return text(light);
   int cached=light?cachedLightControlEdge:cachedDarkControlEdge;
   if(cached!=0)return cached;
   int[] faces={
@@ -166,5 +185,5 @@ final class WallpaperPalette {
   for(int i=0;i<32&&contrast(line,actual)<3.1;i++)line=blend(line,toward,.16);
   return line;
  }
- int edge(int original,boolean light){return blend(original,blend(seed(),light?0xff20242b:0xffe2e5ed,.48),intensity/100.);}
+ int edge(int original,boolean light){return exactPicker()?controlEdge(light):blend(original,blend(seed(),light?0xff20242b:0xffe2e5ed,.48),intensity/100.);}
 }

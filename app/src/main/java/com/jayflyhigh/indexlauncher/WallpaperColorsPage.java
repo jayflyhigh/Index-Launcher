@@ -195,6 +195,12 @@ final class WallpaperColorsPage {
     p.setStyle(Paint.Style.FILL);
    }
   }
+  void dot(Canvas c,float x,float y,float radius,int token){
+   if(h.theme.exactPicker()){
+    p.setColor(h.theme.colorPickerEdge(h.theme.surface(0xff383c43)));c.drawCircle(x,y,radius*1.45f,p);
+   }
+   p.setColor(h.theme.dotColor(token,false));c.drawCircle(x,y,radius,p);
+  }
   void text(Canvas c,String s,float x,float y,float size,float maxWidth,int fg,boolean bold){
    p.setColor(fg);p.setTypeface(bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);p.setTextSize(size);p.setTextAlign(Paint.Align.CENTER);
    float wide=p.measureText(s);if(wide>maxWidth&&wide>0)p.setTextSize(size*maxWidth/wide);
@@ -229,9 +235,9 @@ final class WallpaperColorsPage {
      text(c,i==26?"#":String.valueOf((char)('A'+i)),center,top+kh/2f,Math.min(dp(19),kh*.49f),kw*.8f,fg,false);
      int dots=h.buttons[i] instanceof Home.Key?((Home.Key)h.buttons[i]).dots:0;
      float radius=Math.max(1,Math.min(kw,kh)*.052f);
-     if((dots&PanelState.APP_DOT)!=0){p.setColor(h.theme.dotColor(0xff91edba,false));c.drawCircle(center,top+kh*.13f,radius,p);}
-     if((dots&PanelState.ALIAS_DOT)!=0){p.setColor(h.theme.dotColor(0xffd8acff,false));c.drawCircle(center,top+kh*.87f,radius*1.18f,p);}
-     if((dots&PanelState.CONTACT_DOT)!=0){p.setColor(h.theme.dotColor(0xff72deff,false));c.drawCircle(center,top+kh*.87f,radius,p);}
+     if((dots&PanelState.APP_DOT)!=0)dot(c,center,top+kh*.13f,radius,0xff91edba);
+     if((dots&PanelState.ALIAS_DOT)!=0)dot(c,center,top+kh*.87f,radius*1.18f,0xffd8acff);
+     if((dots&PanelState.CONTACT_DOT)!=0)dot(c,center,top+kh*.87f,radius,0xff72deff);
     }
     float barTop=d.top+d.pad+d.grid.height+d.gap,barBottom=barTop+d.barHeight;
     rect(c,d.pad,barTop,w-d.pad,barBottom,26,0xff393d43);
