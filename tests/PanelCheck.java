@@ -116,17 +116,37 @@ class PanelCheck {
     }
    }
   }
-  for(int flags=0;flags<32;flags++){
-   assert PanelState.switchOnTap((flags&1)==0,(flags&2)!=0,(flags&4)!=0,(flags&8)!=0,
-     (flags&16)!=0?500:120,500)==(flags==0);
+  // Both the beginning and end of a tap must have a visible keyboard.
+  for(int flags=0;flags<128;flags++){
+   assert PanelState.switchOnTap((flags&1)==0,(flags&2)!=0,(flags&4)==0,(flags&8)==0,(flags&16)!=0,(flags&32)!=0,
+     (flags&64)!=0?500:120,500)==(flags==0);
   }
-  assert PanelState.switchOnSpace(true,false,0," ");
-  assert !PanelState.switchOnSpace(false,false,0," ");
-  assert !PanelState.switchOnSpace(true,true,0," ");
-  assert !PanelState.switchOnSpace(true,false,1," ");
-  assert !PanelState.switchOnSpace(true,false,6," ");
+  assert PanelState.reopenOnTap(true,false,false,120,500);
+  assert !PanelState.reopenOnTap(true,true,false,120,500);
+  assert !PanelState.reopenOnTap(false,false,false,120,500);
+  assert !PanelState.reopenOnTap(true,false,true,120,500);
+  assert !PanelState.reopenOnTap(true,false,false,500,500);
+  assert PanelState.switchOnSpace(true,false,true,0," ");
+  assert !PanelState.switchOnSpace(true,false,false,0," ");
+  assert !PanelState.switchOnSpace(false,false,true,0," ");
+  assert !PanelState.switchOnSpace(true,true,true,0," ");
+  assert !PanelState.switchOnSpace(true,false,true,1," ");
+  assert !PanelState.switchOnSpace(true,false,true,6," ");
   for(String input:new String[]{"","  "," Google Maps","Google Maps","a","\t","\n","\u00a0"})
-   assert !PanelState.switchOnSpace(true,false,0,input);
+   assert !PanelState.switchOnSpace(true,false,true,0,input);
+  PanelState.SearchKeyboard keyboard=new PanelState.SearchKeyboard();
+  assert !keyboard.open()&&!keyboard.requestHide();
+  keyboard.requestShow();assert !keyboard.open();
+  assert keyboard.observe(true)&&keyboard.open();
+  assert keyboard.requestHide()&&!keyboard.open();
+  assert !keyboard.requestHide()&&!keyboard.observe(true)&&!keyboard.open();
+  assert !keyboard.observe(false)&&!keyboard.open();
+  keyboard.requestShow();assert !keyboard.open();
+  assert keyboard.observe(true)&&keyboard.open();
+  assert keyboard.observe(false)&&!keyboard.open(); // system Back
+  keyboard.requestShow();assert keyboard.requestHide()&&!keyboard.open(); // drag before IME opens
+  assert !keyboard.observe(false)&&!keyboard.open();
+  keyboard.requestShow();assert keyboard.observe(true)&&keyboard.open();
   System.out.println("Panel checks passed");
  }
 }

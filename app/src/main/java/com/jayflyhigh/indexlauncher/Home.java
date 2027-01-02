@@ -51,6 +51,7 @@ public class Home extends Activity {
  final int TILE=0xff494f59, ROW=0xff393f49;
  int accent=0xffb8edac,tint=0xff36553e,mode,letter=-1;
  boolean edit,search,aliasMode;
+ final PanelState.SearchKeyboard searchKeyboard=new PanelState.SearchKeyboard();
  SpellFilter spell;
  static final int PURPLE=0xffd8acff;
  LookupButton aliasButton;
@@ -515,6 +516,7 @@ public class Home extends Activity {
   if(Build.VERSION.SDK_INT>=30){
    getWindow().setDecorFitsSystemWindows(false);
    safe.setOnApplyWindowInsetsListener((v,i)->{
+    observeSearchKeyboard(i.isVisible(WindowInsets.Type.ime()));
     Insets fixed=i.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.mandatorySystemGestures());
     Insets visible=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.ime());
     // A hidden status bar can still reserve a swipe zone above the cutout.
@@ -523,6 +525,8 @@ public class Home extends Activity {
      Math.max(fixed.right,visible.right)+dp(16),Math.max(fixed.bottom,visible.bottom)+dp(16));
     return WindowInsets.CONSUMED;
    });
+  }else{
+   safe.getViewTreeObserver().addOnGlobalLayoutListener(legacyKeyboardLayout);
   }
   clock=box(false);
   if(theme.dex()){
@@ -599,7 +603,9 @@ public class Home extends Activity {
   list.setOnScrollListener(new AbsListView.OnScrollListener(){
    public void onScroll(AbsListView v,int first,int visible,int count){}
    public void onScrollStateChanged(AbsListView v,int state){
-    if((search||edit||spelling())&&state==SCROLL_STATE_TOUCH_SCROLL)list.keepPlace=true;
+    if(state!=SCROLL_STATE_TOUCH_SCROLL)return;
+    if(search||edit||spelling()||alias!=null)list.keepPlace=true;
+    dismissSearchKeyboardForScroll();
    }
   });
   list.addOnLayoutChangeListener((v,l,t,r,bottom,ol,ot,or,ob)->{
@@ -1129,8 +1135,42 @@ public class Home extends Activity {
  // Two-Tone is confined to ordinary Apps/Contacts search. The Lookup
  // and favorites layouts keep their existing purple and letter controls.
  boolean twoToneSearch(){return SearchHeader.twoTone(search,aliasMode,alias!=null);}
+ void updateSearchModeAvailability(){
+  if(appsTab==null||contactsTab==null)return;
+  boolean enabled=twoToneSearch()&&searchKeyboard.open();
+  appsTab.setEnabled(enabled);contactsTab.setEnabled(enabled);
+  appsTab.setContentDescription(enabled?"Search apps":"Apps — open keyboard to switch");
+  contactsTab.setContentDescription(enabled?"Search contacts":"Contacts — open keyboard to switch");
+ }
+ void observeSearchKeyboard(boolean visible){
+  if(searchKeyboard.observe(visible))updateSearchModeAvailability();
+ }
+ // Android 8–10 do not expose Type.ime(); use the actual legacy resize/insets
+ // rather than EditText focus, which intentionally survives keyboard removal.
+ final ViewTreeObserver.OnGlobalLayoutListener legacyKeyboardLayout=()->{
+  if(safe==null)return;
+  WindowInsets insets=safe.getRootWindowInsets();
+  Rect visible=new Rect();safe.getWindowVisibleDisplayFrame(visible);
+  int appHeight=getResources().getDisplayMetrics().heightPixels;
+  boolean bottomInset=insets!=null&&insets.getSystemWindowInsetBottom()-insets.getStableInsetBottom()>dp(80);
+  observeSearchKeyboard(bottomInset||appHeight-visible.height()>dp(100));
+ };
+ void dismissSearchKeyboardForScroll(){
+  if(!(search||alias!=null)||field==null)return;
+  // Keep the list anchored before the IME resize changes its available height.
+  list.keepPlace=true;
+  field.removeCallbacks(showSearchKeyboard);
+  if(!searchKeyboard.requestHide())return;
+  updateSearchModeAvailability();
+  if(Build.VERSION.SDK_INT>=30){
+   WindowInsetsController controller=getWindow().getInsetsController();
+   if(controller!=null){controller.hide(WindowInsets.Type.ime());return;}
+  }
+  InputMethodManager manager=getSystemService(InputMethodManager.class);
+  if(manager!=null)manager.hideSoftInputFromWindow(field.getWindowToken(),0);
+ }
  void selectSearchCategory(int next){
-  if(!twoToneSearch()||mode==next||next<0||next>1)return;
+  if(!twoToneSearch()||!searchKeyboard.open()||mode==next||next<0||next>1)return;
   mode=next;selected=null;list.keepPlace=false;
   tick();refresh();anchorBest();
  }
@@ -1209,6 +1249,7 @@ public class Home extends Activity {
   if(!visible)return;
   styleSearchModeTab(appsTab,0,mode==0);
   styleSearchModeTab(contactsTab,1,mode==1);
+  updateSearchModeAvailability();
   String status=SearchHeader.status(heading,count,suggested,need);
   searchCount.setText(status);
   searchCount.setVisibility(status.isEmpty()?INVISIBLE:VISIBLE);
@@ -1528,7 +1569,7 @@ public class Home extends Activity {
   setSettingsVisible(false);
   returnHome(new PanelState.Choice(-1,0));
  }
- protected void onDestroy(){if(colorsPage!=null){colorsPage.destroy();colorsPage=null;}if(Build.VERSION.SDK_INT>=27&&glassWallpaperListener!=null){try{android.app.WallpaperManager.getInstance(this).removeOnColorsChangedListener(glassWallpaperListener);}catch(RuntimeException ignored){}}if(wallpaperSession!=null){wallpaperSession.destroy();wallpaperSession=null;}stopSettingsAnimation();dismissDialogs();worker.shutdownNow();sites.shutdownNow();super.onDestroy();}
+ protected void onDestroy(){if(safe!=null&&Build.VERSION.SDK_INT<30&&safe.getViewTreeObserver().isAlive())safe.getViewTreeObserver().removeOnGlobalLayoutListener(legacyKeyboardLayout);if(field!=null)field.removeCallbacks(showSearchKeyboard);if(colorsPage!=null){colorsPage.destroy();colorsPage=null;}if(Build.VERSION.SDK_INT>=27&&glassWallpaperListener!=null){try{android.app.WallpaperManager.getInstance(this).removeOnColorsChangedListener(glassWallpaperListener);}catch(RuntimeException ignored){}}if(wallpaperSession!=null){wallpaperSession.destroy();wallpaperSession=null;}stopSettingsAnimation();dismissDialogs();worker.shutdownNow();sites.shutdownNow();super.onDestroy();}
  void load(){
   int token=++generation,revision=favoriteRevision;
   worker.execute(()->{
@@ -1596,11 +1637,11 @@ public class Home extends Activity {
  class SearchField extends EditText {
   float x,y;
   int cursor;
-  boolean moved,selecting;
+  boolean moved,selecting,keyboardAtDown;
   SearchField(){super(Home.this);}
   void switchCategory(){selectSearchCategory(GridSpec.nextMode(mode));}
   boolean acceptsSpace(CharSequence text){
-   return hasFocus()&&isShown()&&PanelState.switchOnSpace(search&&!aliasMode,alias!=null,length(),text);
+   return hasFocus()&&isShown()&&PanelState.switchOnSpace(search&&!aliasMode,alias!=null,searchKeyboard.open(),length(),text);
   }
   // Intercept keyboard commits before the editor changes. Normal paste and
   // programmatic text restoration do not go through this shortcut.
@@ -1649,15 +1690,24 @@ public class Home extends Activity {
    int action=event.getActionMasked();
    if(action==MotionEvent.ACTION_DOWN){
     x=event.getX();y=event.getY();moved=false;selecting=hasSelection();
+    // Capture visibility before EditText handles the gesture, because it may
+    // already start opening the IME before we reach ACTION_UP.
+    keyboardAtDown=searchKeyboard.open();
     cursor=getSelectionStart();
    }else if(event.getPointerCount()!=1||action==MotionEvent.ACTION_CANCEL||
      Math.hypot(event.getX()-x,event.getY()-y)>ViewConfiguration.get(Home.this).getScaledTouchSlop())moved=true;
    if(selecting)pull.reset();
    boolean result=super.onTouchEvent(event);
-   if(action==MotionEvent.ACTION_UP&&PanelState.switchOnTap(search&&!aliasMode,alias!=null,moved,selecting||hasSelection(),
-      event.getEventTime()-event.getDownTime(),ViewConfiguration.getLongPressTimeout())){
-    if(cursor>=0&&cursor<=length())setSelection(cursor);
-    switchCategory();
+   if(action==MotionEvent.ACTION_UP){
+    long elapsed=event.getEventTime()-event.getDownTime();
+    int timeout=ViewConfiguration.getLongPressTimeout();
+    if(PanelState.reopenOnTap(search||alias!=null,keyboardAtDown,moved,elapsed,timeout)){
+     // The first tap on a collapsed keyboard only reopens it; never toggle.
+     Home.this.focusSearch();
+    }else if(PanelState.switchOnTap(search&&!aliasMode,alias!=null,keyboardAtDown,searchKeyboard.open(),moved,selecting||hasSelection(),elapsed,timeout)){
+     if(cursor>=0&&cursor<=length())setSelection(cursor);
+     switchCategory();
+    }
    }
    return result;
   }
@@ -1911,12 +1961,18 @@ public class Home extends Activity {
   spell=null;origin=choice();
   list.keepPlace=false;favoritesLocked=edit=false;search=true;selected=null;refresh();anchorBest();focusSearch();
  }
+ final Runnable showSearchKeyboard=()->{
+  if(field!=null&&field.hasFocus()&&(search||alias!=null)){
+   InputMethodManager manager=getSystemService(InputMethodManager.class);
+   if(manager!=null)manager.showSoftInput(field,InputMethodManager.SHOW_IMPLICIT);
+  }
+ };
  void focusSearch(){
+  searchKeyboard.requestShow();
+  updateSearchModeAvailability();
   field.requestFocus();
-  field.post(()->{
-   if(field.hasFocus()&&(search||alias!=null))
-    ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(field,InputMethodManager.SHOW_IMPLICIT);
-  });
+  field.removeCallbacks(showSearchKeyboard);
+  field.post(showSearchKeyboard);
  }
  void dismissShortcuts(){
   favoritesLocked=false;

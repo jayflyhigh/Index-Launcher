@@ -65,10 +65,30 @@ final class PanelState {
    return key==letter?new Choice(key,GridSpec.nextMode(mode)):preview(key);
   }
  }
- static boolean switchOnSpace(boolean searching,boolean alias,int length,CharSequence input){
-  return searching&&!alias&&length==0&&input!=null&&input.length()==1&&input.charAt(0)==' ';
+ /** Actual IME visibility is separate from an asynchronous show/hide request. */
+ static final class SearchKeyboard {
+  private boolean visible,opening,hiding;
+  boolean open(){return visible&&!hiding;}
+  boolean observe(boolean next){
+   boolean before=open();
+   visible=next;
+   if(next)opening=false;
+   else hiding=false;
+   return before!=open();
+  }
+  void requestShow(){hiding=false;opening=!visible;}
+  boolean requestHide(){
+   if(hiding||!visible&&!opening)return false;
+   hiding=true;opening=false;return true;
+  }
  }
- static boolean switchOnTap(boolean searching,boolean alias,boolean moved,boolean selecting,long elapsed,int timeout){
-  return searching&&!alias&&!moved&&!selecting&&elapsed<timeout;
+ static boolean switchOnSpace(boolean searching,boolean alias,boolean keyboardOpen,int length,CharSequence input){
+  return searching&&!alias&&keyboardOpen&&length==0&&input!=null&&input.length()==1&&input.charAt(0)==' ';
+ }
+ static boolean switchOnTap(boolean searching,boolean alias,boolean keyboardAtDown,boolean keyboardAtUp,boolean moved,boolean selecting,long elapsed,int timeout){
+  return searching&&!alias&&keyboardAtDown&&keyboardAtUp&&!moved&&!selecting&&elapsed<timeout;
+ }
+ static boolean reopenOnTap(boolean typing,boolean keyboardAtDown,boolean moved,long elapsed,int timeout){
+  return typing&&!keyboardAtDown&&!moved&&elapsed<timeout;
  }
 }

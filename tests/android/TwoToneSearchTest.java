@@ -23,7 +23,7 @@ public class TwoToneSearchTest {
   h.results=h.box(true);
   h.buildSearchModes();
   h.list=h.new ResultList();
-  h.search=true;h.mode=0;h.query="cam";
+  h.search=true;h.mode=0;h.query="cam";h.observeSearchKeyboard(true);
  }
  @Test public void tabsSwitchCategoryWithoutClearingQuery(){
   h.updateSearchModes(SearchHeader.create(0,false,true,false,3,true,false,false),3,false,false);
@@ -41,6 +41,15 @@ public class TwoToneSearchTest {
   h.updateSearchModes(SearchHeader.create(1,false,true,false,1,true,false,false),1,false,false);
   assertTrue(h.contactsTab.isSelected());assertFalse(h.appsTab.isSelected());
   assertEquals("1 match",h.searchCount.getText().toString());
+ }
+ @Test public void closedKeyboardDisablesBothCategoryTabsUntilReopened(){
+  h.updateSearchModes(SearchHeader.create(0,false,true,false,3,true,false,false),3,false,false);
+  h.observeSearchKeyboard(false);
+  assertFalse(h.appsTab.isEnabled());assertFalse(h.contactsTab.isEnabled());
+  h.selectSearchCategory(1);assertEquals(0,h.mode);assertEquals("cam",h.query);
+  h.observeSearchKeyboard(true);
+  assertTrue(h.appsTab.isEnabled());assertTrue(h.contactsTab.isEnabled());
+  h.selectSearchCategory(1);assertEquals(1,h.mode);assertEquals("cam",h.query);
  }
  @Test public void noResultsKeepsBothTabsAndWebHint(){
   h.updateSearchModes(SearchHeader.create(0,false,true,false,0,true,false,true),0,false,false);
