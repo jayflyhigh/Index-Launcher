@@ -1,51 +1,39 @@
 # Index Launcher
 
-**Fast Favorites. No folders.**
+**One letter, three shortcuts.** Tap **C** for your favorite apps, tap it again for contacts, or hold it to open Camera.
 
-A free Android launcher that puts your favorite apps, contacts and searches one letter away.
+[**Download Index Launcher**](https://github.com/jayflyhigh/Index-Launcher/releases/latest) · [Release notes](https://github.com/jayflyhigh/Index-Launcher/releases) · Free for Android 8.0+
 
-[**Download latest APK**](https://github.com/jayflyhigh/Index-Launcher/releases/latest) · [Release notes](https://github.com/jayflyhigh/Index-Launcher/releases)  
-Android 8.0+
+## Start with a letter
 
-## Watch the demo
+| Tap C for apps | Tap C again for contacts | Hold A–Z to see shortcuts |
+| :---: | :---: | :---: |
+| [![Calculator, Calendar, Camera, Clock and Compass outlined in green](docs/screenshots/apps.png)](docs/screenshots/apps.png) | [![Casey selected with Call, Message and WhatsApp actions](docs/screenshots/contacts.png)](docs/screenshots/contacts.png) | [![App icons on assigned keys with small letter badges](docs/screenshots/overview.png)](docs/screenshots/overview.png) |
 
-https://github.com/user-attachments/assets/9e61f38b-bb77-4742-b18c-2fb94e900687
+**Set up favorites.** Choose a letter and tap **Edit Mode** to star apps or contacts. Hold **Lookup** to edit all favorites. In the default theme, green dots mark apps and blue dots mark contacts.
 
-[Download video](https://github.com/jayflyhigh/Index-Launcher/raw/refs/heads/main/docs/launch-film/Index-Launcher-YouTube-Short-Corrected-Dots.mp4)
+**Assign a shortcut.** With the letters visible, hold **A–Z** and tap a key. Choose any app, even if its name starts with another letter. Tap **✓** to finish. Now hold that key to launch the app. To clear the shortcut, tap the checked app in the picker.
 
-## Preview
+## More from Home
 
-<p align="center">
-  <img src="docs/launch-film/04-Favorite-Apps.jpg" width="30%" alt="Favorite apps">
-  <img src="docs/launch-film/05-Favorite-Contacts.jpg" width="30%" alt="Favorite contacts">
-  <br>
-  <img src="docs/launch-film/07-Instant-Search.jpg" width="30%" alt="Instant search">
-  <img src="docs/launch-film/09-Lookup-Mode.jpg" width="30%" alt="Lookup">
-  <img src="docs/launch-film/13-At-a-Glance.jpg" width="30%" alt="At a glance">
-</p>
+| Hold an app | Tap Lookup | Swipe down |
+| :---: | :---: | :---: |
+| [![Camera shortcuts for Rename, Play Store, App Info and Uninstall](docs/screenshots/actions.png)](docs/screenshots/actions.png) | [![Lookup showing website shortcuts and purple letter indicators](docs/screenshots/lookup.png)](docs/screenshots/lookup.png) | [![At a Glance dashboard with alarm, battery and stacked notifications](docs/screenshots/dashboard.png)](docs/screenshots/dashboard.png) |
 
-*Illustrated previews from the launch film.* [View all previews](docs/launch-film)
+- **Search** — Tap the search bar to find apps and contacts. Hold it to open Google inside Index. Tap **A–Z** to hide or show the letters.
+- **Lookup** — Search inside an app or website using a saved shortcut. Hold a Lookup entry to edit it.
+- **At a Glance** — Check your next alarm, charging estimate and notifications. Swipe a card to dismiss it in Index and Android when allowed. Tap the bell for the system panel. Swipe up or tap empty space to close.
+- **Appearance** — Hold an empty area of Home to open Launcher Settings. Choose a glass or retro theme, or match the default theme to your wallpaper.
 
-## Features
+<sub>Index 2.1 previews rendered from the Android layouts with sample data and [Material Design Icons](https://pictogrammers.com/library/mdi/) by Pictogrammers ([license](docs/screenshots/LICENSE-icons.txt)). Select any screenshot to enlarge it.</sub>
 
-- **A–Z Favorites** — Tap a letter for apps, tap it again for contacts. In Default, green and blue dots mark your favorites.
-- **Hold a letter** — With the alphabet open, hold **A–Z** to see assigned app icons with their letters in the corner. Tap any key and choose an app. Tap the checked app to clear it. Tap the checkmark in the search bar, then hold the letter to launch its app.
-- **Alphabet keyboard** — Tap **A–Z** on the left of the search bar to hide or show the letters. The arrow points down to hide them and up to show them.
-- **Smart Search** — Find apps or contacts, switch categories and search the web from the bottom bar.
-- **Google browser** — Hold the home search bar to slide Google up over the alphabet and open the system keyboard. Search or enter a website without leaving Index.
-- **Lookup** — Search directly within your favorite apps and websites using custom search shortcuts. Hold a Lookup entry to edit it.
-- **Quick actions** — Hold an app to rename or manage it. Tap a contact to call, message or open WhatsApp.
-- **At a glance** — Swipe down anywhere on Home to see the next alarm, year, charging estimate and notifications under the clock. The newest notification sits just above the Notifications footer, with older cards stacked above it. Swipe up or tap empty space to close the dashboard. Tap the bell beside Notifications to open the system panel. Swipe a card or tap Dismiss to clear it from Index and Android’s notification panel. Protected alerts may remain in Android.
-- **Themes** — Choose Default, Ink, Neo Brutalism or Pocket PDA, with visual previews.
-- **Backup & Restore** — Save and restore favorites, custom names, Lookup shortcuts and settings.
+## Install and back up
 
-## Getting started
+1. Download the APK from the [latest release](https://github.com/jayflyhigh/Index-Launcher/releases/latest) and install it.
+2. Choose **Index Launcher** as your default Home app.
+3. Grant contact or notification access only if you want those features.
 
-1. Install the APK and choose Index Launcher as your default Home app.
-2. Hold Lookup to edit all favorites, or select a letter and tap Edit Mode.
-3. Hold an empty area, clock, date or battery to expand Launcher Settings. Tap or swipe down on the handle to collapse it. Themes are under Appearance.
-
-Contact and notification access are optional. Favorites are stored locally; website setup may contact external icon and search services. At a glance keeps no notification history, and Android may retain protected notifications in its system shade. Exported backups are unencrypted; store them privately.
+Favorites and shortcuts are stored locally. At a Glance keeps no notification history. Website setup may contact external search and icon services. Use **Backup & Restore** to export your setup before switching phones. Keep the backup private because it is unencrypted.
 
 ## Build from source
 
