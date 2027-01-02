@@ -40,6 +40,12 @@ final class GooglePanel extends FrameLayout {
   web=new WebView(home);web.setBackgroundColor(Color.WHITE);
   web.setFocusable(true);
   WebSettings settings=web.getSettings();
+  // Honor the site's mobile viewport and start at its normal text size.
+  settings.setUseWideViewPort(true);
+  settings.setLoadWithOverviewMode(true);
+  settings.setTextZoom(100);
+  settings.setBuiltInZoomControls(true);
+  settings.setDisplayZoomControls(false);
   settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);
   settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);
   settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
